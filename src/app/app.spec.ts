@@ -22,7 +22,7 @@ describe('integração com a API', () => {
       input.dispatchEvent(new Event('input'));
     };
     fill('clientName', 'Cliente');
-    fill('clientEmail', 'cliente@inkora.test');
+    fill('clientEmail', 'cliente@nankora.test');
     fill('start', '2027-03-01T14:00');
     element.querySelector('form')!.dispatchEvent(new Event('submit'));
 

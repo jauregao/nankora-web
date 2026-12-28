@@ -1,6 +1,6 @@
-# inkora-web
+# nankora-web
 
-Front-end da Inkora. O back-end fica no repositório [inkora-api](https://github.com/jauregao/inkora-api).
+Front-end da Nankora. O back-end fica no repositório [nankora-api](https://github.com/jauregao/nankora-api).
 
 > **Estado atual:** telas mínimas, sem estilo, para validar a integração: reserva pública (`/ana`), login pelo gateway e lista de reservas do tatuador (`/painel`), paginada de 20 em 20. Orçamento, envio de comprovante e configuração de preços ainda não existem.
 
@@ -34,7 +34,7 @@ npm start
 
 A aplicação abre em `http://localhost:4200`.
 
-Antes, suba a infraestrutura e os três serviços do [inkora-api](https://github.com/jauregao/inkora-api). Em desenvolvimento, `proxy.conf.json` encaminha `/v1`, `/bff` e o retorno do login ao gateway em `http://localhost:5253`, então o navegador vê uma origem só. O usuário de teste é `ana` ou `bruno`, com a senha `DEV_USER_PASSWORD` do `.env` da API.
+Antes, suba a infraestrutura e os três serviços do [nankora-api](https://github.com/jauregao/nankora-api). Em desenvolvimento, `proxy.conf.json` encaminha `/v1`, `/bff` e o retorno do login ao gateway em `http://localhost:5253`, então o navegador vê uma origem só. O usuário de teste é `ana` ou `bruno`, com a senha `DEV_USER_PASSWORD` do `.env` da API.
 
 Testes:
 
@@ -42,7 +42,7 @@ Testes:
 npm test
 ```
 
-Os testes de ponta a ponta das telas (Playwright) ficam no `inkora-api`, em `e2e/tests/6-telas.spec.ts`, porque precisam do ambiente inteiro. O CI de lá baixa este repositório no branch de mesmo nome.
+Os testes de ponta a ponta das telas (Playwright) ficam no `nankora-api`, em `e2e/tests/6-telas.spec.ts`, porque precisam do ambiente inteiro. O CI de lá baixa este repositório no branch de mesmo nome.
 
 Build de produção, gerado em `dist/`:
 
@@ -56,14 +56,14 @@ npm run build
 flowchart TB
     cliente([Cliente]) --> publica[Página pública]
     tatuador([Tatuador]) --> painel[Painel]
-    subgraph web[inkora-web / Angular]
+    subgraph web[nankora-web / Angular]
         publica
         painel
     end
     publica --> gateway[Gateway YARP / BFF]
     painel --> gateway
     gateway --> keycloak[Keycloak]
-    gateway --> servicos[Serviços do inkora-api]
+    gateway --> servicos[Serviços do nankora-api]
 ```
 
 ## Principais decisões
@@ -77,4 +77,4 @@ flowchart TB
 | Sem renderização no servidor por enquanto | Projeto criado sem SSR, mais simples de hospedar |
 | Sem tela de pagamento | O cliente só envia o comprovante |
 
-Os registros completos estão nos [ADRs do inkora-api](https://github.com/jauregao/inkora-api/tree/main/docs/adr).
+Os registros completos estão nos [ADRs do nankora-api](https://github.com/jauregao/nankora-api/tree/main/docs/adr).
