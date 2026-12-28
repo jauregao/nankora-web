@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpInterceptorFn } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 
 export interface NewBooking {
@@ -65,10 +65,34 @@ export interface ProofStatus {
   proofDeadline: string;
 }
 
+export interface Profile {
+  displayName: string;
+  bio: string | null;
+}
+
+export interface PriceTable {
+  pricePerCm2: number;
+  minimumPrice: number;
+  colorMultiplier: number;
+  shadingMultiplier: number;
+  cm2PerHour: number;
+  rangePercent: number;
+  bodyPartMultipliers: Record<string, number>;
+}
+
 export interface User {
   name: string;
   logoutUrl: string;
 }
+
+/**
+ * O gateway recusa alteração com sessão sem este cabeçalho, que outro site não consegue enviar. Vale também na
+ * página pública: um tatuador logado manda o cookie junto.
+ */
+export const csrf: HttpInterceptorFn = (request, next) =>
+  next(request.method === 'GET' ? request : request.clone({ setHeaders: { 'X-CSRF': '1' } }));
+
+const decision = () => ({ 'Idempotency-Key': crypto.randomUUID() });
 
 /** Caminhos relativos: em desenvolvimento o proxy do Angular encaminha tudo ao gateway. */
 @Injectable({ providedIn: 'root' })
@@ -106,7 +130,33 @@ export class Api {
     return this.http.get<User>('/bff/user');
   }
 
-  bookings(page: number) {
-    return this.http.get<BookingPage>('/v1/bookings', { params: { page } });
+  bookings(page: number, status?: string) {
+    const params: Record<string, string | number> = { page };
+    if (status) params['status'] = status;
+    return this.http.get<BookingPage>('/v1/bookings', { params });
+  }
+
+  approve(id: string) {
+    return this.http.post(`/v1/bookings/${id}/approve`, null, { headers: decision() });
+  }
+
+  reject(id: string, reasonCode: string) {
+    return this.http.post(`/v1/bookings/${id}/reject`, { reasonCode }, { headers: decision() });
+  }
+
+  profile() {
+    return this.http.get<Profile>('/v1/studio/profile');
+  }
+
+  saveProfile(profile: Profile) {
+    return this.http.put<Profile>('/v1/studio/profile', profile);
+  }
+
+  priceTable() {
+    return this.http.get<PriceTable>('/v1/studio/price-table');
+  }
+
+  savePriceTable(table: PriceTable) {
+    return this.http.put<PriceTable>('/v1/studio/price-table', table);
   }
 }
