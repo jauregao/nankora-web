@@ -57,6 +57,14 @@ export const bodyPartNames: Record<string, string> = {
   pescoco: 'Pescoço',
 };
 
+export interface ProofStatus {
+  tattooerName: string;
+  startsAt: string;
+  endsAt: string;
+  status: string;
+  proofDeadline: string;
+}
+
 export interface User {
   name: string;
   logoutUrl: string;
@@ -73,6 +81,21 @@ export class Api {
 
   quote(slug: string, request: QuoteRequest) {
     return this.http.post<Quote>(`/v1/public/${encodeURIComponent(slug)}/quotes`, request);
+  }
+
+  // O token vai num cabeçalho, para não aparecer em logs.
+  proofStatus(token: string) {
+    return this.http.get<ProofStatus>('/v1/public/proof', {
+      headers: { 'X-Booking-Token': token },
+    });
+  }
+
+  sendProof(token: string, file: File, idempotencyKey: string) {
+    const body = new FormData();
+    body.append('file', file);
+    return this.http.post<{ status: string }>('/v1/public/proof', body, {
+      headers: { 'X-Booking-Token': token, 'Idempotency-Key': idempotencyKey },
+    });
   }
 
   createBooking(slug: string, booking: NewBooking) {
