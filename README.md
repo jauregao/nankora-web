@@ -2,7 +2,7 @@
 
 Front-end da Inkora. O back-end fica no repositório [inkora-api](https://github.com/jauregao/inkora-api).
 
-> **Estado atual:** o projeto tem só o boilerplate do Angular. As telas e a integração abaixo são o que está planejado.
+> **Estado atual:** telas mínimas, sem estilo, para validar a integração: reserva pública (`/ana`), login pelo gateway e lista de reservas do tatuador (`/painel`). Orçamento, envio de comprovante e configuração de preços ainda não existem.
 
 ## Objetivo
 
@@ -16,7 +16,7 @@ Interface da plataforma de orçamento e agenda para tatuadores, com duas áreas:
 | Área | Tecnologia |
 |---|---|
 | Framework | Angular 22, standalone components, Router |
-| Linguagem e estilo | TypeScript 6, SCSS |
+| Linguagem e estilo | TypeScript 6, SCSS (ainda sem estilos) |
 | Testes | Vitest com jsdom |
 | Formatação | Prettier |
 
@@ -34,11 +34,15 @@ npm start
 
 A aplicação abre em `http://localhost:4200`.
 
+Antes, suba a infraestrutura e os três serviços do [inkora-api](https://github.com/jauregao/inkora-api). Em desenvolvimento, `proxy.conf.json` encaminha `/v1`, `/bff` e o retorno do login ao gateway em `http://localhost:5253`, então o navegador vê uma origem só. O usuário de teste é `ana` ou `bruno`, com a senha `DEV_USER_PASSWORD` do `.env` da API.
+
 Testes:
 
 ```powershell
 npm test
 ```
+
+Os testes de ponta a ponta das telas (Playwright) ficam no `inkora-api`, em `e2e/tests/6-telas.spec.ts`, porque precisam do ambiente inteiro. O CI de lá baixa este repositório no branch de mesmo nome.
 
 Build de produção, gerado em `dist/`:
 
@@ -66,6 +70,7 @@ flowchart TB
 
 | Decisão | Motivo |
 |---|---|
+| Caminhos relativos e proxy no desenvolvimento, sem CORS | Cookie de sessão na mesma origem |
 | O navegador fala só com o Gateway | Um ponto de entrada para autenticação e limites de acesso |
 | Login com Keycloak pelo BFF, sessão em cookie | Tokens não ficam expostos ao JavaScript |
 | Cliente sem conta, com link mágico | Menos atrito para reservar |
