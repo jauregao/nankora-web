@@ -6,67 +6,75 @@ import { ActivatedRoute } from '@angular/router';
 import { Api, ProofStatus } from '../api';
 import { messages } from '../errors';
 import { statusNames } from '../status';
+import { Loading } from '../ui/loading';
 
 const maxBytes = 5 * 1024 * 1024;
 
 /** Aberta pelo link do e-mail: o token vem depois do #, que o navegador não envia ao servidor. */
 @Component({
   selector: 'app-proof-page',
-  imports: [DatePipe],
+  imports: [DatePipe, Loading],
   template: `
-    <main>
-      <h1>Enviar comprovante</h1>
+    <h1>Enviar comprovante</h1>
 
-      @if (invalid()) {
-        <p role="alert">Este link não vale mais. Use o link do e-mail mais recente.</p>
-      }
-      @if (failed()) {
-        <p role="alert">Não foi possível carregar. Tente de novo em instantes.</p>
-      }
+    @if (invalid()) {
+      <p class="mensagem erro" role="alert">
+        Este link não vale mais. Use o link do e-mail mais recente.
+      </p>
+    }
+    @if (failed()) {
+      <p class="mensagem erro" role="alert">
+        Não foi possível carregar. Tente de novo em instantes.
+      </p>
+    }
 
-      @if (booking(); as booking) {
-        <p>
-          Sessão com <strong>{{ booking.tattooerName }}</strong> em
-          {{ booking.startsAt | date: "dd/MM/yyyy 'às' HH:mm" }}.
+    @if (!booking() && !invalid() && !failed()) {
+      <app-loading />
+    }
+
+    @if (booking(); as booking) {
+      <p>
+        Sessão com <strong>{{ booking.tattooerName }}</strong> em
+        {{ booking.startsAt | date: "dd/MM/yyyy 'às' HH:mm" }}.
+      </p>
+      <p>
+        Situação: <strong>{{ names[booking.status] ?? booking.status }}</strong>
+      </p>
+
+      @if (waiting()) {
+        <p class="apagado">
+          Pague o sinal direto ao tatuador e envie o comprovante até
+          {{ booking.proofDeadline | date: "dd/MM 'às' HH:mm" }}. PDF, JPEG ou PNG de até 5 MB.
         </p>
-        <p>
-          Situação: <strong>{{ names[booking.status] ?? booking.status }}</strong>
+        <form (submit)="submit($event)">
+          <label
+            >Comprovante <input type="file" accept=".pdf,.jpg,.jpeg,.png" (change)="choose($event)"
+          /></label>
+          <button class="cheio" [disabled]="sending() || !file()">Enviar comprovante</button>
+        </form>
+      }
+      @if (booking.status === 'EmAnalise') {
+        <p class="mensagem" role="status">
+          Comprovante recebido. Você recebe um e-mail quando o tatuador conferir.
         </p>
-
-        @if (waiting()) {
-          <p class="apagado">
-            Pague o sinal direto ao tatuador e envie o comprovante até
-            {{ booking.proofDeadline | date: "dd/MM 'às' HH:mm" }}. PDF, JPEG ou PNG de até 5 MB.
-          </p>
-          <form (submit)="submit($event)">
-            <label
-              >Comprovante
-              <input type="file" accept=".pdf,.jpg,.jpeg,.png" (change)="choose($event)"
-            /></label>
-            <button [disabled]="sending() || !file()">Enviar comprovante</button>
-          </form>
-        }
-        @if (booking.status === 'EmAnalise') {
-          <p role="status">
-            Comprovante recebido. Você recebe um e-mail quando o tatuador conferir.
-          </p>
-        }
-        @if (booking.status === 'Confirmada') {
-          <p role="status">Sua sessão está confirmada.</p>
-        }
-        @if (booking.status === 'Expirada') {
-          <p role="status">O prazo acabou e o horário foi liberado. Faça um novo pedido.</p>
-        }
       }
-
-      @if (errors().length) {
-        <ul role="alert">
-          @for (error of errors(); track error) {
-            <li>{{ error }}</li>
-          }
-        </ul>
+      @if (booking.status === 'Confirmada') {
+        <p class="mensagem" role="status">Sua sessão está confirmada.</p>
       }
-    </main>
+      @if (booking.status === 'Expirada') {
+        <p class="mensagem" role="status">
+          O prazo acabou e o horário foi liberado. Faça um novo pedido.
+        </p>
+      }
+    }
+
+    @if (errors().length) {
+      <ul class="mensagem erro" role="alert">
+        @for (error of errors(); track error) {
+          <li>{{ error }}</li>
+        }
+      </ul>
+    }
   `,
 })
 export class ProofPage {

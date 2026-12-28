@@ -1,0 +1,16 @@
+/** Domínios do produto: `<slug>.` na frente é a página de um tatuador; sem nada, a home e a área dele. */
+const domains = ['localhost', 'nankora.app'];
+
+export function slugOf(hostname: string): string | null {
+  const domain = domains.find((d) => hostname.endsWith(`.${d}`));
+  if (!domain) return null;
+  const label = hostname.slice(0, -domain.length - 1);
+  return label === 'www' || label.includes('.') ? null : label;
+}
+
+/** Endereço da página do tatuador a partir do site principal. `null` se não der para montar. */
+export function studioUrl(slug: string, { protocol, hostname, port }: Location): string | null {
+  const domain = hostname.replace(/^www\./, '');
+  if (!domains.includes(domain) || !/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(slug)) return null;
+  return `${protocol}//${slug}.${domain}${port ? `:${port}` : ''}/`;
+}

@@ -33,11 +33,11 @@ import { messages } from '../errors';
       <label class="marcar"
         ><input formControlName="shading" type="checkbox" /> Com sombreado</label
       >
-      <button class="secundario" [disabled]="sending()">Calcular orçamento</button>
+      <button class="secundario cheio" [disabled]="sending()">Calcular orçamento</button>
     </form>
 
     @if (quote(); as quote) {
-      <div role="status">
+      <div class="cartao destaque" role="status">
         <p class="preco">
           {{ quote.minPrice | currency: 'BRL' }} a {{ quote.maxPrice | currency: 'BRL' }}
         </p>
@@ -46,7 +46,7 @@ import { messages } from '../errors';
       </div>
     }
     @if (errors().length) {
-      <ul role="alert">
+      <ul class="mensagem erro" role="alert">
         @for (error of errors(); track error) {
           <li>{{ error }}</li>
         }

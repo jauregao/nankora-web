@@ -82,7 +82,13 @@ export interface PriceTable {
 
 export interface User {
   name: string;
+  roles: ('tatuador' | 'cliente')[];
   logoutUrl: string;
+}
+
+export interface MyStudio {
+  slug: string;
+  displayName: string;
 }
 
 /**
@@ -128,6 +134,10 @@ export class Api {
 
   user() {
     return this.http.get<User>('/bff/user');
+  }
+
+  myStudio() {
+    return this.http.get<MyStudio>('/v1/studio/me');
   }
 
   bookings(page: number, status?: string) {

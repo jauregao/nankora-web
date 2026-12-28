@@ -2,7 +2,7 @@
 
 Front-end da Nankora. O back-end fica no repositório [nankora-api](https://github.com/jauregao/nankora-api).
 
-> **Estado atual:** página pública com orçamento e reserva (`/ana`), login pelo gateway e lista de reservas do tatuador (`/painel`), paginada de 20 em 20, já com a identidade visual. O cliente envia o comprovante pelo link do e-mail (`/comprovante`); o tatuador aprova ou recusa no painel e configura preços em `/painel/precos`.
+> **Estado atual:** página do tatuador com orçamento e reserva (`ana.localhost`), login pelo gateway e lista de reservas do tatuador (`/painel`), paginada de 20 em 20, já com a identidade visual. O cliente envia o comprovante pelo link do e-mail (`/comprovante`); o tatuador aprova ou recusa no painel e configura preços em `/painel/precos`. Home, cadastro e conta de cliente ainda são telas de espera.
 
 ## Objetivo
 
@@ -10,6 +10,21 @@ Interface da plataforma de orçamento e agenda para tatuadores, com duas áreas:
 
 - **Página pública:** o cliente calcula o orçamento, reserva um horário e envia o comprovante do sinal, sem criar conta.
 - **Painel:** o tatuador faz login, define preços e agenda e valida os comprovantes.
+
+## Endereços
+
+O nome na frente do domínio decide o site (`src/app/tenant.ts`).
+
+| Endereço | Telas |
+|---|---|
+| `localhost` | `/` home, `/login` e `/register` do tatuador, `/painel`, `/comprovante` |
+| `<slug>.localhost` | `/` página do tatuador, `/login` e `/register` do cliente, `/comprovante` |
+
+Um link antigo como `localhost/ana` leva a `ana.localhost`. Em produção vale o mesmo com `nankora.app`.
+
+## Base visual
+
+Cores, campos, botões, cartões e mensagens ficam em `src/styles.scss`; vazio, erro e carregando em `src/app/ui/`; os layouts público, logado e com menu lateral em `src/app/layouts/`.
 
 ## Tecnologias
 

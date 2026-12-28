@@ -1,0 +1,140 @@
+:host {
+  display: block;
+}
+
+.painel {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+aside {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem 0;
+  border-right: 1px solid var(--linha);
+  overflow-y: auto;
+
+  > img {
+    margin: 0 1.5rem 1.75rem;
+  }
+}
+
+aside nav a {
+  display: block;
+  padding: 0.8rem 1.5rem;
+  border-left: 4px solid transparent;
+  color: var(--apagado);
+  text-decoration: none;
+
+  &.ativo {
+    border-color: var(--sangue);
+    background: var(--superficie);
+    color: var(--osso);
+    font-weight: 700;
+  }
+}
+
+.conta {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: 1.25rem 1.5rem 0;
+  border-top: 1px solid var(--linha);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.endereco {
+  color: var(--apagado);
+  text-decoration: none;
+}
+
+main {
+  padding: 2.5rem;
+}
+
+.topo,
+.barra {
+  display: none;
+}
+
+@media (max-width: 48rem) {
+  .painel {
+    display: flex;
+    flex-direction: column;
+  }
+
+  aside {
+    display: none;
+  }
+
+  main {
+    flex: 1;
+    padding: 1.25rem 1.25rem 2rem;
+  }
+
+  .topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 1.25rem;
+    border-bottom: 1px solid var(--linha);
+    text-align: right;
+  }
+
+  .barra {
+    position: sticky;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-top: 1px solid var(--linha);
+    background: var(--preto);
+
+    > a,
+    > button {
+      justify-self: center;
+      margin: 0.5rem 0;
+      padding: 0.4rem 0.5rem;
+      border: 0;
+      border-bottom: 3px solid transparent;
+      background: none;
+      color: var(--apagado);
+      font: inherit;
+      font-size: 0.8125rem;
+      text-decoration: none;
+      min-height: 2.75rem;
+      min-width: 4rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ativo {
+      border-color: var(--sangue);
+      color: var(--osso);
+      font-weight: 700;
+    }
+  }
+
+  .mais {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    border-top: 3px solid var(--sangue);
+    background: var(--superficie);
+
+    a {
+      display: block;
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--linha);
+    }
+  }
+}

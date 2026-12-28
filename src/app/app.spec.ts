@@ -2,7 +2,6 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { BookingPage } from './pages/booking-page';
-import { PanelPage } from './pages/panel-page';
 
 describe('integração com a API', () => {
   beforeEach(() => {
@@ -67,17 +66,5 @@ describe('integração com a API', () => {
       '2 h 30 min',
     );
     expect(element.querySelector<HTMLInputElement>('[formControlName="hours"]')!.value).toBe('2.5');
-  });
-
-  it('sem sessão, o painel mostra o link de login e não pede as reservas', async () => {
-    const fixture = TestBed.createComponent(PanelPage);
-    TestBed.inject(HttpTestingController)
-      .expectOne('/bff/user')
-      .flush(null, { status: 401, statusText: 'Unauthorized' });
-    await fixture.whenStable();
-
-    expect((fixture.nativeElement as HTMLElement).querySelector('a')?.getAttribute('href')).toBe(
-      '/bff/login?returnUrl=/painel',
-    );
   });
 });

@@ -1,14 +1,67 @@
-import { Routes } from '@angular/router';
+import { DOCUMENT, inject } from '@angular/core';
+import { CanActivateFn, Router, Routes } from '@angular/router';
+import { PanelLayout } from './layouts/panel-layout';
+import { PublicLayout } from './layouts/public-layout';
 import { BookingPage } from './pages/booking-page';
+import { ClientAccountPage } from './pages/client-account-page';
+import { HomePage } from './pages/home-page';
+import { LoginPage } from './pages/login-page';
 import { PanelPage } from './pages/panel-page';
 import { PricesPage } from './pages/prices-page';
 import { ProofPage } from './pages/proof-page';
+import { RegisterPage } from './pages/register-page';
+import { studioUrl } from './tenant';
 
-export const routes: Routes = [
-  { path: 'painel', component: PanelPage },
-  { path: 'painel/precos', component: PricesPage },
-  { path: 'comprovante', component: ProofPage },
-  { path: ':slug', component: BookingPage },
-  { path: '', pathMatch: 'full', redirectTo: 'ana' },
-  { path: '**', redirectTo: 'ana' },
-];
+/** Links antigos (`/ana`) continuam valendo: levam para `ana.<domínio>`. */
+const toStudioHost: CanActivateFn = (route) => {
+  const location = inject(DOCUMENT).location;
+  const url = studioUrl(route.paramMap.get('slug')!.toLowerCase(), location);
+  if (!url) return inject(Router).parseUrl('/');
+  location.replace(url);
+  return false;
+};
+
+/** O endereço decide o site: `slug` é a página de um tatuador; `null`, a home e a área dele. */
+export function routesFor(slug: string | null): Routes {
+  const proof = { path: 'comprovante', component: ProofPage };
+
+  if (slug) {
+    return [
+      {
+        path: '',
+        component: PublicLayout,
+        data: { slug },
+        children: [
+          { path: '', pathMatch: 'full', component: BookingPage, data: { slug } },
+          { path: 'login', component: ClientAccountPage, data: { heading: 'Entrar' } },
+          { path: 'register', component: ClientAccountPage, data: { heading: 'Criar conta' } },
+          proof,
+        ],
+      },
+      { path: '**', redirectTo: '' },
+    ];
+  }
+
+  return [
+    {
+      path: 'painel',
+      component: PanelLayout,
+      children: [
+        { path: '', pathMatch: 'full', component: PanelPage },
+        { path: 'precos', component: PricesPage },
+      ],
+    },
+    {
+      path: '',
+      component: PublicLayout,
+      children: [
+        { path: '', pathMatch: 'full', component: HomePage },
+        { path: 'login', component: LoginPage },
+        { path: 'register', component: RegisterPage },
+        proof,
+        { path: ':slug', canActivate: [toStudioHost], children: [] },
+      ],
+    },
+    { path: '**', redirectTo: '' },
+  ];
+}

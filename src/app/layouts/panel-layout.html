@@ -1,0 +1,80 @@
+@if (session.signedOut()) {
+  <app-site-header />
+  <main class="coluna">
+    <h1>Painel</h1>
+    <p>Entre para ver os pedidos e a agenda.</p>
+    <a class="botao cheio" [href]="loginUrl()">Entrar</a>
+  </main>
+} @else if (session.failed()) {
+  <app-site-header />
+  <main class="coluna">
+    <app-state
+      kind="erro"
+      heading="Não foi possível carregar"
+      text="Confira a internet e tente de novo."
+    >
+      <button type="button" (click)="session.load()">Tentar de novo</button>
+    </app-state>
+  </main>
+} @else if (session.user(); as user) {
+  @if (session.denied()) {
+    <app-signed-layout [user]="user">
+      <app-state heading="Sem acesso" text="Esta área é só para tatuadores." />
+    </app-signed-layout>
+  } @else {
+    <div class="painel">
+      <header class="topo">
+        <img src="/logo.svg" alt="Nankora" width="100" height="46" />
+        <b>{{ session.studio()?.displayName ?? user.name }}</b>
+      </header>
+
+      <aside>
+        <img src="/logo.svg" alt="Nankora" width="150" height="69" />
+        <nav aria-label="Menu">
+          <a
+            routerLink="/painel"
+            routerLinkActive="ativo"
+            [routerLinkActiveOptions]="{ exact: true }"
+            >Início</a
+          >
+          <a routerLink="/painel/precos" routerLinkActive="ativo">Configurações</a>
+        </nav>
+        <div class="conta">
+          <b>{{ session.studio()?.displayName ?? user.name }}</b>
+          @if (address(); as address) {
+            <a class="endereco" [href]="pageUrl()">{{ address }}</a>
+          }
+          <a [href]="user.logoutUrl">Sair</a>
+        </div>
+      </aside>
+
+      <main><router-outlet /></main>
+
+      <nav class="barra" aria-label="Menu do celular">
+        @if (more()) {
+          <div class="mais">
+            <a routerLink="/painel/precos">Configurações</a>
+            @if (address()) {
+              <a [href]="pageUrl()">Ver minha página</a>
+            }
+            <a [href]="user.logoutUrl">Sair</a>
+          </div>
+        }
+        <a routerLink="/painel" routerLinkActive="ativo" [routerLinkActiveOptions]="{ exact: true }"
+          >Início</a
+        >
+        <button
+          type="button"
+          [class.ativo]="url() !== '/painel'"
+          [attr.aria-expanded]="more()"
+          (click)="more.set(!more())"
+        >
+          Mais
+        </button>
+      </nav>
+    </div>
+  }
+} @else {
+  <app-site-header />
+  <main class="coluna"><app-loading /></main>
+}
