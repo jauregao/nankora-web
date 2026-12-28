@@ -2,7 +2,7 @@
 
 Front-end da Inkora. O back-end fica no repositório [inkora-api](https://github.com/jauregao/inkora-api).
 
-> **Estado atual:** telas mínimas, sem estilo, para validar a integração: reserva pública (`/ana`), login pelo gateway e lista de reservas do tatuador (`/painel`). Orçamento, envio de comprovante e configuração de preços ainda não existem.
+> **Estado atual:** telas mínimas, sem estilo, para validar a integração: reserva pública (`/ana`), login pelo gateway e lista de reservas do tatuador (`/painel`), paginada de 20 em 20. Orçamento, envio de comprovante e configuração de preços ainda não existem.
 
 ## Objetivo
 
