@@ -37,6 +37,7 @@ describe('telas na base nova', () => {
     screen.text();
     // O nome do estúdio é só enfeite: sem ele o painel continua.
     screen.http.expectOne('/v1/studio/me').flush(null, failure);
+    screen.text();
     return screen;
   }
 
