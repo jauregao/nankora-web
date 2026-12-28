@@ -17,15 +17,13 @@ describe('integração com a API', () => {
     const fixture = TestBed.createComponent(BookingPage);
     fixture.componentRef.setInput('slug', 'ana');
     fixture.detectChanges();
-    TestBed.inject(HttpTestingController)
-      .expectOne('/v1/public/ana')
-      .flush({
-        slug: 'ana',
-        displayName: 'Ana Tattoo',
-        bio: null,
-        timeZone: 'America/Sao_Paulo',
-        bodyParts: [],
-      });
+    TestBed.inject(HttpTestingController).expectOne('/v1/public/ana').flush({
+      slug: 'ana',
+      displayName: 'Ana Tattoo',
+      bio: null,
+      timeZone: 'America/Sao_Paulo',
+      bodyParts: [],
+    });
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
     const fill = (name: string, value: string) => {
@@ -49,15 +47,13 @@ describe('integração com a API', () => {
     fixture.componentRef.setInput('slug', 'ana');
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
-    http
-      .expectOne('/v1/public/ana')
-      .flush({
-        slug: 'ana',
-        displayName: 'Ana Tattoo',
-        bio: null,
-        timeZone: 'America/Sao_Paulo',
-        bodyParts: ['braco'],
-      });
+    http.expectOne('/v1/public/ana').flush({
+      slug: 'ana',
+      displayName: 'Ana Tattoo',
+      bio: null,
+      timeZone: 'America/Sao_Paulo',
+      bodyParts: ['braco'],
+    });
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
 
