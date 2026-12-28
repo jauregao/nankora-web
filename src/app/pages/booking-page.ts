@@ -4,11 +4,12 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Api, Studio } from '../api';
 import { messages } from '../errors';
 import { QuoteForm } from './quote-form';
+import { StudioChat } from './studio-chat';
 
 /** Página pública: o cliente vê o orçamento e pede uma reserva sem criar conta. A validação é a da API. */
 @Component({
   selector: 'app-booking-page',
-  imports: [QuoteForm, ReactiveFormsModule],
+  imports: [QuoteForm, ReactiveFormsModule, StudioChat],
   template: `
     @if (missing()) {
       <h1>Página não encontrada</h1>
@@ -56,6 +57,15 @@ import { QuoteForm } from './quote-form';
           </ul>
         }
       </section>
+
+      @if (studio()) {
+        <!-- Trocar de tatuador começa outra conversa. -->
+        @for (current of [slug()]; track current) {
+          <section>
+            <app-studio-chat [slug]="current" />
+          </section>
+        }
+      }
     }
   `,
   styles: `
