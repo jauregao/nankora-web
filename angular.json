@@ -6,7 +6,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "inkora-web": {
+    "nankora-web": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -61,10 +61,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "inkora-web:build:production"
+              "buildTarget": "nankora-web:build:production"
             },
             "development": {
-              "buildTarget": "inkora-web:build:development"
+              "buildTarget": "nankora-web:build:development"
             }
           },
           "defaultConfiguration": "development",
