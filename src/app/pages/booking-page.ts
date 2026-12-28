@@ -94,6 +94,7 @@ function messages(error: HttpErrorResponse): string[] {
     return Object.values(error.error.errors as Record<string, string[]>).flat();
   }
   if (error.status === 404) return ['Tatuador não encontrado.'];
+  if (error.status === 409) return ['Esse horário não está mais disponível. Escolha outro.'];
   if (error.status === 429) return ['Muitas tentativas. Espere um minuto.'];
   return ['Não foi possível reservar. Tente de novo.'];
 }
