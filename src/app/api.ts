@@ -16,6 +16,12 @@ export interface Booking {
   status: string;
 }
 
+export interface BookingPage {
+  items: Booking[];
+  page: number;
+  hasNext: boolean;
+}
+
 export interface User {
   name: string;
   logoutUrl: string;
@@ -34,7 +40,7 @@ export class Api {
     return this.http.get<User>('/bff/user');
   }
 
-  bookings() {
-    return this.http.get<Booking[]>('/v1/bookings');
+  bookings(page: number) {
+    return this.http.get<BookingPage>('/v1/bookings', { params: { page } });
   }
 }
