@@ -2,7 +2,7 @@
 
 Front-end da Nankora. O back-end fica no repositório [nankora-api](https://github.com/jauregao/nankora-api).
 
-> **Estado atual:** página pública com orçamento e reserva (`/ana`), login pelo gateway e lista de reservas do tatuador (`/painel`), paginada de 20 em 20, já com a identidade visual. Envio de comprovante, validação e configuração de preços ainda não têm tela.
+> **Estado atual:** página pública com orçamento e reserva (`/ana`), login pelo gateway e lista de reservas do tatuador (`/painel`), paginada de 20 em 20, já com a identidade visual. O cliente envia o comprovante pelo link do e-mail (`/comprovante`); o tatuador aprova ou recusa no painel e configura preços em `/painel/precos`.
 
 ## Objetivo
 
