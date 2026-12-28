@@ -89,6 +89,72 @@ export interface User {
 export interface MyStudio {
   slug: string;
   displayName: string;
+  /** Falso até o formulário de liberação ser enviado. */
+  published: boolean;
+}
+
+/** Rascunho do formulário: qualquer campo pode faltar. */
+export interface OnboardingData {
+  displayName?: string | null;
+  city?: string | null;
+  slug?: string | null;
+  instagram?: string | null;
+  bio?: string | null;
+  minimumAge?: number | null;
+  prices?: {
+    minimumPrice?: number | null;
+    pricePerCm2?: number | null;
+    colorExtraPercent?: number | null;
+    shadingExtraPercent?: number | null;
+    cm2PerHour?: number | null;
+    rangePercent?: number | null;
+    bodyParts?: Record<string, number> | null;
+  } | null;
+  deposit?: {
+    pixKeyType?: string | null;
+    pixKey?: string | null;
+    pixName?: string | null;
+    type?: string | null;
+    value?: number | null;
+    deadlineHours?: number | null;
+  } | null;
+  schedule?: {
+    days?: { day: number; from: string; to: string }[] | null;
+    lunchFrom?: string | null;
+    lunchTo?: string | null;
+    breakMinutes?: number | null;
+    noticeDays?: number | null;
+    replyDays?: number | null;
+  } | null;
+  care?: { before?: string | null; after?: string | null; warnings?: string | null } | null;
+  policies?: {
+    reschedule?: string | null;
+    cancel?: string | null;
+    noShow?: string | null;
+    faq?: { question: string; answer: string }[] | null;
+  } | null;
+}
+
+export interface Onboarding {
+  submitted: boolean;
+  step: number;
+  updatedAt: string | null;
+  data: OnboardingData;
+}
+
+export interface SlugCheck {
+  available: boolean;
+  reason: 'invalid' | 'reserved' | 'taken' | null;
+  suggestions: string[];
+}
+
+export interface PricePreview {
+  bodyPart: string;
+  widthCm: number;
+  heightCm: number;
+  minPrice: number;
+  maxPrice: number;
+  estimatedMinutes: number;
 }
 
 /**
@@ -143,6 +209,27 @@ export class Api {
   /** Primeiro acesso. Pode repetir: a API nunca cria dois. */
   createStudio() {
     return this.http.put<MyStudio>('/v1/studio/me', null);
+  }
+
+  onboarding() {
+    return this.http.get<Onboarding>('/v1/studio/onboarding');
+  }
+
+  saveOnboarding(step: number, data: OnboardingData) {
+    return this.http.put<{ updatedAt: string }>('/v1/studio/onboarding', { step, data });
+  }
+
+  checkSlug(value: string) {
+    return this.http.get<SlugCheck>('/v1/studio/onboarding/slug', { params: { value } });
+  }
+
+  previewPrices(prices: NonNullable<OnboardingData['prices']>) {
+    return this.http.post<PricePreview>('/v1/studio/onboarding/preview', prices);
+  }
+
+  /** Sem a confirmação, a API só diz o que falta. */
+  submitOnboarding(confirmed: boolean) {
+    return this.http.post<MyStudio>('/v1/studio/onboarding/submit', { confirmed });
   }
 
   bookings(page: number, status?: string) {

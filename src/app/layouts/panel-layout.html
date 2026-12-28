@@ -21,6 +21,8 @@
     <app-signed-layout [user]="user">
       <app-state heading="Sem acesso" text="Esta área é só para tatuadores." />
     </app-signed-layout>
+  } @else if (session.studio()?.published === false) {
+    <app-onboarding-page [user]="user" (published)="session.studio.set($event)" />
   } @else {
     <div class="painel">
       <header class="topo">
