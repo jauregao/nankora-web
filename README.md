@@ -2,7 +2,7 @@
 
 Front-end da Nankora. O back-end fica no repositório [nankora-api](https://github.com/jauregao/nankora-api).
 
-> **Estado atual:** página do tatuador com orçamento e reserva (`ana.localhost`), login pelo gateway e lista de reservas do tatuador (`/painel`), paginada de 20 em 20, já com a identidade visual. O cliente envia o comprovante pelo link do e-mail (`/comprovante`); o tatuador aprova ou recusa no painel e configura preços em `/painel/precos`. Home, cadastro e conta de cliente ainda são telas de espera.
+> **Estado atual:** página do tatuador com orçamento e reserva (`ana.localhost`), login pelo gateway e lista de reservas do tatuador (`/painel`), paginada de 20 em 20, já com a identidade visual. O cliente envia o comprovante pelo link do e-mail (`/comprovante`); o tatuador aprova ou recusa no painel e configura preços em `/painel/precos`. A home apresenta o produto, com preço de demonstração, termos e privacidade; o tatuador se cadastra, confirma o e-mail e recupera a senha nas telas do Keycloak, e o estúdio é criado no primeiro acesso ao painel. A conta de cliente ainda é uma tela de espera.
 
 ## Objetivo
 
@@ -15,10 +15,10 @@ Interface da plataforma de orçamento e agenda para tatuadores, com duas áreas:
 
 O nome na frente do domínio decide o site (`src/app/tenant.ts`).
 
-| Endereço | Telas |
-|---|---|
-| `localhost` | `/` home, `/login` e `/register` do tatuador, `/painel`, `/comprovante` |
-| `<slug>.localhost` | `/` página do tatuador, `/login` e `/register` do cliente, `/comprovante` |
+| Endereço           | Telas                                                                                              |
+| ------------------ | -------------------------------------------------------------------------------------------------- |
+| `localhost`        | `/` home, `/termos`, `/privacidade`, `/login` e `/register` do tatuador, `/painel`, `/comprovante` |
+| `<slug>.localhost` | `/` página do tatuador, `/login` e `/register` do cliente, `/comprovante`                          |
 
 Um link antigo como `localhost/ana` leva a `ana.localhost`. Em produção vale o mesmo com `nankora.app`.
 
@@ -28,12 +28,12 @@ Cores, campos, botões, cartões e mensagens ficam em `src/styles.scss`; vazio, 
 
 ## Tecnologias
 
-| Área | Tecnologia |
-|---|---|
-| Framework | Angular 22, standalone components, Router |
+| Área               | Tecnologia                                                                                |
+| ------------------ | ----------------------------------------------------------------------------------------- |
+| Framework          | Angular 22, standalone components, Router                                                 |
 | Linguagem e estilo | TypeScript 6, SCSS; fontes Pirata One e Archivo servidas pelo próprio app (`@fontsource`) |
-| Testes | Vitest com jsdom |
-| Formatação | Prettier |
+| Testes             | Vitest com jsdom                                                                          |
+| Formatação         | Prettier                                                                                  |
 
 ## Como executar
 
@@ -83,15 +83,16 @@ flowchart TB
 
 ## Principais decisões
 
-| Decisão | Motivo |
-|---|---|
-| Caminhos relativos e proxy no desenvolvimento, sem CORS | Cookie de sessão na mesma origem |
-| O navegador fala só com o Gateway | Um ponto de entrada para autenticação e limites de acesso |
-| Login com Keycloak pelo BFF, sessão em cookie | Tokens não ficam expostos ao JavaScript |
-| Cliente sem conta, com link mágico | Menos atrito para reservar |
-| Sem renderização no servidor por enquanto | Projeto criado sem SSR, mais simples de hospedar |
-| Sem tela de pagamento | O cliente só envia o comprovante |
-| Paleta Sangue e osso, fundo escuro | Identidade da marca; o vermelho fica só no que pede ação |
-| Fontes dentro do app, sem Google Fonts | Nenhum dado do visitante vai para terceiros |
+| Decisão                                                 | Motivo                                                    |
+| ------------------------------------------------------- | --------------------------------------------------------- |
+| Caminhos relativos e proxy no desenvolvimento, sem CORS | Cookie de sessão na mesma origem                          |
+| O navegador fala só com o Gateway                       | Um ponto de entrada para autenticação e limites de acesso |
+| Login com Keycloak pelo BFF, sessão em cookie           | Tokens não ficam expostos ao JavaScript                   |
+| Cliente sem conta, com link mágico                      | Menos atrito para reservar                                |
+| Sem renderização no servidor por enquanto               | Projeto criado sem SSR, mais simples de hospedar          |
+| Entrar, cadastrar e recuperar senha nas telas do Keycloak | O app não recebe senha |
+| Sem tela de pagamento                                   | O cliente só envia o comprovante                          |
+| Paleta Sangue e osso, fundo escuro                      | Identidade da marca; o vermelho fica só no que pede ação  |
+| Fontes dentro do app, sem Google Fonts                  | Nenhum dado do visitante vai para terceiros               |
 
 Os registros completos estão nos [ADRs do nankora-api](https://github.com/jauregao/nankora-api/tree/main/docs/adr).

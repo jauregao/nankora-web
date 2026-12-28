@@ -44,7 +44,14 @@ describe('endereços do site principal', () => {
     );
 
     await harness.navigateByUrl('/register');
-    expect(element.textContent).toContain('ainda não abriu');
+    expect(element.querySelector('a.botao')?.getAttribute('href')).toBe(
+      '/bff/register?returnUrl=/painel',
+    );
+
+    await harness.navigateByUrl('/termos');
+    expect(element.textContent).toContain('15 dias grátis');
+    await harness.navigateByUrl('/privacidade');
+    expect(element.textContent).toContain('Política de privacidade');
     TestBed.inject(HttpTestingController).verify();
   });
 

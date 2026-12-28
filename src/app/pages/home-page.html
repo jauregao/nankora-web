@@ -1,0 +1,118 @@
+<header>
+  <img src="/logo.svg" alt="Nankora" width="130" height="60" />
+  <nav aria-label="Principal">
+    <button type="button" class="ancora" (click)="scrollTo(como)">Como funciona</button>
+    <button type="button" class="ancora" (click)="scrollTo(assistente)">Assistente</button>
+    <button type="button" class="ancora" (click)="scrollTo(preco)">Preço</button>
+    <a routerLink="/login">Entrar</a>
+    <a class="botao criar" [href]="register">Criar conta</a>
+  </nav>
+</header>
+
+<main>
+  <section class="chamada">
+    <div>
+      <h1>Sua agenda não é um direct</h1>
+      <svg class="pincelada" viewBox="0 0 320 35" aria-hidden="true">
+        <path
+          d="M0 30L18 20C76 34 126 8 188 14C238 19 280 16 320 0C290 25 242 30 188 24C128 19 80 46 24 33L12 42Z"
+        />
+      </svg>
+      <p class="destaque">
+        Orçamento, horário e comprovante no mesmo lugar. O cliente pede pela sua página, você aprova
+        o preço, ele escolhe o horário.
+      </p>
+      <div class="acoes">
+        <a class="botao" [href]="register">Criar minha conta</a>
+        <button type="button" class="secundario" (click)="scrollTo(como)">Ver como funciona</button>
+      </div>
+    </div>
+    <div class="cartao destaque hoje" aria-hidden="true">
+      <p class="titulo">Hoje</p>
+      <ul>
+        <li>
+          <b>10h</b><span><strong>Bia Moraes</strong>Flash de adaga · Confirmado</span>
+        </li>
+        <li>
+          <b>14h</b
+          ><span
+            ><strong>Rafa Lima</strong>Fechamento de perna<em
+              >Falta conferir o comprovante</em
+            ></span
+          >
+        </li>
+        <li>
+          <b>18h</b><span><strong>Duda Reis</strong>Retoque · Confirmado</span>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="clara" #como>
+    <h2>Do pedido à sessão marcada</h2>
+    <p>
+      O Nankora organiza o que hoje se perde entre mensagens: o que o cliente quer, quanto custa,
+      quando e se o sinal caiu.
+    </p>
+    <ol>
+      @for (step of steps; track step[0]) {
+        <li>
+          <h3>{{ step[0] }}</h3>
+          <p>{{ step[1] }}</p>
+        </li>
+      }
+    </ol>
+  </section>
+
+  <section #assistente>
+    <h2>Um assistente que faz as perguntas por você</h2>
+    <p>
+      O cliente conversa na sua página enquanto você tatua. O assistente responde dúvidas com as
+      suas políticas e cuidados, ajuda a fechar a ideia e monta o pedido.
+    </p>
+    <ul class="marcadores">
+      <li>Não inventa preço: o orçamento é sempre seu</li>
+      <li>Não dá orientação médica</li>
+      <li>Se ele falhar, o formulário continua lá</li>
+    </ul>
+    <p class="apagado">Em desenvolvimento.</p>
+  </section>
+
+  <section class="preco" #preco>
+    <div>
+      <h2>Um preço só</h2>
+      <p>Sem comissão por sessão e sem taxa sobre o seu sinal.</p>
+      <p class="apagado">Preço de exemplo: este é um projeto de estudo e nada é cobrado.</p>
+    </div>
+    <div class="cartao destaque plano">
+      <h3>Estúdio</h3>
+      <p class="valor"><span>R$ 99,90</span> por mês</p>
+      <p><strong>15 dias grátis</strong></p>
+      <ul class="marcadores">
+        <li>Sua página em seunome.nankora.app</li>
+        <li>Pedidos, orçamentos e calendário</li>
+        <li>Assistente de orçamento na página</li>
+        <li>Faturamento e lista de clientes</li>
+      </ul>
+      <a class="botao cheio" [href]="register">Criar minha conta</a>
+    </div>
+  </section>
+
+  <section class="sangue">
+    <div>
+      <h2>Sem vaga por direct</h2>
+      <p><strong>Mande seu link e deixe o pedido chegar pronto.</strong></p>
+    </div>
+    <a class="botao" [href]="register">Criar minha conta</a>
+  </section>
+</main>
+
+<footer>
+  <img src="/logo.svg" alt="Nankora" width="120" height="55" />
+  <span class="apagado">É cliente? Use o link do seu tatuador.</span>
+  <span class="links">
+    <a routerLink="/login">Entrar</a>
+    <a routerLink="/termos">Termos de uso</a>
+    <a routerLink="/privacidade">Privacidade</a>
+  </span>
+</footer>

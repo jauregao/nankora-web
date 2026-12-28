@@ -37,6 +37,7 @@ describe('layout do painel', () => {
     http.expectOne('/bff/user').flush(user(['tatuador']));
     harness.detectChanges();
     http.expectOne('/v1/studio/me').flush({ slug: 'ana', displayName: 'Ana Tattoo' });
+    harness.detectChanges();
     http.expectOne('/v1/bookings?page=1').flush({ items: [], page: 1, hasNext: false });
     harness.detectChanges();
 
@@ -44,6 +45,23 @@ describe('layout do painel', () => {
     expect(element.querySelector('aside')?.textContent).toContain('Ana Tattoo');
     expect(element.querySelector('aside a[href="/bff/logout?sid=1"]')).not.toBeNull();
     expect(element.querySelector('tbody')?.textContent).toContain('Nenhuma reserva.');
+  });
+
+  it('no primeiro acesso cria o estúdio antes de pedir qualquer outro dado', async () => {
+    const { harness, http } = await open('/painel');
+    http.expectOne('/bff/user').flush(user(['tatuador']));
+    harness.detectChanges();
+    http.expectOne('/v1/studio/me').flush(null, { status: 403, statusText: 'Forbidden' });
+    harness.detectChanges();
+    const create = http.expectOne('/v1/studio/me');
+    expect(create.request.method).toBe('PUT');
+    create.flush({ slug: 'rafa', displayName: 'Rafa' }, { status: 201, statusText: 'Created' });
+    harness.detectChanges();
+    http.expectOne('/v1/bookings?page=1').flush({ items: [], page: 1, hasNext: false });
+    harness.detectChanges();
+
+    const element = harness.fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('aside')?.textContent).toContain('Rafa');
   });
 
   it('sem o papel de tatuador, não mostra o menu nem pede dados do painel', async () => {

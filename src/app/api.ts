@@ -140,6 +140,11 @@ export class Api {
     return this.http.get<MyStudio>('/v1/studio/me');
   }
 
+  /** Primeiro acesso. Pode repetir: a API nunca cria dois. */
+  createStudio() {
+    return this.http.put<MyStudio>('/v1/studio/me', null);
+  }
+
   bookings(page: number, status?: string) {
     const params: Record<string, string | number> = { page };
     if (status) params['status'] = status;

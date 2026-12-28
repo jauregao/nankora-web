@@ -1,0 +1,86 @@
+/** Rascunho de um projeto de estudo, ainda não revisado por advogado. Vem do desenho aprovado. */
+export const privacy = [
+  {
+    title: 'Quem cuida dos dados',
+    html: '<p>O Nankora é um projeto de estudo. Quem usa a plataforma para atender clientes é o estúdio: é ele quem decide o que fazer com os dados do cliente. O Nankora guarda e processa esses dados para o estúdio.</p>',
+  },
+  {
+    title: 'O que coletamos',
+    html: '<ul><li><b>Tatuador:</b> nome, e-mail, dados do estúdio, preços, horários e chave Pix.</li><li><b>Cliente:</b> nome, e-mail, pedido, imagens de referência, horários e comprovante do Pix.</li><li><b>Ficha de saúde:</b> alergias, diabetes, queloide, anticoagulante, gravidez e observações.</li><li><b>Uso:</b> registros de acesso e de erro, sem dados pessoais.</li></ul>',
+  },
+  {
+    title: 'Para que usamos',
+    html: '<p>Para montar o orçamento, marcar a sessão, mandar avisos por e-mail e proteger a conta. Não vendemos dados e não usamos para anúncio.</p>',
+  },
+  {
+    title: 'Assistente de IA',
+    html: '<p>O chat de orçamento usa o Google Gemini. O que você escreve nele é enviado ao Google, que, na versão gratuita, pode usar o conteúdo para melhorar produtos, inclusive com revisão por pessoas. Não escreva nome, telefone nem dados de saúde no chat. Nome, e-mail e ficha de saúde são pedidos em campos separados e não vão para o assistente. Se preferir, use o formulário.</p>',
+  },
+  {
+    title: 'Ficha de saúde',
+    html: '<p>É um dado sensível. Só é coletada com o seu consentimento, na hora de marcar o horário. Só o estúdio vê, e cada abertura fica registrada.</p>',
+  },
+  {
+    title: 'Com quem compartilhamos',
+    html: '<p>Com o estúdio que você escolheu e com os serviços que fazem a plataforma funcionar: hospedagem, envio de e-mail, entrada com Google e o assistente de IA. A plataforma não recebe nem processa pagamentos.</p>',
+  },
+  {
+    title: 'Por quanto tempo',
+    html: '<p>Enquanto a conta existir ou o atendimento precisar. Os prazos de cada tipo de dado ainda serão definidos: [prazos a definir].</p>',
+  },
+  {
+    title: 'Seus direitos',
+    html: '<p>Você pode ver, corrigir, baixar e apagar seus dados, e retirar o consentimento. Em "Meus pedidos" há a opção de baixar ou apagar. Antes de apagar, cancele as sessões marcadas.</p>',
+  },
+  {
+    title: 'Cookies',
+    html: '<p>Só os necessários para manter você conectado e proteger o envio de formulários. Sem cookies de anúncio.</p>',
+  },
+  {
+    title: 'Contato',
+    html: '<p>Dúvidas e pedidos sobre dados: [e-mail de contato a definir].</p>',
+  },
+];
+
+export const terms = [
+  {
+    title: 'O que é o Nankora',
+    html: '<p>Uma plataforma para o tatuador receber pedidos de orçamento e marcar sessões em uma página própria. É um projeto de estudo.</p>',
+  },
+  {
+    title: 'Contas',
+    html: '<p>É preciso ter 18 anos ou mais e informar dados verdadeiros. Você cuida da sua senha. O endereço da página do estúdio não muda depois de publicado.</p>',
+  },
+  {
+    title: 'Dinheiro',
+    html: '<p>A plataforma não recebe, não guarda e não devolve dinheiro. O sinal e o restante vão direto do cliente para o tatuador. O envio do comprovante não confirma o horário: quem confirma é o estúdio, depois de conferir o banco.</p>',
+  },
+  {
+    title: 'Orçamento e agenda',
+    html: '<ul><li>Só o tatuador define o preço. O assistente não dá preço.</li><li>O orçamento vale 7 dias.</li><li>Sinal, remarcação, cancelamento, devolução e atraso seguem a política de cada estúdio, mostrada antes de você pagar.</li></ul>',
+  },
+  {
+    title: 'O serviço de tatuagem',
+    html: '<p>O estúdio é o responsável pelo atendimento, pela higiene, pelas licenças e pelo resultado. O Nankora não faz tatuagens e não representa o tatuador.</p>',
+  },
+  {
+    title: 'Assistente de IA',
+    html: '<p>Pode errar. Confira o resumo do pedido antes de enviar. Ele não dá orientação médica: em caso de dúvida de saúde, procure um médico.</p>',
+  },
+  {
+    title: 'O que não pode',
+    html: '<ul><li>Enviar imagem ou texto que você não tem direito de usar.</li><li>Publicar conteúdo ilegal, ofensivo ou enganoso.</li><li>Atender menores contra a lei ou tentar burlar a plataforma.</li></ul><p>Contas que fizerem isso podem ser suspensas.</p>',
+  },
+  {
+    title: 'Assinatura',
+    html: '<p>O preço mostrado, R$ 99,90 por mês, com 15 dias grátis, é de demonstração. Nada é cobrado.</p>',
+  },
+  {
+    title: 'Encerrar a conta',
+    html: '<p>Antes de excluir a conta, o tatuador cancela as sessões confirmadas e acerta direto com cada cliente o que houver a devolver.</p>',
+  },
+  {
+    title: 'Mudanças e contato',
+    html: '<p>Se os termos mudarem de forma importante, avisamos por e-mail. Contato: [e-mail de contato a definir].</p>',
+  },
+];

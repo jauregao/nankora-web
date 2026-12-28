@@ -18,13 +18,29 @@ export class Session {
     this.failed.set(false);
     this.api.user().subscribe({
       next: (user) => {
-        this.user.set(user);
-        if (this.denied()) return;
-        // Só enfeita o menu: sem resposta, o painel continua funcionando.
-        this.api.myStudio().subscribe({ next: (s) => this.studio.set(s), error: () => undefined });
+        if (user.roles?.includes('tatuador') === false) this.user.set(user);
+        else this.loadStudio(user);
       },
       error: (error: HttpErrorResponse) =>
         (error.status === 401 ? this.signedOut : this.failed).set(true),
+    });
+  }
+
+  /** O usuário só é publicado depois: as telas do painel não têm o que pedir antes de existir o estúdio. */
+  private loadStudio(user: User) {
+    const ready = (studio: MyStudio | null) => {
+      this.studio.set(studio);
+      this.user.set(user);
+    };
+    this.api.myStudio().subscribe({
+      next: ready,
+      error: (error: HttpErrorResponse) => {
+        // Sem estúdio ainda: é o primeiro acesso.
+        if (error.status === 403)
+          this.api.createStudio().subscribe({ next: ready, error: () => this.failed.set(true) });
+        // O estúdio só enfeita o menu: com outra falha, o painel continua funcionando.
+        else ready(null);
+      },
     });
   }
 

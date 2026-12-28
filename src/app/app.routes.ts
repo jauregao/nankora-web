@@ -5,6 +5,7 @@ import { PublicLayout } from './layouts/public-layout';
 import { BookingPage } from './pages/booking-page';
 import { ClientAccountPage } from './pages/client-account-page';
 import { HomePage } from './pages/home-page';
+import { LegalPage } from './pages/legal-page';
 import { LoginPage } from './pages/login-page';
 import { PanelPage } from './pages/panel-page';
 import { PricesPage } from './pages/prices-page';
@@ -51,11 +52,14 @@ export function routesFor(slug: string | null): Routes {
         { path: 'precos', component: PricesPage },
       ],
     },
+    // A home tem cabeçalho e rodapé próprios e ocupa a largura toda.
+    { path: '', pathMatch: 'full', component: HomePage },
     {
       path: '',
       component: PublicLayout,
       children: [
-        { path: '', pathMatch: 'full', component: HomePage },
+        { path: 'termos', component: LegalPage, data: { document: 'termos' } },
+        { path: 'privacidade', component: LegalPage, data: { document: 'privacidade' } },
         { path: 'login', component: LoginPage },
         { path: 'register', component: RegisterPage },
         proof,
