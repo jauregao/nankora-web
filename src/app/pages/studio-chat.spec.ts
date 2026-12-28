@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { StudioChat } from './studio-chat';
 
@@ -20,18 +22,29 @@ function sse(...events: object[]) {
 describe('chat do estúdio', () => {
   const request = vi.fn<typeof fetch>();
 
-  beforeEach(() => vi.stubGlobal('fetch', request));
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    vi.stubGlobal('fetch', request);
+  });
   afterEach(() => {
+    delete window.turnstile;
     vi.unstubAllGlobals();
     request.mockReset();
   });
 
-  async function open() {
+  async function open(captchaSiteKey: string | null = null) {
     const fixture = TestBed.createComponent(StudioChat);
     fixture.componentRef.setInput('slug', 'ana');
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
     const input = element.querySelector('input')!;
+    input.dispatchEvent(new Event('focus'));
+    TestBed.inject(HttpTestingController)
+      .expectOne('/v1/public/ana/chat/config')
+      .flush({ captchaSiteKey });
+    await fixture.whenStable();
     async function send(message: string) {
       input.value = message;
       input.dispatchEvent(new Event('input'));
@@ -84,5 +97,24 @@ describe('chat do estúdio', () => {
 
     await send('Oi');
     expect(element.textContent).toContain('Espere um minuto');
+  });
+
+  it('com CAPTCHA, manda o token e pede outro depois de cada envio', async () => {
+    const reset = vi.fn();
+    window.turnstile = {
+      render: (_, options) => {
+        (options['callback'] as (token: string) => void)('token-1');
+        return 'widget';
+      },
+      reset,
+    };
+    request.mockResolvedValueOnce(new Response(null, { status: 403 }));
+    const { element, send } = await open('chave');
+
+    await send('Oi');
+
+    expect(JSON.parse(request.mock.calls[0][1]!.body as string).captchaToken).toBe('token-1');
+    expect(element.textContent).toContain('não é um robô');
+    expect(reset).toHaveBeenCalledWith('widget');
   });
 });

@@ -1,7 +1,8 @@
 import { Component, DestroyRef, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { bodyPartNames } from '../api';
+import { Api, bodyPartNames } from '../api';
 import { Chat, ChatFailure, ChatTurn, OrderSummary } from '../chat';
+import { loadTurnstile } from '../turnstile';
 
 /** Os mesmos limites da API. */
 const maxQuestion = 500;
@@ -16,6 +17,9 @@ const maxTurns = 30;
     <p class="apagado">
       Quem responde é um assistente de IA, que pode errar. Não escreva nome, telefone, documento nem
       informação de saúde.
+      @if (saved()) {
+        O tatuador pode ler a conversa por 30 dias.
+      }
     </p>
 
     <div class="conversa" role="log" aria-label="Conversa com o assistente" #log>
@@ -49,10 +53,15 @@ const maxTurns = 30;
     @if (full()) {
       <p class="apagado">A conversa chegou ao limite. Recarregue a página para começar outra.</p>
     } @else {
+      <div #captcha></div>
       <form (submit)="$event.preventDefault(); send()">
         <label
           >Sua mensagem
-          <input [formControl]="question" [maxLength]="maxQuestion" autocomplete="off"
+          <input
+            [formControl]="question"
+            [maxLength]="maxQuestion"
+            autocomplete="off"
+            (focus)="prepare()"
         /></label>
         <button class="secundario cheio" [disabled]="busy()">Enviar</button>
       </form>
@@ -87,8 +96,15 @@ const maxTurns = 30;
 })
 export class StudioChat {
   readonly slug = input.required<string>();
+  /** Falso no teste do próprio tatuador: a conversa não é guardada. */
+  readonly saved = input(true);
+  private readonly conversationId = crypto.randomUUID();
 
   private readonly chat = inject(Chat);
+  private readonly api = inject(Api);
+  private readonly captcha = viewChild<ElementRef<HTMLElement>>('captcha');
+  private captchaId?: string;
+  private captchaToken?: string;
   private readonly log = viewChild<ElementRef<HTMLElement>>('log');
   private readonly abort = new AbortController();
 
@@ -106,6 +122,36 @@ export class StudioChat {
     inject(DestroyRef).onDestroy(() => this.abort.abort());
   }
 
+  private prepared = false;
+
+  /** Só quem vai escrever pede a configuração: a página não faz uma requisição a mais. */
+  prepare() {
+    if (this.prepared) return;
+    this.prepared = true;
+    // Sem a configuração, o chat segue: se o CAPTCHA estiver ligado, a API recusa e avisa.
+    this.api.chatSettings(this.slug()).subscribe({
+      next: (settings) => settings?.captchaSiteKey && this.showCaptcha(settings.captchaSiteKey),
+      error: () => {},
+    });
+  }
+
+  private async showCaptcha(siteKey: string) {
+    try {
+      const turnstile = await loadTurnstile();
+      const element = this.captcha()?.nativeElement;
+      if (!element) return;
+      this.captchaId = turnstile.render(element, {
+        sitekey: siteKey,
+        theme: 'dark',
+        language: 'pt-br',
+        callback: (token: string) => (this.captchaToken = token),
+        'expired-callback': () => (this.captchaToken = undefined),
+      });
+    } catch {
+      this.error.set('Não foi possível carregar a verificação. Use o formulário da página.');
+    }
+  }
+
   async send() {
     const content = this.question.value.trim();
     if (this.busy() || !content) return;
@@ -121,7 +167,13 @@ export class StudioChat {
     let failure = '';
     let summarized = false;
     try {
-      for await (const event of this.chat.ask(this.slug(), history, this.abort.signal)) {
+      for await (const event of this.chat.ask(
+        this.slug(),
+        history,
+        this.abort.signal,
+        this.saved() ? this.conversationId : undefined,
+        this.captchaToken,
+      )) {
         if (event.type === 'text') {
           answer += event.text;
           this.waiting.set(false);
@@ -135,10 +187,19 @@ export class StudioChat {
         }
       }
     } catch (error) {
+      const status = error instanceof ChatFailure ? error.status : 0;
       failure =
-        error instanceof ChatFailure && error.status === 429
+        status === 429
           ? 'Muitas mensagens em pouco tempo. Espere um minuto.'
-          : 'O assistente não respondeu agora. Você ainda pode usar o formulário da página.';
+          : status === 403
+            ? 'Confirme que você não é um robô e envie de novo.'
+            : 'O assistente não respondeu agora. Você ainda pode usar o formulário da página.';
+    }
+
+    // Cada token do Turnstile vale um envio.
+    if (this.captchaId) {
+      this.captchaToken = undefined;
+      window.turnstile?.reset(this.captchaId);
     }
 
     this.busy.set(false);

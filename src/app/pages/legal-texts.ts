@@ -14,7 +14,7 @@ export const privacy = [
   },
   {
     title: 'Assistente de IA',
-    html: '<p>O chat de orçamento usa o Google Gemini. O que você escreve nele é enviado ao Google, que, na versão gratuita, pode usar o conteúdo para melhorar produtos, inclusive com revisão por pessoas. Não escreva nome, telefone nem dados de saúde no chat. Nome, e-mail e ficha de saúde são pedidos em campos separados e não vão para o assistente. Se preferir, use o formulário.</p>',
+    html: '<p>O chat de orçamento usa o Google Gemini. O que você escreve nele é enviado ao Google, que, na versão gratuita, pode usar o conteúdo para melhorar produtos, inclusive com revisão por pessoas. Não escreva nome, telefone nem dados de saúde no chat. Nome, e-mail e ficha de saúde são pedidos em campos separados e não vão para o assistente. A conversa fica guardada por até 30 dias e o estúdio pode ler. Se preferir, use o formulário.</p>',
   },
   {
     title: 'Ficha de saúde',

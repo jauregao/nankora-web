@@ -1,6 +1,7 @@
 import { DOCUMENT, inject } from '@angular/core';
 import { CanActivateFn, Router, Routes } from '@angular/router';
 import { PanelLayout } from './layouts/panel-layout';
+import { AssistantPage } from './pages/assistant-page';
 import { PublicLayout } from './layouts/public-layout';
 import { BookingPage } from './pages/booking-page';
 import { ClientAccountPage } from './pages/client-account-page';
@@ -50,6 +51,7 @@ export function routesFor(slug: string | null): Routes {
       children: [
         { path: '', pathMatch: 'full', component: PanelPage },
         { path: 'precos', component: PricesPage },
+        { path: 'assistente', component: AssistantPage },
       ],
     },
     // A home tem cabeçalho e rodapé próprios e ocupa a largura toda.
