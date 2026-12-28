@@ -1,108 +1,106 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { Api, bodyPartNames } from '../api';
 import { messages } from '../errors';
-import { session } from '../session';
+import { Session } from '../session';
+import { Loading } from '../ui/loading';
 
 const number = () => new FormControl<number | null>(null);
 
 /** Perfil público e tabela usada no orçamento. A validação é a da API. */
 @Component({
   selector: 'app-prices-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [Loading, ReactiveFormsModule],
   template: `
-    <main>
-      <h1>Preços e perfil</h1>
-      <p><a routerLink="/painel">Voltar ao painel</a></p>
+    <h1>Preços e perfil</h1>
 
-      @if (signedOut()) {
-        <p><a class="botao" href="/bff/login?returnUrl=/painel/precos">Entrar</a></p>
-      }
-      @if (failed()) {
-        <p role="alert">Não foi possível carregar. O back-end está no ar?</p>
-      }
+    @if (failed()) {
+      <p class="mensagem erro" role="alert">Não foi possível carregar. O back-end está no ar?</p>
+    } @else if (!ready()) {
+      <app-loading />
+    }
 
-      @if (ready()) {
-        <section>
-          <h2>Perfil</h2>
-          <form [formGroup]="profile" (ngSubmit)="saveProfile()">
-            <label>Nome do estúdio <input formControlName="displayName" /></label>
-            <label>Apresentação <textarea formControlName="bio" rows="3"></textarea></label>
-            <button [disabled]="saving()">Salvar perfil</button>
-          </form>
-        </section>
+    @if (ready()) {
+      <section>
+        <h2>Perfil</h2>
+        <form [formGroup]="profile" (ngSubmit)="saveProfile()">
+          <label>Nome do estúdio <input formControlName="displayName" /></label>
+          <label>Apresentação <textarea formControlName="bio" rows="3"></textarea></label>
+          <button [disabled]="saving()">Salvar perfil</button>
+        </form>
+      </section>
 
-        <section>
-          <h2>Tabela de preços</h2>
-          <form [formGroup]="prices" (ngSubmit)="savePrices()">
-            <div class="lado-a-lado">
-              <label
-                >Preço por cm² (R$) <input formControlName="pricePerCm2" type="number" step="0.01"
-              /></label>
-              <label
-                >Valor mínimo (R$) <input formControlName="minimumPrice" type="number" step="0.01"
-              /></label>
-              <label
-                >Fator colorida <input formControlName="colorMultiplier" type="number" step="0.01"
-              /></label>
-              <label
-                >Fator sombreado
-                <input formControlName="shadingMultiplier" type="number" step="0.01"
-              /></label>
-              <label
-                >cm² por hora <input formControlName="cm2PerHour" type="number" step="0.01"
-              /></label>
-              <label
-                >Margem da faixa (%)
-                <input formControlName="rangePercent" type="number" step="0.01"
-              /></label>
-            </div>
+      <section>
+        <h2>Tabela de preços</h2>
+        <form [formGroup]="prices" (ngSubmit)="savePrices()">
+          <div class="lado-a-lado">
+            <label
+              >Preço por cm² (R$) <input formControlName="pricePerCm2" type="number" step="0.01"
+            /></label>
+            <label
+              >Valor mínimo (R$) <input formControlName="minimumPrice" type="number" step="0.01"
+            /></label>
+            <label
+              >Fator colorida <input formControlName="colorMultiplier" type="number" step="0.01"
+            /></label>
+            <label
+              >Fator sombreado <input formControlName="shadingMultiplier" type="number" step="0.01"
+            /></label>
+            <label
+              >cm² por hora <input formControlName="cm2PerHour" type="number" step="0.01"
+            /></label>
+            <label
+              >Margem da faixa (%) <input formControlName="rangePercent" type="number" step="0.01"
+            /></label>
+          </div>
 
-            <fieldset>
-              <legend>Partes do corpo atendidas e o fator de cada uma</legend>
-              @for (part of parts; track part) {
-                <div class="parte">
-                  <label class="marcar">
-                    <input
-                      type="checkbox"
-                      [checked]="factors()[part] !== undefined"
-                      (change)="toggle(part, $event)"
-                    />
-                    {{ names[part] }}
-                  </label>
-                  @if (factors()[part] !== undefined) {
-                    <input
-                      type="number"
-                      step="0.01"
-                      [attr.aria-label]="'Fator de ' + names[part]"
-                      [value]="factors()[part]"
-                      (input)="setFactor(part, $event)"
-                    />
-                  }
-                </div>
-              }
-            </fieldset>
-            <button [disabled]="saving()">Salvar preços</button>
-          </form>
-        </section>
-
-        @if (notice()) {
-          <p role="status">{{ notice() }}</p>
-        }
-        @if (errors().length) {
-          <ul role="alert">
-            @for (error of errors(); track error) {
-              <li>{{ error }}</li>
+          <fieldset>
+            <legend>Partes do corpo atendidas e o fator de cada uma</legend>
+            @for (part of parts; track part) {
+              <div class="parte">
+                <label class="marcar">
+                  <input
+                    type="checkbox"
+                    [checked]="factors()[part] !== undefined"
+                    (change)="toggle(part, $event)"
+                  />
+                  {{ names[part] }}
+                </label>
+                @if (factors()[part] !== undefined) {
+                  <input
+                    type="number"
+                    step="0.01"
+                    [attr.aria-label]="'Fator de ' + names[part]"
+                    [value]="factors()[part]"
+                    (input)="setFactor(part, $event)"
+                  />
+                }
+              </div>
             }
-          </ul>
-        }
+          </fieldset>
+          <button [disabled]="saving()">Salvar preços</button>
+        </form>
+      </section>
+
+      @if (notice()) {
+        <p class="mensagem" role="status">{{ notice() }}</p>
       }
-    </main>
+      @if (errors().length) {
+        <ul class="mensagem erro" role="alert">
+          @for (error of errors(); track error) {
+            <li>{{ error }}</li>
+          }
+        </ul>
+      }
+    }
   `,
   styles: `
+    :host {
+      display: block;
+      max-width: 36rem;
+    }
     fieldset {
       border: 1px solid var(--linha);
       margin: 0 0 1rem;
@@ -143,9 +141,12 @@ export class PricesPage {
     rangePercent: number(),
   });
 
-  private readonly session = session(() => this.load());
-  protected readonly signedOut = this.session.signedOut;
-  protected readonly failed = this.session.failed;
+  protected readonly failed = signal(false);
+  private readonly session = inject(Session);
+
+  constructor() {
+    this.load();
+  }
 
   protected toggle(part: string, event: Event) {
     const checked = (event.target as HTMLInputElement).checked;
@@ -196,7 +197,6 @@ export class PricesPage {
       error: (error: HttpErrorResponse) => {
         this.saving.set(false);
         if (error.status === 401) {
-          this.ready.set(false);
           this.session.expired();
         } else {
           this.errors.set(messages(error, 'Não foi possível salvar. Tente de novo.'));

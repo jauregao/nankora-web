@@ -10,55 +10,53 @@ import { QuoteForm } from './quote-form';
   selector: 'app-booking-page',
   imports: [QuoteForm, ReactiveFormsModule],
   template: `
-    <main>
-      @if (missing()) {
-        <h1>Página não encontrada</h1>
-        <p role="alert">Tatuador não encontrado.</p>
-      } @else {
-        <h1>Reservar com {{ studio()?.displayName ?? slug() }}</h1>
-        @if (studio()?.bio; as bio) {
-          <p class="bio">{{ bio }}</p>
-        }
+    @if (missing()) {
+      <h1>Página não encontrada</h1>
+      <p class="mensagem erro" role="alert">Tatuador não encontrado.</p>
+    } @else {
+      <h1>Reservar com {{ studio()?.displayName ?? slug() }}</h1>
+      @if (studio()?.bio; as bio) {
+        <p class="bio">{{ bio }}</p>
+      }
 
-        @if (studio()?.bodyParts?.length) {
-          <section>
-            <app-quote-form
-              [slug]="slug()"
-              [parts]="studio()!.bodyParts"
-              (estimated)="useEstimate($event)"
-            />
-          </section>
-        }
-
+      @if (studio()?.bodyParts?.length) {
         <section>
-          <h2>Escolha o horário</h2>
-          <form [formGroup]="form" (ngSubmit)="submit()">
-            <label>Nome <input formControlName="clientName" autocomplete="name" /></label>
-            <label
-              >E-mail <input formControlName="clientEmail" type="email" autocomplete="email"
-            /></label>
-            <div class="lado-a-lado">
-              <label>Início <input formControlName="start" type="datetime-local" /></label>
-              <label
-                >Duração em horas <input formControlName="hours" type="number" min="0.5" step="0.5"
-              /></label>
-            </div>
-            <button [disabled]="sending()">Reservar</button>
-          </form>
-
-          @if (success()) {
-            <p role="status">Pedido registrado. Confira o seu e-mail.</p>
-          }
-          @if (errors().length) {
-            <ul role="alert">
-              @for (error of errors(); track error) {
-                <li>{{ error }}</li>
-              }
-            </ul>
-          }
+          <app-quote-form
+            [slug]="slug()"
+            [parts]="studio()!.bodyParts"
+            (estimated)="useEstimate($event)"
+          />
         </section>
       }
-    </main>
+
+      <section>
+        <h2>Escolha o horário</h2>
+        <form [formGroup]="form" (ngSubmit)="submit()">
+          <label>Nome <input formControlName="clientName" autocomplete="name" /></label>
+          <label
+            >E-mail <input formControlName="clientEmail" type="email" autocomplete="email"
+          /></label>
+          <div class="lado-a-lado">
+            <label>Início <input formControlName="start" type="datetime-local" /></label>
+            <label
+              >Duração em horas <input formControlName="hours" type="number" min="0.5" step="0.5"
+            /></label>
+          </div>
+          <button class="cheio" [disabled]="sending()">Reservar</button>
+        </form>
+
+        @if (success()) {
+          <p class="mensagem" role="status">Pedido registrado. Confira o seu e-mail.</p>
+        }
+        @if (errors().length) {
+          <ul class="mensagem erro" role="alert">
+            @for (error of errors(); track error) {
+              <li>{{ error }}</li>
+            }
+          </ul>
+        }
+      </section>
+    }
   `,
   styles: `
     .bio {

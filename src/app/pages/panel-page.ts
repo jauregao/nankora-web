@@ -1,10 +1,11 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { Api, Booking } from '../api';
-import { session } from '../session';
+import { Session } from '../session';
 import { statusNames } from '../status';
+import { Loading } from '../ui/loading';
+import { State } from '../ui/state';
 
 const reasons = [
   { code: 'payment_not_found', name: 'Não encontrei o pagamento' },
@@ -13,131 +14,138 @@ const reasons = [
   { code: 'other', name: 'Outro motivo' },
 ];
 
-/** Painel do tatuador. O login e o logout são navegações de página inteira, feitas pelo gateway. */
+/** Reservas do tatuador. A sessão é do layout do painel. */
 @Component({
   selector: 'app-panel-page',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, Loading, State],
   template: `
-    <main class="largo">
-      <h1>Painel</h1>
+    <h1>Painel</h1>
 
-      @if (signedOut()) {
-        <p><a class="botao" href="/bff/login?returnUrl=/painel">Entrar</a></p>
-      }
+    @if (!loaded() && !failed()) {
+      <app-loading />
+    } @else if (!loaded()) {
+      <app-state
+        kind="erro"
+        heading="Não foi possível carregar"
+        text="Seus horários estão guardados. Tente de novo."
+      >
+        <button type="button" (click)="load(1)">Tentar de novo</button>
+      </app-state>
+    } @else {
       @if (failed()) {
-        <p role="alert">Não foi possível carregar. O back-end está no ar?</p>
+        <p class="mensagem erro" role="alert">Não foi possível carregar. Tente de novo.</p>
       }
 
-      @if (user(); as user) {
-        <p>Logado como {{ user.name }}. <a [href]="user.logoutUrl">Sair</a></p>
-        <p><a routerLink="/painel/precos">Preços e perfil</a></p>
+      <label class="marcar">
+        <input
+          type="checkbox"
+          [checked]="onlyPending()"
+          [disabled]="loading()"
+          (change)="filter($event)"
+        />
+        Só os que esperam minha resposta
+      </label>
 
-        <label class="marcar">
-          <input
-            type="checkbox"
-            [checked]="onlyPending()"
-            [disabled]="loading()"
-            (change)="filter($event)"
-          />
-          Só os que esperam minha resposta
-        </label>
+      @if (notice()) {
+        <p class="mensagem" role="status">{{ notice() }}</p>
+      }
+      @if (problem()) {
+        <p class="mensagem erro" role="alert">{{ problem() }}</p>
+      }
 
-        @if (notice()) {
-          <p role="status">{{ notice() }}</p>
-        }
-        @if (problem()) {
-          <p role="alert">{{ problem() }}</p>
-        }
-
-        <div class="tabela">
-          <table>
-            <thead>
+      <div class="tabela">
+        <table class="cartoes">
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th>Início</th>
+              <th>Fim</th>
+              <th>Situação</th>
+              <th>Comprovante</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (booking of bookings(); track booking.id) {
               <tr>
-                <th>Cliente</th>
-                <th>Início</th>
-                <th>Fim</th>
-                <th>Situação</th>
-                <th>Comprovante</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (booking of bookings(); track booking.id) {
-                <tr>
-                  <td>{{ booking.clientName }}</td>
-                  <td>{{ booking.startsAt | date: 'dd/MM/yyyy HH:mm' }}</td>
-                  <td>{{ booking.endsAt | date: 'dd/MM/yyyy HH:mm' }}</td>
-                  <td [class.pendente]="booking.status === 'EmAnalise'">
-                    {{ names[booking.status] ?? booking.status }}
-                  </td>
-                  <td>
-                    @if (booking.status === 'EmAnalise') {
-                      <a [href]="'/v1/bookings/' + booking.id + '/proof'" download>Baixar</a>
-                      @if (rejecting() === booking.id) {
-                        <label>
-                          Motivo da recusa
-                          <select #reason>
-                            @for (option of reasons; track option.code) {
-                              <option [value]="option.code">{{ option.name }}</option>
-                            }
-                          </select>
-                        </label>
+                <td data-rotulo="Cliente">{{ booking.clientName }}</td>
+                <td data-rotulo="Início">{{ booking.startsAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                <td data-rotulo="Fim">{{ booking.endsAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                <td data-rotulo="Situação" [class.pendente]="booking.status === 'EmAnalise'">
+                  {{ names[booking.status] ?? booking.status }}
+                </td>
+                <td [attr.data-rotulo]="booking.status === 'EmAnalise' ? 'Comprovante' : null">
+                  @if (booking.status === 'EmAnalise') {
+                    <a [href]="'/v1/bookings/' + booking.id + '/proof'" download>Baixar</a>
+                    @if (rejecting() === booking.id) {
+                      <label>
+                        Motivo da recusa
+                        <select #reason>
+                          @for (option of reasons; track option.code) {
+                            <option [value]="option.code">{{ option.name }}</option>
+                          }
+                        </select>
+                      </label>
+                      <button
+                        type="button"
+                        [disabled]="deciding()"
+                        (click)="reject(booking, reason.value)"
+                      >
+                        Confirmar recusa
+                      </button>
+                      <button type="button" class="secundario" (click)="rejecting.set('')">
+                        Cancelar
+                      </button>
+                    } @else {
+                      <div class="acoes">
+                        <button type="button" [disabled]="deciding()" (click)="approve(booking)">
+                          Aprovar
+                        </button>
                         <button
                           type="button"
-                          [disabled]="deciding()"
-                          (click)="reject(booking, reason.value)"
+                          class="secundario"
+                          (click)="rejecting.set(booking.id)"
                         >
-                          Confirmar recusa
+                          Recusar
                         </button>
-                        <button type="button" class="secundario" (click)="rejecting.set('')">
-                          Cancelar
-                        </button>
-                      } @else {
-                        <div class="acoes">
-                          <button type="button" [disabled]="deciding()" (click)="approve(booking)">
-                            Aprovar
-                          </button>
-                          <button
-                            type="button"
-                            class="secundario"
-                            (click)="rejecting.set(booking.id)"
-                          >
-                            Recusar
-                          </button>
-                        </div>
-                      }
+                      </div>
                     }
-                  </td>
-                </tr>
-              } @empty {
-                <tr>
-                  <td colspan="5">Nenhuma reserva.</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5">
+                  <app-state
+                    heading="Nenhuma reserva."
+                    text="Quando alguém reservar pela sua página, aparece aqui."
+                  />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
 
-        <p class="paginas">
-          <button
-            type="button"
-            class="secundario"
-            [disabled]="loading() || page() === 1"
-            (click)="load(page() - 1)"
-          >
-            Anterior
-          </button>
-          Página {{ page() }}
-          <button
-            type="button"
-            class="secundario"
-            [disabled]="loading() || !hasNext()"
-            (click)="load(page() + 1)"
-          >
-            Próxima
-          </button>
-        </p>
-      }
-    </main>
+      <p class="paginas">
+        <button
+          type="button"
+          class="secundario"
+          [disabled]="loading() || page() === 1"
+          (click)="load(page() - 1)"
+        >
+          Anterior
+        </button>
+        Página {{ page() }}
+        <button
+          type="button"
+          class="secundario"
+          [disabled]="loading() || !hasNext()"
+          (click)="load(page() + 1)"
+        >
+          Próxima
+        </button>
+      </p>
+    }
   `,
   styles: `
     .pendente {
@@ -176,10 +184,13 @@ export class PanelPage {
   protected readonly notice = signal('');
   protected readonly problem = signal('');
 
-  private readonly session = session(() => this.load(1));
-  protected readonly user = this.session.user;
-  protected readonly signedOut = this.session.signedOut;
-  protected readonly failed = this.session.failed;
+  protected readonly loaded = signal(false);
+  protected readonly failed = signal(false);
+  private readonly session = inject(Session);
+
+  constructor() {
+    this.load(1);
+  }
 
   protected load(page: number) {
     // O botão desabilitado só é redesenhado depois: um segundo clique chegaria antes.
@@ -191,6 +202,7 @@ export class PanelPage {
         this.bookings.set(result.items);
         this.page.set(result.page);
         this.hasNext.set(result.hasNext);
+        this.loaded.set(true);
         this.loading.set(false);
       },
       error: (error: HttpErrorResponse) => {
