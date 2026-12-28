@@ -22,6 +22,41 @@ export interface BookingPage {
   hasNext: boolean;
 }
 
+export interface Studio {
+  slug: string;
+  displayName: string;
+  bio: string | null;
+  timeZone: string;
+  bodyParts: string[];
+}
+
+export interface QuoteRequest {
+  widthCm: number;
+  heightCm: number;
+  bodyPart: string;
+  color: boolean;
+  shading: boolean;
+}
+
+export interface Quote {
+  minPrice: number;
+  maxPrice: number;
+  estimatedMinutes: number;
+}
+
+export const bodyPartNames: Record<string, string> = {
+  antebraco: 'Antebraço',
+  braco: 'Braço',
+  coxa: 'Coxa',
+  costas: 'Costas',
+  costela: 'Costela',
+  mao: 'Mão',
+  pe: 'Pé',
+  peito: 'Peito',
+  perna: 'Perna',
+  pescoco: 'Pescoço',
+};
+
 export interface User {
   name: string;
   logoutUrl: string;
@@ -31,6 +66,14 @@ export interface User {
 @Injectable({ providedIn: 'root' })
 export class Api {
   private readonly http = inject(HttpClient);
+
+  studio(slug: string) {
+    return this.http.get<Studio>(`/v1/public/${encodeURIComponent(slug)}`);
+  }
+
+  quote(slug: string, request: QuoteRequest) {
+    return this.http.post<Quote>(`/v1/public/${encodeURIComponent(slug)}/quotes`, request);
+  }
 
   createBooking(slug: string, booking: NewBooking) {
     return this.http.post<Booking>(`/v1/public/${encodeURIComponent(slug)}/bookings`, booking);

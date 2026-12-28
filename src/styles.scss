@@ -1,1 +1,175 @@
-/* You can add global styles to this file, and also import other style files */
+/* Marca: paleta Sangue e osso, Pirata One nos títulos, Archivo no resto (logos/manual.html). */
+:root {
+  --preto: #0b0a0a;
+  --osso: #e8e1d3;
+  --sangue: #e10600;
+  --vinho: #6e0300;
+  --aviso: #ff4b45; /* vermelho legível como texto pequeno sobre o preto */
+  --apagado: #b9b2a6;
+  --linha: #e8e1d340;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--preto);
+  color: var(--osso);
+  font:
+    16px/1.5 'Archivo Variable',
+    system-ui,
+    sans-serif;
+}
+
+h1,
+h2 {
+  font-family: 'Pirata One', serif;
+  font-weight: 400;
+  line-height: 1.05;
+  margin: 0 0 0.5rem;
+}
+
+h1 {
+  font-size: 2.6rem;
+}
+
+h2 {
+  font-size: 1.9rem;
+}
+
+a {
+  color: var(--osso);
+  text-underline-offset: 3px;
+}
+
+main {
+  display: block;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 4rem;
+}
+
+main.largo {
+  max-width: 66rem;
+}
+
+section {
+  margin-top: 2.5rem;
+}
+
+label {
+  display: block;
+  margin-bottom: 1rem;
+  font-size: 0.85rem;
+  color: var(--apagado);
+}
+
+input,
+select,
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.5rem 0;
+  background: var(--preto);
+  border: 0;
+  border-bottom: 2px solid var(--linha);
+  border-radius: 0;
+  color: var(--osso);
+  font: inherit;
+  font-size: 1rem;
+}
+
+label.marcar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--osso);
+  font-size: 1rem;
+}
+
+label.marcar input {
+  width: auto;
+  margin: 0;
+  accent-color: var(--sangue);
+}
+
+.lado-a-lado {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 1rem;
+}
+
+button,
+.botao {
+  display: inline-block;
+  padding: 0.7rem 1.25rem;
+  background: var(--sangue);
+  border: 2px solid var(--sangue);
+  color: var(--preto);
+  font: inherit;
+  font-weight: 700;
+  font-size: 1.2rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button.secundario,
+.botao.secundario {
+  background: transparent;
+  color: var(--osso);
+}
+
+button:active:not(:disabled) {
+  background: var(--vinho);
+  color: var(--osso);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--osso);
+  outline-offset: 2px;
+}
+
+[role='alert'] {
+  margin: 1rem 0;
+  padding: 0.5rem 0 0.5rem 1rem;
+  border-left: 4px solid var(--sangue);
+  color: var(--aviso);
+  list-style: none;
+}
+
+[role='status'] {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--osso);
+}
+
+.apagado {
+  color: var(--apagado);
+}
+
+.tabela {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 0.6rem 0.75rem 0.6rem 0;
+  border-bottom: 1px solid var(--linha);
+  vertical-align: top;
+}

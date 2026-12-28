@@ -7,42 +7,57 @@ import { Api, Booking, User } from '../api';
   selector: 'app-panel-page',
   imports: [DatePipe],
   template: `
-    <h1>Painel</h1>
+    <main class="largo">
+      <h1>Painel</h1>
 
-    @if (signedOut()) {
-      <p><a href="/bff/login?returnUrl=/painel">Entrar</a></p>
-    }
-    @if (failed()) {
-      <p role="alert">Não foi possível carregar. O back-end está no ar?</p>
-    }
+      @if (signedOut()) {
+        <p><a href="/bff/login?returnUrl=/painel">Entrar</a></p>
+      }
+      @if (failed()) {
+        <p role="alert">Não foi possível carregar. O back-end está no ar?</p>
+      }
 
-    @if (user(); as user) {
-      <p>Logado como {{ user.name }}. <a [href]="user.logoutUrl">Sair</a></p>
+      @if (user(); as user) {
+        <p>Logado como {{ user.name }}. <a [href]="user.logoutUrl">Sair</a></p>
 
-      <table>
-        <thead>
-          <tr><th>Cliente</th><th>Início</th><th>Fim</th><th>Situação</th></tr>
-        </thead>
-        <tbody>
-          @for (booking of bookings(); track booking.id) {
-            <tr>
-              <td>{{ booking.clientName }}</td>
-              <td>{{ booking.startsAt | date: 'dd/MM/yyyy HH:mm' }}</td>
-              <td>{{ booking.endsAt | date: 'dd/MM/yyyy HH:mm' }}</td>
-              <td>{{ booking.status }}</td>
-            </tr>
-          } @empty {
-            <tr><td colspan="4">Nenhuma reserva.</td></tr>
-          }
-        </tbody>
-      </table>
+        <div class="tabela">
+          <table>
+            <thead>
+              <tr>
+                <th>Cliente</th>
+                <th>Início</th>
+                <th>Fim</th>
+                <th>Situação</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (booking of bookings(); track booking.id) {
+                <tr>
+                  <td>{{ booking.clientName }}</td>
+                  <td>{{ booking.startsAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td>{{ booking.endsAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td>{{ booking.status }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="4">Nenhuma reserva.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
 
-      <p>
-        <button type="button" [disabled]="loading() || page() === 1" (click)="load(page() - 1)">Anterior</button>
-        Página {{ page() }}
-        <button type="button" [disabled]="loading() || !hasNext()" (click)="load(page() + 1)">Próxima</button>
-      </p>
-    }
+        <p>
+          <button type="button" [disabled]="loading() || page() === 1" (click)="load(page() - 1)">
+            Anterior
+          </button>
+          Página {{ page() }}
+          <button type="button" [disabled]="loading() || !hasNext()" (click)="load(page() + 1)">
+            Próxima
+          </button>
+        </p>
+      }
+    </main>
   `,
 })
 export class PanelPage {

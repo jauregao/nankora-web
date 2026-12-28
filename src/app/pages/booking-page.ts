@@ -1,32 +1,68 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, effect, inject, input, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { Api } from '../api';
+import { Api, Studio } from '../api';
+import { messages } from '../errors';
+import { QuoteForm } from './quote-form';
 
-/** Página pública: o cliente pede uma reserva sem criar conta. A validação é a da API. */
+/** Página pública: o cliente vê o orçamento e pede uma reserva sem criar conta. A validação é a da API. */
 @Component({
   selector: 'app-booking-page',
-  imports: [ReactiveFormsModule],
+  imports: [QuoteForm, ReactiveFormsModule],
   template: `
-    <h1>Reservar com {{ slug() }}</h1>
-
-    <form [formGroup]="form" (ngSubmit)="submit()">
-      <p><label>Nome <input formControlName="clientName" /></label></p>
-      <p><label>E-mail <input formControlName="clientEmail" type="email" /></label></p>
-      <p><label>Início <input formControlName="start" type="datetime-local" /></label></p>
-      <p><label>Duração em horas <input formControlName="hours" type="number" min="1" /></label></p>
-      <button [disabled]="sending()">Reservar</button>
-    </form>
-
-    @if (success()) {
-      <p role="status">Pedido registrado. Confira o seu e-mail.</p>
-    }
-    @if (errors().length) {
-      <ul role="alert">
-        @for (error of errors(); track error) {
-          <li>{{ error }}</li>
+    <main>
+      @if (missing()) {
+        <h1>Página não encontrada</h1>
+        <p role="alert">Tatuador não encontrado.</p>
+      } @else {
+        <h1>Reservar com {{ studio()?.displayName ?? slug() }}</h1>
+        @if (studio()?.bio; as bio) {
+          <p class="bio">{{ bio }}</p>
         }
-      </ul>
+
+        @if (studio()?.bodyParts?.length) {
+          <section>
+            <app-quote-form
+              [slug]="slug()"
+              [parts]="studio()!.bodyParts"
+              (estimated)="useEstimate($event)"
+            />
+          </section>
+        }
+
+        <section>
+          <h2>Escolha o horário</h2>
+          <form [formGroup]="form" (ngSubmit)="submit()">
+            <label>Nome <input formControlName="clientName" autocomplete="name" /></label>
+            <label
+              >E-mail <input formControlName="clientEmail" type="email" autocomplete="email"
+            /></label>
+            <div class="lado-a-lado">
+              <label>Início <input formControlName="start" type="datetime-local" /></label>
+              <label
+                >Duração em horas <input formControlName="hours" type="number" min="0.5" step="0.5"
+              /></label>
+            </div>
+            <button [disabled]="sending()">Reservar</button>
+          </form>
+
+          @if (success()) {
+            <p role="status">Pedido registrado. Confira o seu e-mail.</p>
+          }
+          @if (errors().length) {
+            <ul role="alert">
+              @for (error of errors(); track error) {
+                <li>{{ error }}</li>
+              }
+            </ul>
+          }
+        </section>
+      }
+    </main>
+  `,
+  styles: `
+    .bio {
+      white-space: pre-line;
     }
   `,
 })
@@ -44,6 +80,27 @@ export class BookingPage {
   protected readonly sending = signal(false);
   protected readonly success = signal(false);
   protected readonly errors = signal<string[]>([]);
+  protected readonly studio = signal<Studio | null>(null);
+  protected readonly missing = signal(false);
+
+  constructor() {
+    effect((onCleanup) => {
+      const slug = this.slug();
+      this.studio.set(null);
+      this.missing.set(false);
+      const request = this.api.studio(slug).subscribe({
+        next: (studio) => this.studio.set(studio),
+        // Só o 404 esconde o formulário: com outra falha, ainda dá para tentar reservar.
+        error: (error: HttpErrorResponse) => this.missing.set(error.status === 404),
+      });
+      onCleanup(() => request.unsubscribe());
+    });
+  }
+
+  /** A duração do orçamento preenche a reserva, em meias horas. */
+  protected useEstimate(minutes: number) {
+    this.form.controls.hours.setValue(minutes / 60);
+  }
 
   protected submit() {
     // O botão desabilitado só é redesenhado depois: um segundo clique ou Enter chegaria antes.
@@ -83,18 +140,14 @@ export class BookingPage {
         },
         error: (error: HttpErrorResponse) => {
           this.sending.set(false);
-          this.errors.set(messages(error));
+          this.errors.set(failure(error));
         },
       });
   }
 }
 
-function messages(error: HttpErrorResponse): string[] {
-  if (error.status === 400 && error.error?.errors) {
-    return Object.values(error.error.errors as Record<string, string[]>).flat();
-  }
+function failure(error: HttpErrorResponse): string[] {
   if (error.status === 404) return ['Tatuador não encontrado.'];
   if (error.status === 409) return ['Esse horário não está mais disponível. Escolha outro.'];
-  if (error.status === 429) return ['Muitas tentativas. Espere um minuto.'];
-  return ['Não foi possível reservar. Tente de novo.'];
+  return messages(error, 'Não foi possível reservar. Tente de novo.');
 }
