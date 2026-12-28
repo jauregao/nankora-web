@@ -64,6 +64,23 @@ describe('layout do painel', () => {
     expect(element.querySelector('aside')?.textContent).toContain('Rafa');
   });
 
+  it('enquanto o estúdio não é publicado, mostra o formulário em qualquer tela do painel', async () => {
+    const { harness, http } = await open('/painel/precos');
+    http.expectOne('/bff/user').flush(user(['tatuador']));
+    harness.detectChanges();
+    http.expectOne('/v1/studio/me').flush({ slug: 'rafa', displayName: 'Rafa', published: false });
+    harness.detectChanges();
+    http
+      .expectOne('/v1/studio/onboarding')
+      .flush({ submitted: false, step: 4, updatedAt: '2026-12-28T12:00:00Z', data: {} });
+    harness.detectChanges();
+
+    const element = harness.fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('aside nav')).toBeNull();
+    expect(element.textContent).toContain('Falta pouco para abrir sua agenda');
+    expect(element.textContent).toContain('Agenda');
+  });
+
   it('sem o papel de tatuador, não mostra o menu nem pede dados do painel', async () => {
     const { harness, http } = await open('/painel');
     http.expectOne('/bff/user').flush(user(['cliente']));

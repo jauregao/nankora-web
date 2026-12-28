@@ -3,6 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
+import { OnboardingPage } from '../pages/onboarding/onboarding-page';
 import { Session } from '../session';
 import { Loading } from '../ui/loading';
 import { State } from '../ui/state';
@@ -15,7 +16,7 @@ import { SiteHeader } from './site-header';
  */
 @Component({
   selector: 'app-panel-layout',
-  imports: [Loading, RouterLink, RouterLinkActive, RouterOutlet, SignedLayout, SiteHeader, State],
+  imports: [Loading, OnboardingPage, RouterLink, RouterLinkActive, RouterOutlet, SignedLayout, SiteHeader, State],
   providers: [Session],
   templateUrl: './panel-layout.html',
   styleUrl: './panel-layout.scss',

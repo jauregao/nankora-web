@@ -2,7 +2,7 @@
 
 Front-end da Nankora. O back-end fica no repositório [nankora-api](https://github.com/jauregao/nankora-api).
 
-> **Estado atual:** página do tatuador com orçamento e reserva (`ana.localhost`), login pelo gateway e lista de reservas do tatuador (`/painel`), paginada de 20 em 20, já com a identidade visual. O cliente envia o comprovante pelo link do e-mail (`/comprovante`); o tatuador aprova ou recusa no painel e configura preços em `/painel/precos`. A home apresenta o produto, com preço de demonstração, termos e privacidade; o tatuador se cadastra, confirma o e-mail e recupera a senha nas telas do Keycloak, e o estúdio é criado no primeiro acesso ao painel. A conta de cliente ainda é uma tela de espera.
+> **Estado atual:** página do tatuador com orçamento e reserva (`ana.localhost`), login pelo gateway e lista de reservas do tatuador (`/painel`), paginada de 20 em 20, já com a identidade visual. O cliente envia o comprovante pelo link do e-mail (`/comprovante`); o tatuador aprova ou recusa no painel e configura preços em `/painel/precos`. A home apresenta o produto, com preço de demonstração, termos e privacidade; o tatuador se cadastra, confirma o e-mail e recupera a senha nas telas do Keycloak, e o estúdio é criado no primeiro acesso ao painel. Antes de o painel abrir, o tatuador passa pelo formulário de liberação em 7 etapas, que salva sozinho e só publica a página no envio (`src/app/pages/onboarding/`). A conta de cliente ainda é uma tela de espera.
 
 ## Objetivo
 
@@ -94,5 +94,6 @@ flowchart TB
 | Sem tela de pagamento                                   | O cliente só envia o comprovante                          |
 | Paleta Sangue e osso, fundo escuro                      | Identidade da marca; o vermelho fica só no que pede ação  |
 | Fontes dentro do app, sem Google Fonts                  | Nenhum dado do visitante vai para terceiros               |
+| Formulário de liberação no lugar do painel, sem rota    | Nenhuma tela do painel abre antes de publicar             |
 
 Os registros completos estão nos [ADRs do nankora-api](https://github.com/jauregao/nankora-api/tree/main/docs/adr).
