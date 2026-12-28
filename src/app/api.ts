@@ -1,5 +1,6 @@
 import { HttpClient, HttpInterceptorFn } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import type { SavedConversation } from './chat';
 
 export interface NewBooking {
   clientName: string;
@@ -170,6 +171,16 @@ const decision = () => ({ 'Idempotency-Key': crypto.randomUUID() });
 @Injectable({ providedIn: 'root' })
 export class Api {
   private readonly http = inject(HttpClient);
+
+  chatSettings(slug: string) {
+    return this.http.get<{ captchaSiteKey: string | null }>(
+      `/v1/public/${encodeURIComponent(slug)}/chat/config`,
+    );
+  }
+
+  conversations() {
+    return this.http.get<SavedConversation[]>('/v1/studio/assistant/conversations');
+  }
 
   studio(slug: string) {
     return this.http.get<Studio>(`/v1/public/${encodeURIComponent(slug)}`);

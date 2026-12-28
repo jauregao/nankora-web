@@ -39,6 +39,7 @@
             [routerLinkActiveOptions]="{ exact: true }"
             >Início</a
           >
+          <a routerLink="/painel/assistente" routerLinkActive="ativo">Assistente</a>
           <a routerLink="/painel/precos" routerLinkActive="ativo">Configurações</a>
         </nav>
         <div class="conta">
@@ -55,6 +56,7 @@
       <nav class="barra" aria-label="Menu do celular">
         @if (more()) {
           <div class="mais">
+            <a routerLink="/painel/assistente">Assistente</a>
             <a routerLink="/painel/precos">Configurações</a>
             @if (address()) {
               <a [href]="pageUrl()">Ver minha página</a>

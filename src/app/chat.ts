@@ -14,6 +14,13 @@ export interface OrderSummary {
   shading: boolean;
 }
 
+export interface SavedConversation {
+  id: string;
+  updatedAt: string;
+  turns: ChatTurn[];
+  summary: OrderSummary | null;
+}
+
 export interface ChatEvent {
   type: 'text' | 'summary' | 'error' | 'done';
   text: string | null;
@@ -23,11 +30,17 @@ export interface ChatEvent {
 /** A resposta chega em partes (SSE num POST), o que o HttpClient não entrega: aqui é `fetch`. */
 @Injectable({ providedIn: 'root' })
 export class Chat {
-  async *ask(slug: string, messages: ChatTurn[], signal: AbortSignal): AsyncGenerator<ChatEvent> {
+  async *ask(
+    slug: string,
+    messages: ChatTurn[],
+    signal: AbortSignal,
+    conversationId?: string,
+    captchaToken?: string,
+  ): AsyncGenerator<ChatEvent> {
     const response = await fetch(`/v1/public/${encodeURIComponent(slug)}/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-CSRF': '1' },
-      body: JSON.stringify({ messages }),
+      body: JSON.stringify({ messages, conversationId, captchaToken }),
       signal,
     });
     if (!response.ok || !response.body) throw new ChatFailure(response.status);
