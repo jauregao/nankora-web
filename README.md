@@ -2,7 +2,7 @@
 
 Front-end da Nankora. O back-end fica no repositório [nankora-api](https://github.com/jauregao/nankora-api).
 
-> **Estado atual:** telas mínimas, sem estilo, para validar a integração: reserva pública (`/ana`), login pelo gateway e lista de reservas do tatuador (`/painel`), paginada de 20 em 20. Orçamento, envio de comprovante e configuração de preços ainda não existem.
+> **Estado atual:** página pública com orçamento e reserva (`/ana`), login pelo gateway e lista de reservas do tatuador (`/painel`), paginada de 20 em 20, já com a identidade visual. Envio de comprovante, validação e configuração de preços ainda não têm tela.
 
 ## Objetivo
 
@@ -16,7 +16,7 @@ Interface da plataforma de orçamento e agenda para tatuadores, com duas áreas:
 | Área | Tecnologia |
 |---|---|
 | Framework | Angular 22, standalone components, Router |
-| Linguagem e estilo | TypeScript 6, SCSS (ainda sem estilos) |
+| Linguagem e estilo | TypeScript 6, SCSS; fontes Pirata One e Archivo servidas pelo próprio app (`@fontsource`) |
 | Testes | Vitest com jsdom |
 | Formatação | Prettier |
 
@@ -42,7 +42,7 @@ Testes:
 npm test
 ```
 
-Os testes de ponta a ponta das telas (Playwright) ficam no `nankora-api`, em `e2e/tests/6-telas.spec.ts`, porque precisam do ambiente inteiro. O CI de lá baixa este repositório no branch de mesmo nome.
+Os testes de ponta a ponta das telas (Playwright) ficam no `nankora-api`, em `e2e/tests/6-telas*.spec.ts`, porque precisam do ambiente inteiro. O CI de lá baixa este repositório no branch de mesmo nome.
 
 Build de produção, gerado em `dist/`:
 
@@ -76,5 +76,7 @@ flowchart TB
 | Cliente sem conta, com link mágico | Menos atrito para reservar |
 | Sem renderização no servidor por enquanto | Projeto criado sem SSR, mais simples de hospedar |
 | Sem tela de pagamento | O cliente só envia o comprovante |
+| Paleta Sangue e osso, fundo escuro | Identidade da marca; o vermelho fica só no que pede ação |
+| Fontes dentro do app, sem Google Fonts | Nenhum dado do visitante vai para terceiros |
 
 Os registros completos estão nos [ADRs do nankora-api](https://github.com/jauregao/nankora-api/tree/main/docs/adr).
