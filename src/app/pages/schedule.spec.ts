@@ -62,6 +62,10 @@ describe('marcar o horário', () => {
     const harness = await RouterTestingHarness.create(url);
     const element = harness.fixture.nativeElement as HTMLElement;
     const http = TestBed.inject(HttpTestingController);
+    // O cabeçalho das telas do cliente pergunta quem está logado; estes testes são das telas.
+    http
+      .match('/bff/user')
+      .forEach((request) => request.flush(null, { status: 401, statusText: '' }));
     const text = () => {
       harness.detectChanges();
       return element.textContent!.replace(/\s+/g, ' ');
@@ -130,6 +134,10 @@ describe('marcar o horário', () => {
     fixture.componentRef.setInput('id', '1');
     const element = fixture.nativeElement as HTMLElement;
     const http = TestBed.inject(HttpTestingController);
+    // O cabeçalho das telas do cliente pergunta quem está logado; estes testes são das telas.
+    http
+      .match('/bff/user')
+      .forEach((request) => request.flush(null, { status: 401, statusText: '' }));
     const text = () => {
       fixture.detectChanges();
       return element.textContent!.replace(/\s+/g, ' ');

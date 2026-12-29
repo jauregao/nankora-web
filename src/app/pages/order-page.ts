@@ -24,6 +24,12 @@ import { State } from '../ui/state';
     @if (missing()) {
       <app-state heading="Página não encontrada" text="Tatuador não encontrado." />
     } @else if (studio(); as studio) {
+      @if (restored() && user(); as user) {
+        <div class="cartao">
+          <b>Você entrou como {{ user.name }}.</b>
+          <p>O que você tinha digitado continua aqui. Confira e envie.</p>
+        </div>
+      }
       <h1>Pedir orçamento</h1>
       <p class="apagado">
         Conte sua ideia para {{ studio.displayName }}. O horário vem depois da aprovação.
@@ -32,8 +38,8 @@ import { State } from '../ui/state';
 
       <form [formGroup]="form" (ngSubmit)="submit()">
         <label>Seu nome <input formControlName="clientName" autocomplete="name" /></label>
-        @if (user()) {
-          <p class="apagado">A resposta chega no e-mail da sua conta.</p>
+        @if (user(); as user) {
+          <p class="apagado">A resposta chega no e-mail da sua conta: {{ user.name }}</p>
         }
         <label
           >O que você quer tatuar?
@@ -165,6 +171,8 @@ export class OrderPage {
   protected readonly errors = signal<string[]>([]);
   protected readonly sending = signal(false);
   protected readonly askToSignIn = signal(false);
+  /** O formulário voltou de um rascunho, em geral depois do login. */
+  protected readonly restored = signal(false);
 
   private quoting?: Subscription;
   private quoted = '';
@@ -195,6 +203,7 @@ export class OrderPage {
         if (draft) {
           this.form.setValue(draft.data, { emitEvent: false });
           this.photos.set(draft.photos);
+          this.restored.set(true);
         }
         this.studio.set(studio);
         this.price();

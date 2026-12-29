@@ -25,6 +25,10 @@ import { Component, input } from '@angular/core';
     h2 {
       margin: 0.75rem 0;
     }
+    /* Dois botões de largura toda não ficam colados. */
+    :host ::ng-deep .cheio + .cheio {
+      margin-top: 0.75rem;
+    }
   `,
 })
 export class State {
