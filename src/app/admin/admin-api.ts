@@ -16,6 +16,7 @@ export const actionNames: Record<string, string> = {
   studio_reactivated: 'Reativou o estúdio',
   pilot_approved: 'Liberou o acesso ao piloto',
   pilot_revoked: 'Revogou o acesso ao piloto',
+  dead_letters_replayed: 'Reprocessou a fila morta',
   published: 'Página publicada',
 };
 
@@ -26,10 +27,16 @@ export interface AdminUser {
   accountUrl: string;
 }
 
+/** `messages` nulo: o serviço não respondeu. */
+export interface DeadLetterQueue {
+  name: string;
+  messages: number | null;
+}
+
 export interface Overview {
   studios: Record<StudioStatus, number>;
   pilotPending: number;
-  deadLetters: number | null;
+  deadLetters: DeadLetterQueue[];
   at: string;
 }
 
@@ -82,7 +89,7 @@ export interface SystemStatus {
   at: string;
   /** `up` nulo: não há como verificar. */
   services: { name: string; up: boolean | null }[];
-  deadLetters: { name: string; messages: number | null }[];
+  deadLetters: DeadLetterQueue[];
   assistantUse: { studio: string; messages: number }[] | null;
 }
 
@@ -164,6 +171,13 @@ export class AdminApi {
 
   system() {
     return this.http.get<SystemStatus>('/v1/admin/system');
+  }
+
+  replay(queue: string) {
+    return this.http.post<{ messages: number }>(
+      `/v1/admin/system/dead-letters/${encodeURIComponent(queue)}/replay`,
+      null,
+    );
   }
 
   pilot() {

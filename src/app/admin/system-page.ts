@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, inject, signal } from '@angular/core';
 import { Loading } from '../ui/loading';
 import { AdminApi, SystemStatus } from './admin-api';
 import { Failed } from './failed';
@@ -32,12 +33,32 @@ import { loader } from './load';
         <h2>Filas mortas</h2>
         @for (queue of data.deadLetters; track queue.name) {
           <div class="fila">
-            <b>{{ queue.name }}</b>
-            <span class="sub">
-              {{ queue.messages === null ? 'Sem leitura por aqui' : queue.messages === 0 ? 'Vazia' : queue.messages + ' mensagens' }}
-            </span>
+            <div>
+              <b>{{ queue.name }}</b>
+              <span class="sub">
+                @if (queue.messages === null) {
+                  Não respondeu
+                } @else if (queue.messages === 0) {
+                  Vazia
+                } @else {
+                  {{ queue.messages }} {{ queue.messages === 1 ? 'mensagem' : 'mensagens' }}
+                }
+              </span>
+            </div>
+            @if (queue.messages) {
+              <button
+                type="button"
+                class="secundario"
+                [disabled]="busy() !== null"
+                [attr.aria-label]="'Reprocessar a fila do ' + queue.name"
+                (click)="replay(queue.name)"
+              >
+                {{ busy() === queue.name ? 'Reprocessando…' : 'Reprocessar' }}
+              </button>
+            }
           </div>
         }
+        <p class="sub" role="status">{{ notice() }}</p>
       </section>
 
       <section>
@@ -86,9 +107,15 @@ import { loader } from './load';
     }
     .fila {
       display: flex;
-      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
       padding: 0.75rem 0;
       border-bottom: 1px solid var(--linha);
+    }
+    .fila > div {
+      display: flex;
+      flex-direction: column;
     }
     @media (max-width: 48rem) {
       .servicos {
@@ -108,8 +135,33 @@ export class SystemPage {
     return rows.map((row) => ({ ...row, share: (row.messages / most) * 100 }));
   });
 
+  /** A fila sendo reprocessada agora. */
+  protected readonly busy = signal<string | null>(null);
+  protected readonly notice = signal('');
+
   constructor() {
     this.load();
+  }
+
+  protected replay(queue: string) {
+    this.busy.set(queue);
+    this.notice.set('');
+    this.api.replay(queue).subscribe({
+      next: ({ messages }) => {
+        this.busy.set(null);
+        this.notice.set(
+          messages === 1
+            ? `1 mensagem do ${queue} voltou para a fila.`
+            : `${messages} mensagens do ${queue} voltaram para a fila.`,
+        );
+        this.load();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.busy.set(null);
+        if (!this.api.expired(error))
+          this.notice.set(`Não deu para reprocessar a fila do ${queue}. Tente de novo.`);
+      },
+    });
   }
 
   protected load() {
