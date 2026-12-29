@@ -94,19 +94,6 @@
           </dl>
         </section>
       }
-
-      @if (
-        order.price &&
-        order.status !== 'Recusado' &&
-        order.status !== 'Desistido' &&
-        order.status !== 'Vencido'
-      ) {
-        <p>
-          <a [routerLink]="['/meus-pedidos', order.id, 'saude']">
-            {{ order.hasHealth ? 'Ver ou mudar a ficha de saúde' : 'Preencher a ficha de saúde' }}
-          </a>
-        </p>
-      }
     </div>
 
     <div>
@@ -142,6 +129,7 @@
           @case ('InfoPedida') {
             <form (submit)="$event.preventDefault(); send()">
               <label>Sua resposta <textarea [formControl]="answer" rows="3"></textarea></label>
+              <p class="apagado">Não escreva informações de saúde.</p>
               @if (order.photos < max) {
                 <app-upload-box
                   heading="+ Anexar foto"

@@ -36,7 +36,6 @@ const order = {
   booking: null,
   sessions: 1,
   history: [],
-  hasHealth: false,
 };
 const booking = {
   id: '7',
@@ -106,21 +105,10 @@ describe('marcar o horário', () => {
     expect(page.text()).toContain('pix@exemplo.test');
 
     page.submit();
-    expect(page.text()).toContain('Responda a ficha de saúde');
-    page.click('[name="allergy"]');
-    page.click('[name="none"]');
-    page.submit();
-    expect(page.text()).toContain('Aceite o termo');
-    page.click('[name="accepted"]');
-    page.submit();
     expect(page.text()).toContain('Escolha o arquivo');
 
     page.attach();
     page.submit();
-    const health = page.http.expectOne('/v1/orders/1/health');
-    expect(health.request.body).toMatchObject({ allergy: false, accepted: true });
-    expect(health.request.body.none).toBeUndefined();
-    health.flush(null);
     const request = page.http.expectOne('/v1/orders/1/booking');
     expect((request.request.body as FormData).get('startsAt')).toBe(start);
     expect(request.request.headers.has('Idempotency-Key')).toBe(true);
@@ -140,7 +128,7 @@ describe('marcar o horário', () => {
       ...availability,
       days: [{ date: '2027-03-02', starts: ['2027-03-02T14:00:00-03:00'] }],
     });
-    page.http.expectOne('/v1/orders/1').flush({ ...order, hasHealth: true });
+    page.http.expectOne('/v1/orders/1').flush(order);
     page.http.expectOne('/v1/public/corvo').flush({ whatsApp: null });
     page.text();
     // Março abre primeiro, porque é onde há vaga; voltando, fevereiro está cheio.
@@ -149,7 +137,6 @@ describe('marcar o horário', () => {
     expect(page.text()).toContain('Não há 3 horas livres neste mês.');
     page.click('.cheio-mes .ver');
     expect(page.text()).not.toContain('está cheio');
-    expect(page.text()).not.toContain('Ficha de saúde');
   });
 
   it('prazo do comprovante vencido explica que o horário foi liberado', async () => {

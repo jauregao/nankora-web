@@ -3,13 +3,15 @@ import { Injectable } from '@angular/core';
 export interface Draft {
   data: {
     clientName: string;
+    socialName: string;
+    phone: string;
+    birthDate: string;
     idea: string;
     bodyPart: string;
     widthCm: number | null;
     heightCm: number | null;
     color: boolean;
     shading: boolean;
-    adultConfirmed: boolean;
     privacy: boolean;
   };
   photos: File[];

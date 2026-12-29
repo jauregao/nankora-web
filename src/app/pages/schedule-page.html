@@ -50,48 +50,18 @@
           </div>
         }
         <form class="cartao destaque" (submit)="$event.preventDefault(); send()">
-          @if (needsHealth()) {
-            <fieldset [formGroup]="health">
-              <legend><h2>Ficha de saúde</h2></legend>
-              <p class="apagado">Só o estúdio vê. Não passa pelo assistente.</p>
-              @for (question of questions; track question.key) {
-                <label class="marcar">
-                  <input
-                    type="checkbox"
-                    [formControlName]="question.key"
-                    [attr.name]="question.key"
-                    (change)="answered()"
-                  />
-                  {{ question.label }}
-                </label>
-              }
-              <label class="marcar">
-                <input type="checkbox" formControlName="none" name="none" (change)="nothing()" />
-                Nenhuma das opções
-              </label>
-              <label
-                >Remédios ou algo mais (opcional)
-                <textarea formControlName="notes" rows="2" maxlength="500"></textarea>
-              </label>
-              <h2>Termo</h2>
-              <p>
-                A tatuagem é permanente. Declaro que as informações são verdadeiras e que li os
-                cuidados antes e depois.
-              </p>
-              @if (studio(); as studio) {
-                @if (studio.careBefore || studio.careAfter) {
-                  <details>
-                    <summary>Ler os cuidados</summary>
-                    <p><b>Antes:</b> {{ studio.careBefore }}</p>
-                    <p><b>Depois:</b> {{ studio.careAfter }}</p>
-                  </details>
-                }
-              }
-              <label class="marcar">
-                <input type="checkbox" formControlName="accepted" name="accepted" />
-                Aceito o termo e autorizo guardar a ficha para esta sessão
-              </label>
-            </fieldset>
+          <p class="apagado nota">
+            A ficha de saúde e o termo são assinados no estúdio, no dia da sessão. Leve um
+            documento com foto.
+          </p>
+          @if (studio(); as studio) {
+            @if (studio.careBefore || studio.careAfter) {
+              <details>
+                <summary>Ler os cuidados</summary>
+                <p><b>Antes:</b> {{ studio.careBefore }}</p>
+                <p><b>Depois:</b> {{ studio.careAfter }}</p>
+              </details>
+            }
           }
           <h2>Pague o sinal</h2>
           <dl class="pares">

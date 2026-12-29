@@ -439,7 +439,9 @@ export class StudioChat implements OnInit {
       photos: draft?.photos ?? [],
       data: {
         clientName: draft?.data.clientName ?? '',
-        adultConfirmed: draft?.data.adultConfirmed ?? false,
+        socialName: draft?.data.socialName ?? '',
+        phone: draft?.data.phone ?? '',
+        birthDate: draft?.data.birthDate ?? '',
         privacy: draft?.data.privacy ?? false,
         idea: summary.idea,
         bodyPart: summary.bodyPart,

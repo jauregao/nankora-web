@@ -9,6 +9,9 @@ import { Order, OrderBooking, money, orderTitle, studioDay, studioTime } from '.
       {{ booking().status === 'Recusada' ? 'Esperando novo comprovante' : 'Conferir comprovante' }}
     </h1>
     <p>{{ order().clientName }} · {{ title(order().idea) }}</p>
+    @if (order().legalName; as name) {
+      <p>Nome no comprovante: <b>{{ name }}</b></p>
+    }
     <div class="colunas">
       <div class="arquivo">
         <div class="papel">

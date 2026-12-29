@@ -1,6 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { messages } from '../../errors';
 import { Order, OrderBooking, hourLabel, longDate, money, orderTitle } from '../../orders';
 import { Session } from '../../session';
@@ -19,7 +18,7 @@ const names: Record<string, string> = {
 /** O projeto com as sessões dele (quadro C6). */
 @Component({
   selector: 'app-project-view',
-  imports: [OrderSummaryView, RouterLink, SlotSheet],
+  imports: [OrderSummaryView, SlotSheet],
   template: `
     <h1>{{ title(order().idea) }}</h1>
     <p>
@@ -47,11 +46,6 @@ const names: Record<string, string> = {
     </details>
 
     <div class="acoes">
-      @if (order().hasHealth) {
-        <a class="botao secundario cheio" [routerLink]="['/painel/orcamentos', order().id, 'saude']"
-          >Ver ficha de saúde</a
-        >
-      }
       @if (next(); as number) {
         <button type="button" class="secundario cheio" (click)="adding.set(true)">
           Marcar sessão {{ number }}

@@ -120,6 +120,11 @@ export class StudioOrderPage {
     return order.clientName.split(' ')[0];
   }
 
+  /** "12/04/1995" */
+  protected birth(date: string) {
+    return date.split('-').reverse().join('/');
+  }
+
   protected sessionWhen(order: Order) {
     const booking = order.booking!;
     return `${longDate(booking.startsAt)} às ${hourLabel(booking.startsAt)}`;

@@ -54,16 +54,6 @@ export interface Home {
   week: { total: number; confirmed: number; awaitingDeposit: number; expected: number };
 }
 
-export interface Health {
-  allergy: boolean;
-  diabetes: boolean;
-  keloid: boolean;
-  anticoagulant: boolean;
-  pregnancy: boolean;
-  notes: string | null;
-  acceptedAt: string;
-}
-
 export interface Billing {
   from: string;
   to: string;
@@ -78,14 +68,6 @@ export interface Settings {
 }
 
 export type Section = 'profile' | 'deposit' | 'schedule' | 'rules';
-
-export const healthQuestions: { key: keyof Health; label: string; warning: string }[] = [
-  { key: 'allergy', label: 'Alergia a tinta, látex ou metal', warning: 'alergia' },
-  { key: 'diabetes', label: 'Diabetes', warning: 'diabetes' },
-  { key: 'keloid', label: 'Queloide', warning: 'tendência a queloide' },
-  { key: 'anticoagulant', label: 'Anticoagulante', warning: 'usa anticoagulante' },
-  { key: 'pregnancy', label: 'Gravidez ou amamentação', warning: 'gravidez ou amamentação' },
-];
 
 /** As rotas do painel que só o tatuador usa. */
 @Injectable({ providedIn: 'root' })
@@ -166,9 +148,5 @@ export class PanelApi {
 
   unblock(id: string) {
     return this.http.delete(`/v1/studio/blocks/${id}`);
-  }
-
-  health(orderId: string) {
-    return this.http.get<Health>(`/v1/studio/orders/${orderId}/health`);
   }
 }

@@ -69,7 +69,8 @@ describe('pedido de orçamento', () => {
       .click();
     fill('widthCm', '10');
     fill('heightCm', '15');
-    element.querySelector<HTMLInputElement>('[formControlName="adultConfirmed"]')!.click();
+    fill('phone', '(19) 99999-0000');
+    fill('birthDate', '1995-04-12');
     element.querySelector<HTMLInputElement>('[formControlName="privacy"]')!.click();
     submit();
     await fixture.whenStable();
@@ -99,7 +100,6 @@ describe('pedido de orçamento', () => {
       booking: null,
       history: [],
       sessions: 1,
-      hasHealth: false,
     };
     const fixture = TestBed.createComponent(StudioOrderPage);
     fixture.componentRef.setInput('id', '1');
