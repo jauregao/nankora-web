@@ -25,6 +25,7 @@ import { MoveSheet } from '../ui/move-sheet';
 import { Sheet } from '../ui/sheet';
 import { SignIn } from '../ui/sign-in';
 import { State } from '../ui/state';
+import { studioTheme } from '../ui/theme';
 import { UploadBox } from '../ui/upload-box';
 
 /** Um pedido do cliente, em cada situação (quadros G5, G6 e G8). */
@@ -101,8 +102,17 @@ export class MyOrderPage {
     () => this.order()?.history.every((b) => !['Concluida', 'Falta'].includes(b.status)) ?? false,
   );
   protected readonly policies = computed(() => this.studio()?.policies?.join(' ') ?? '');
+  private readonly page = signal<Studio | null>(null);
+  private studioSlug = '';
   /** Cuidados e contato, com a sessão marcada. */
-  protected readonly studio = signal<Studio | null>(null);
+  protected readonly studio = computed(() => {
+    const order = this.order();
+    const shows =
+      !!order &&
+      (order.released ||
+        (order.status !== 'Aprovado' && (!!order.booking || order.status === 'Expirado')));
+    return shows ? this.page() : null;
+  });
   /** O sinal de um pedido aprovado vem junto com a agenda. */
   protected readonly deposit = signal<number | null>(null);
   protected readonly title = computed(() => orderTitle(this.order()?.idea ?? ''));
@@ -159,6 +169,7 @@ export class MyOrderPage {
             studio: order.studioName,
             wide: true,
             link: { label: 'Meus pedidos', route: '/meus-pedidos' },
+            theme: studioTheme(this.page()?.page),
           }
         : {};
     });
@@ -174,20 +185,18 @@ export class MyOrderPage {
 
   /** O que a situação pede a mais; sem resposta, a tela continua. */
   private details(order: Order | null) {
-    if (order?.released) {
+    if (!order) return;
+    // A página do estúdio traz o tema, os cuidados e o contato: uma leitura só.
+    if (this.studioSlug !== order.studioSlug) {
+      this.studioSlug = order.studioSlug;
       this.api.studio(order.studioSlug).subscribe({
-        next: (studio) => this.studio.set(studio),
-        error: () => {},
+        next: (studio) => this.page.set(studio),
+        error: () => (this.studioSlug = ''),
       });
     }
-    if (order?.status === 'Aprovado') {
+    if (order.status === 'Aprovado') {
       this.orders.availability(order.id).subscribe({
         next: (availability) => this.deposit.set(availability.deposit.amount),
-        error: () => {},
-      });
-    } else if (order?.booking || order?.status === 'Expirado') {
-      this.api.studio(order.studioSlug).subscribe({
-        next: (studio) => this.studio.set(studio),
         error: () => {},
       });
     }

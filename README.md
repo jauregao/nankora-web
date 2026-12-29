@@ -12,6 +12,8 @@ Interface da plataforma de orçamento e agenda para tatuadores, com três áreas
 - **Painel:** quem tem estúdio faz login, define preços e agenda e valida os comprovantes.
 - **Admin** (`/admin`): login próprio com segundo fator; visão geral, tatuadores (busca, filtro, suspender e reativar), piloto, sistema, auditoria e segurança. As telas de cobrança e `/painel/assinatura` estão zeradas até a integração (MVP 2).
 
+A página do tatuador chega montada do servidor, com título, descrição e imagem para a busca e a prévia do link. Nas telas de pedido e de horário valem as cores e a fonte que o estúdio publicou.
+
 ## Endereços
 
 O nome na frente do domínio decide o site (`src/app/tenant.ts`).
@@ -33,6 +35,7 @@ Cores, campos, botões, cartões e mensagens ficam em `src/styles.scss`; vazio, 
 | ------------------ | ----------------------------------------------------------------------------------------- |
 | Framework          | Angular 22, standalone components, Router                                                 |
 | Linguagem e estilo | TypeScript 6, SCSS; fontes Pirata One e Archivo servidas pelo próprio app (`@fontsource`) |
+| Servidor da página | Angular SSR (`@angular/ssr`) com Express |
 | Testes             | Vitest com jsdom                                                                          |
 | Formatação         | Prettier                                                                                  |
 
@@ -66,21 +69,37 @@ Build de produção, gerado em `dist/`:
 npm run build
 ```
 
+O build tem duas partes: os arquivos do navegador e o servidor que monta a raiz (página do tatuador e home). Para rodar o servidor (porta 4000, ou `PORT`):
+
+```powershell
+$env:API_URL = 'http://localhost:5253'; npm run serve:ssr
+```
+
+| Variável | Para quê |
+| -------- | -------- |
+| `API_URL` | De onde o servidor lê os dados públicos do estúdio (padrão `http://localhost:5253`). Em produção, o endereço interno do Booking: pelo gateway, todas as visitas dividiriam o limite de requisições do IP do servidor |
+| `PORT` | Porta do servidor (padrão 4000) |
+
+Na frente dele, o proxy manda `/v1`, `/bff`, `/signin-oidc`, `/signout-callback-oidc`, `/signin-oidc-admin` e `/signout-callback-oidc-admin` para o gateway, o resto para este servidor, e informa `X-Forwarded-Proto`. Os domínios aceitos estão em `security.allowedHosts` no `angular.json`.
+
 ## Arquitetura
 
 ```mermaid
 flowchart TB
     cliente([Cliente]) --> publica[Página pública]
     tatuador([Tatuador]) --> painel[Painel]
+    busca([Busca e prévia de link]) --> ssr[Servidor da página]
     administracao([Administração]) --> admin[Área admin]
     subgraph web[nankora-web / Angular]
         publica
         painel
+        ssr
         admin
     end
     publica --> gateway[Gateway YARP / BFF]
     painel --> gateway
     admin --> gateway
+    ssr -- lê o que é público --> servicos
     gateway --> keycloak[Keycloak]
     gateway --> servicos[Serviços do nankora-api]
 ```
@@ -93,7 +112,9 @@ flowchart TB
 | O navegador fala só com o Gateway                       | Um ponto de entrada para autenticação e limites de acesso |
 | Login com Keycloak pelo BFF, sessão em cookie           | Tokens não ficam expostos ao JavaScript                   |
 | Pedido, chat e login no endereço principal              | Uma sessão só; a página do tatuador só leva até lá        |
-| Sem renderização no servidor por enquanto               | Projeto criado sem SSR, mais simples de hospedar          |
+| Só a raiz é montada no servidor (ADR 0032)              | Busca e prévia de link; o que depende da conta continua no navegador, e o servidor não vê cookie |
+| Telas fora da home descem quando abertas                | Pacote inicial de 387 kB (limite de 500 kB) |
+| Tema do estúdio só com contraste mínimo                 | 4,5:1 no texto e 3:1 no destaque; fora disso o formulário usa as cores do Nankora |
 | Entrar, cadastrar e recuperar senha nas telas do Keycloak | O app não recebe senha |
 | Conversa guardada só no navegador; resposta em partes com `fetch` | Sem dado do visitante no servidor, e o `HttpClient` não entrega SSE de um `POST` |
 | Interruptores salvam na hora e voltam se a API recusar | Sem botão de salvar no desenho |

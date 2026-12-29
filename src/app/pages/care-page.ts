@@ -5,6 +5,7 @@ import { Order, Orders } from '../orders';
 import { useFrame } from '../ui/frame';
 import { Loading } from '../ui/loading';
 import { State } from '../ui/state';
+import { studioTheme } from '../ui/theme';
 
 /** Os cuidados que o estúdio escreveu, antes e depois da sessão (quadro E, "Cuidados"). */
 @Component({
@@ -50,7 +51,9 @@ export class CarePage {
   private readonly name = computed(() => this.order()?.studioName);
 
   constructor() {
-    useFrame(() => (this.name() ? { studio: this.name() } : {}));
+    useFrame(() =>
+      this.name() ? { studio: this.name(), theme: studioTheme(this.studio()?.page) } : {},
+    );
     effect(() => {
       const id = this.id();
       untracked(() => this.load(id));

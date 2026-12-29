@@ -11,8 +11,8 @@ h2 {
   border-color: var(--osso);
 }
 .tag.ok {
-  border-color: #8fd18f;
-  color: #8fd18f;
+  border-color: var(--ok, #8fd18f);
+  color: var(--ok, #8fd18f);
 }
 blockquote {
   margin: 1rem 0;
@@ -43,7 +43,7 @@ details {
 }
 .grande {
   margin: 0 0 0.75rem;
-  font-family: 'Pirata One', serif;
+  font-family: var(--titulo);
   font-size: 2.25rem;
   line-height: 1.1;
 }
