@@ -120,6 +120,10 @@ export function routesFor(slug: string | null): Routes {
         { path: 'pedir/:slug', component: OrderPage },
         { path: 'pedir/:slug/chat', component: ChatPage },
         {
+          path: 'meus-dados',
+          loadComponent: () => import('./pages/my-data-page').then((m) => m.MyDataPage),
+        },
+        {
           path: 'meus-pedidos',
           loadComponent: () => import('./pages/my-orders-page').then((m) => m.MyOrdersPage),
         },

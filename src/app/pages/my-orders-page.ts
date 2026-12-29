@@ -52,6 +52,7 @@ import { State } from '../ui/state';
           text="Quando você pedir um orçamento a um estúdio, ele aparece aqui."
         />
       }
+      <p><a routerLink="/meus-dados">Meus dados: baixar ou apagar</a></p>
     } @else if (failed()) {
       <app-state kind="erro" heading="Não carregou" text="Confira sua internet e tente de novo.">
         <button type="button" class="secundario" (click)="load()">Tentar de novo</button>

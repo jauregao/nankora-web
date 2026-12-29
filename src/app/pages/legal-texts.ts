@@ -22,11 +22,11 @@ export const privacy = [
   },
   {
     title: 'Por quanto tempo',
-    html: '<p>Enquanto a conta existir ou o atendimento precisar. Os prazos de cada tipo de dado ainda serão definidos: [prazos a definir].</p>',
+    html: '<ul><li><b>Comprovante:</b> 90 dias depois da sessão, do cancelamento ou da expiração.</li><li><b>Pedido que não virou tatuagem</b> (ideia, fotos e mensagens): 90 dias depois de encerrado.</li><li><b>Pedido com sessão feita</b> (ideia, fotos e mensagens): 1 ano depois da última sessão.</li><li><b>Cadastro do cliente:</b> 2 anos depois do último movimento; depois fica sem identificação, só com valores e datas.</li><li><b>Pedido de acesso ao piloto não aprovado:</b> 6 meses.</li><li><b>Conversas do assistente e cópias de segurança:</b> 30 dias.</li></ul>',
   },
   {
     title: 'Seus direitos',
-    html: '<p>Você pode ver, corrigir, baixar e apagar seus dados, e retirar o consentimento. Em "Meus pedidos" há a opção de baixar ou apagar. Antes de apagar, cancele as sessões marcadas.</p>',
+    html: '<p>Você pode ver, corrigir, baixar e apagar seus dados, e retirar o consentimento. O cliente faz isso em "Meus pedidos", "Meus dados"; o tatuador, em "Configurações". Antes de apagar, cancele as sessões marcadas. O que já foi enviado ao Google pelo chat não é apagado por aqui.</p>',
   },
   {
     title: 'Cookies',
