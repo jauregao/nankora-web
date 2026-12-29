@@ -2,7 +2,7 @@
 
 Front-end da Nankora. O back-end fica no repositório [nankora-api](https://github.com/jauregao/nankora-api).
 
-> **Estado atual:** página do tatuador (`ana.localhost`), que leva ao pedido de orçamento e ao chat no endereço principal, login pelo gateway e lista de reservas do tatuador (`/painel`), paginada de 20 em 20, já com a identidade visual. O cliente envia o comprovante pelo link do e-mail (`/comprovante`); o tatuador aprova ou recusa no painel e configura preços em `/painel/precos`. A home apresenta o produto, com preço de demonstração, termos e privacidade; a mesma conta serve para cliente e tatuador, com cadastro, confirmação de e-mail e senha nas telas do Keycloak; quem tatua cria o estúdio no botão "Criar meu estúdio" do painel. Antes de o painel abrir, o tatuador passa pelo formulário de liberação em 7 etapas, que salva sozinho e só publica a página no envio (`src/app/pages/onboarding/`). Em `/pedir/<slug>` o cliente, com conta, envia o pedido e acompanha a resposta em `/meus-pedidos`; o tatuador responde em `/painel/orcamentos`. Em `/pedir/<slug>/chat`, com login, o cliente conversa com o assistente de IA, que responde dúvidas e monta um resumo da ideia. No painel (`/painel/assistente`) o tatuador testa o próprio assistente e lê as conversas dos últimos 30 dias. Com as chaves do Turnstile na API, o chat mostra o CAPTCHA. Marcar o horário chega com a etapa da agenda.
+> **Estado atual:** página do tatuador (`ana.localhost`), que leva ao pedido de orçamento e ao chat no endereço principal, login pelo gateway e lista de reservas do tatuador (`/painel`), paginada de 20 em 20, já com a identidade visual. O tatuador confere o comprovante do sinal no pedido e configura preços em `/painel/precos`. A home apresenta o produto, com preço de demonstração, termos e privacidade; a mesma conta serve para cliente e tatuador, com cadastro, confirmação de e-mail e senha nas telas do Keycloak; quem tatua cria o estúdio no botão "Criar meu estúdio" do painel. Antes de o painel abrir, o tatuador passa pelo formulário de liberação em 7 etapas, que salva sozinho e só publica a página no envio (`src/app/pages/onboarding/`). Em `/pedir/<slug>` o cliente, com conta, envia o pedido e acompanha a resposta em `/meus-pedidos`; o tatuador responde em `/painel/orcamentos`. Em `/pedir/<slug>/chat`, com login, o cliente conversa com o assistente de IA, que responde dúvidas e monta um resumo da ideia. No painel (`/painel/assistente`) o tatuador testa o próprio assistente e lê as conversas dos últimos 30 dias. Com as chaves do Turnstile na API, o chat mostra o CAPTCHA. No pedido aprovado, o cliente escolhe o dia num calendário mensal, escolhe a hora e manda o comprovante no mesmo passo (`/meus-pedidos/<id>/horario`).
 
 ## Objetivo
 
@@ -17,8 +17,8 @@ O nome na frente do domínio decide o site (`src/app/tenant.ts`).
 
 | Endereço           | Telas |
 | ------------------ | ----- |
-| `localhost`        | `/` home, `/termos`, `/privacidade`, `/login`, `/register`, `/pedir/<slug>`, `/pedir/<slug>/chat`, `/meus-pedidos`, `/painel`, `/comprovante` |
-| `<slug>.localhost` | `/` página do tatuador e `/comprovante`; `/pedir`, `/login` e `/register` levam ao endereço principal |
+| `localhost`        | `/` home, `/termos`, `/privacidade`, `/login`, `/register`, `/pedir/<slug>`, `/pedir/<slug>/chat`, `/meus-pedidos`, `/painel` |
+| `<slug>.localhost` | `/` página do tatuador; `/pedir`, `/login` e `/register` levam ao endereço principal |
 
 Um link antigo como `localhost/ana` leva a `ana.localhost`. Em produção vale o mesmo com `nankora.app`.
 
