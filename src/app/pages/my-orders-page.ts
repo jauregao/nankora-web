@@ -1,0 +1,88 @@
+import { CurrencyPipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Order, Orders, orderStatusNames } from '../orders';
+import { Loading } from '../ui/loading';
+import { SignIn } from '../ui/sign-in';
+import { State } from '../ui/state';
+
+/** Os pedidos de quem está logado, de todos os estúdios (quadro G4). */
+@Component({
+  selector: 'app-my-orders-page',
+  imports: [CurrencyPipe, Loading, RouterLink, SignIn, State],
+  template: `
+    <h1>Meus pedidos</h1>
+    @if (signedOut()) {
+      <p>Entre para ver os seus pedidos.</p>
+      <app-sign-in returnUrl="/meus-pedidos" />
+    } @else if (orders(); as orders) {
+      @for (order of orders; track order.id) {
+        <a class="cartao pedido" [routerLink]="['/meus-pedidos', order.id]">
+          <span class="situacao" [class.espera]="order.status === 'InfoPedida'">{{
+            names[order.status]
+          }}</span>
+          <b>{{ order.idea }}</b>
+          <span class="apagado">
+            {{ order.studioName }}
+            @if (order.status === 'Aprovado') {
+              · {{ order.price | currency: 'BRL' }}
+            } @else if (order.status === 'InfoPedida') {
+              · tem uma pergunta para você
+            }
+          </span>
+        </a>
+      } @empty {
+        <app-state
+          heading="Nenhum pedido ainda"
+          text="Quando você pedir um orçamento a um estúdio, ele aparece aqui."
+        />
+      }
+    } @else if (failed()) {
+      <app-state kind="erro" heading="Não carregou" text="Confira sua internet e tente de novo." />
+    } @else {
+      <app-loading />
+    }
+  `,
+  styles: `
+    .pedido {
+      display: grid;
+      gap: 0.375rem;
+      text-decoration: none;
+
+      b {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+    .situacao {
+      width: fit-content;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border: 1px solid var(--borda-campo);
+      padding: 0 0.5rem;
+    }
+    .espera {
+      background: var(--sangue);
+      border-color: var(--sangue);
+      color: var(--preto);
+    }
+  `,
+})
+export class MyOrdersPage {
+  protected readonly names = orderStatusNames;
+  protected readonly orders = signal<Order[] | null>(null);
+  protected readonly signedOut = signal(false);
+  protected readonly failed = signal(false);
+
+  constructor() {
+    inject(Orders)
+      .mine()
+      .subscribe({
+        next: (orders) => this.orders.set(orders),
+        error: (error: HttpErrorResponse) =>
+          (error.status === 401 ? this.signedOut : this.failed).set(true),
+      });
+  }
+}

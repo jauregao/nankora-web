@@ -14,6 +14,9 @@ describe('pedir orçamento', () => {
     await fixture.whenStable();
 
     TestBed.inject(HttpTestingController)
+      .expectOne('/bff/user')
+      .flush({ name: 'Caio', roles: [], logoutUrl: '/bff/logout' });
+    TestBed.inject(HttpTestingController)
       .expectOne('/v1/public/ana')
       .flush({ slug: 'ana', displayName: 'Ana Tattoo', bodyParts: [] });
     await fixture.whenStable();

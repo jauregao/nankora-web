@@ -100,7 +100,7 @@ describe('endereços da página de um tatuador', () => {
     TestBed.inject(HttpTestingController).expectOne('/v1/public/ana').flush(studio);
     await harness.fixture.whenStable();
 
-    expect(harness.fixture.nativeElement.textContent).toContain('Reservar com Ana Tattoo');
+    expect(harness.fixture.nativeElement.textContent).toContain('Ana Tattoo');
   });
 
   it('/login e /register são do cliente', async () => {

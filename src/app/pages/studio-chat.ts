@@ -1,8 +1,9 @@
 import { Component, DestroyRef, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Api, bodyPartNames } from '../api';
 import { Chat, ChatFailure, ChatTurn, OrderSummary } from '../chat';
+import { Drafts } from '../draft';
 import { loadTurnstile } from '../turnstile';
 
 /** Os mesmos limites da API. */
@@ -85,7 +86,7 @@ type Problem = 'sem-resposta' | 'muitas' | 'limite-do-dia' | 'robo' | 'sem-verif
           <button type="button" class="secundario" (click)="restart()">Começar de novo</button>
         }
       } @else if (closed() || problem() === 'sem-resposta') {
-        <a class="botao cheio" routerLink="/">Preencher o formulário</a>
+        <a class="botao cheio" [routerLink]="['/pedir', slug()]">Preencher o formulário</a>
         @if (problem() === 'sem-verificacao') {
           <button type="button" class="secundario cheio" (click)="reload()">
             Recarregar a página
@@ -96,7 +97,7 @@ type Problem = 'sem-resposta' | 'muitas' | 'limite-do-dia' | 'robo' | 'sem-verif
           </button>
         }
       } @else {
-        <p><a routerLink="/">Prefiro preencher um formulário</a></p>
+        <p><a [routerLink]="['/pedir', slug()]">Prefiro preencher um formulário</a></p>
       }
     </div>
 
@@ -116,7 +117,7 @@ type Problem = 'sem-resposta' | 'muitas' | 'limite-do-dia' | 'robo' | 'sem-verif
           <dd>{{ summary.shading ? 'Sim' : 'Não' }}</dd>
         </dl>
         @if (!preview()) {
-          <a class="botao cheio" routerLink="/">Continuar</a>
+          <button type="button" class="cheio" (click)="proceed(summary)">Continuar</button>
           <button type="button" class="secundario cheio" (click)="correct()">Corrigir</button>
         }
       </div>
@@ -216,6 +217,8 @@ export class StudioChat {
 
   private readonly chat = inject(Chat);
   private readonly api = inject(Api);
+  private readonly drafts = inject(Drafts);
+  private readonly router = inject(Router);
   private readonly log = viewChild<ElementRef<HTMLElement>>('log');
   private readonly captcha = viewChild<ElementRef<HTMLElement>>('captcha');
   private captchaId?: string;
@@ -355,6 +358,26 @@ export class StudioChat {
     this.busy.set(false);
     this.waiting.set(false);
     this.question.setValue('');
+  }
+
+  /** O resumo vira o começo do formulário; o resto o cliente confere lá. */
+  protected async proceed(summary: OrderSummary) {
+    const draft = await this.drafts.load(this.slug());
+    await this.drafts.save(this.slug(), {
+      photos: draft?.photos ?? [],
+      data: {
+        clientName: draft?.data.clientName ?? '',
+        adultConfirmed: draft?.data.adultConfirmed ?? false,
+        privacy: draft?.data.privacy ?? false,
+        idea: summary.idea,
+        bodyPart: summary.bodyPart,
+        widthCm: summary.widthCm,
+        heightCm: summary.heightCm,
+        color: summary.color,
+        shading: summary.shading,
+      },
+    });
+    await this.router.navigate(['/pedir', this.slug()]);
   }
 
   protected correct() {
