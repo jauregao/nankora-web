@@ -11,8 +11,10 @@ import { State } from '../ui/state';
 const filters: { status?: OrderStatus; name: string }[] = [
   { name: 'Todos' },
   { status: 'Enviado', name: 'Para responder' },
+  { status: 'EmAnalise', name: 'Conferir comprovante' },
   { status: 'InfoPedida', name: 'Esperando cliente' },
   { status: 'Aprovado', name: 'Aprovados' },
+  { status: 'Confirmada', name: 'Confirmados' },
   { status: 'Recusado', name: 'Recusados' },
 ];
 
@@ -21,6 +23,10 @@ const situation: Record<OrderStatus, string> = {
   InfoPedida: 'Esperando o cliente',
   Aprovado: 'Aprovado',
   Recusado: 'Recusado',
+  EmAnalise: 'Conferir comprovante',
+  ComprovanteRecusado: 'Esperando novo comprovante',
+  Confirmada: 'Confirmado',
+  Vencido: 'Vencido',
 };
 
 /** Pedidos de orçamento que chegaram ao estúdio (quadro G10). */

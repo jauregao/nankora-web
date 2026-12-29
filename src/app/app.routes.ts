@@ -12,8 +12,8 @@ import { LegalPage } from './pages/legal-page';
 import { LoginPage } from './pages/login-page';
 import { PanelPage } from './pages/panel-page';
 import { PricesPage } from './pages/prices-page';
-import { ProofPage } from './pages/proof-page';
 import { RegisterPage } from './pages/register-page';
+import { SchedulePage } from './pages/schedule-page';
 import { MyOrderPage } from './pages/my-order-page';
 import { MyOrdersPage } from './pages/my-orders-page';
 import { OrderPage } from './pages/order-page';
@@ -41,8 +41,6 @@ const toMainHost =
 
 /** O endereço decide o site: `slug` é a página de um tatuador; `null`, a home e a área dele. */
 export function routesFor(slug: string | null): Routes {
-  const proof = { path: 'comprovante', component: ProofPage };
-
   if (slug) {
     return [
       {
@@ -54,7 +52,6 @@ export function routesFor(slug: string | null): Routes {
           { path: 'pedir', canActivate: [toMainHost(`/pedir/${slug}`)], children: [] },
           { path: 'login', component: ClientAccountPage, data: { heading: 'Entrar' } },
           { path: 'register', component: ClientAccountPage, data: { heading: 'Criar conta' } },
-          proof,
         ],
       },
       { path: '**', redirectTo: '' },
@@ -88,7 +85,7 @@ export function routesFor(slug: string | null): Routes {
         { path: 'pedir/:slug/chat', component: ChatPage },
         { path: 'meus-pedidos', component: MyOrdersPage },
         { path: 'meus-pedidos/:id', component: MyOrderPage },
-        proof,
+        { path: 'meus-pedidos/:id/horario', component: SchedulePage },
         { path: ':slug', canActivate: [toStudioHost], children: [] },
       ],
     },

@@ -71,7 +71,7 @@ describe('telas na base nova', () => {
     expect(element.querySelector('a.botao')?.textContent).toContain('Entrar');
   });
 
-  it('aprovar manda a decisão com chave e recarrega a lista', async () => {
+  it('reserva esperando conferência leva ao pedido', async () => {
     const { element, http, text } = await panel('/painel');
     const booking = {
       id: '1',
@@ -79,16 +79,14 @@ describe('telas na base nova', () => {
       startsAt: '2027-01-12T17:00:00Z',
       endsAt: '2027-01-12T20:00:00Z',
       status: 'EmAnalise',
+      orderId: '9',
     };
     http.expectOne('/v1/bookings?page=1').flush({ items: [booking], page: 1, hasNext: false });
     text();
 
-    element.querySelector<HTMLButtonElement>('.acoes button')!.click();
-    const request = http.expectOne('/v1/bookings/1/approve');
-    expect(request.request.headers.has('Idempotency-Key')).toBe(true);
-    request.flush({});
-    http.expectOne('/v1/bookings?page=1').flush({ items: [], page: 1, hasNext: false });
-    expect(text()).toContain('Reserva de Rafa confirmada');
+    const link = element.querySelector<HTMLAnchorElement>('td a')!;
+    expect(link.textContent).toContain('Conferir');
+    expect(link.getAttribute('href')).toBe('/painel/orcamentos/9');
   });
 
   it('preços de quem ainda não publicou abrem o formulário vazio', async () => {
@@ -107,37 +105,5 @@ describe('telas na base nova', () => {
 
     expect(text()).toContain('Não foi possível carregar');
     expect(element.querySelector('form')).toBeNull();
-  });
-
-  it('comprovante sem token não chama a API', async () => {
-    const { text } = await open('/comprovante');
-    expect(text()).toContain('não vale mais');
-  });
-
-  it('comprovante com o token no cabeçalho, e o link vencido avisa', async () => {
-    const { http, text } = await open('/comprovante#abc');
-    const request = http.expectOne('/v1/public/proof');
-    expect(request.request.headers.get('X-Booking-Token')).toBe('abc');
-    request.flush(null, { status: 404, statusText: 'Not Found' });
-
-    expect(text()).toContain('não vale mais');
-  });
-
-  it('comprovante recusa arquivo acima de 5 MB sem enviar', async () => {
-    const { element, http, text } = await open('/comprovante#abc');
-    http.expectOne('/v1/public/proof').flush({
-      tattooerName: 'Ana',
-      startsAt: '2027-01-22T17:00:00Z',
-      endsAt: '2027-01-22T19:00:00Z',
-      status: 'AguardandoComprovante',
-      proofDeadline: '2027-01-14T13:00:00Z',
-    });
-    text();
-    const input = element.querySelector<HTMLInputElement>('input[type="file"]')!;
-    Object.defineProperty(input, 'files', { value: [{ size: 5 * 1024 * 1024 + 1 }] });
-    input.dispatchEvent(new Event('change'));
-
-    expect(text()).toContain('até 5 MB');
-    expect(element.querySelector<HTMLButtonElement>('form button')!.disabled).toBe(true);
   });
 });

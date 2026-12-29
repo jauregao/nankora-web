@@ -1,14 +1,44 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 
-export type OrderStatus = 'Enviado' | 'InfoPedida' | 'Aprovado' | 'Recusado';
+export type OrderStatus =
+  | 'Enviado'
+  | 'InfoPedida'
+  | 'Aprovado'
+  | 'Recusado'
+  | 'EmAnalise'
+  | 'ComprovanteRecusado'
+  | 'Confirmada'
+  | 'Vencido';
 
 export const orderStatusNames: Record<OrderStatus, string> = {
   Enviado: 'Enviado',
   InfoPedida: 'Informação pedida',
   Aprovado: 'Aprovado',
   Recusado: 'Recusado',
+  EmAnalise: 'Comprovante em análise',
+  ComprovanteRecusado: 'Comprovante recusado',
+  Confirmada: 'Confirmado',
+  Vencido: 'Vencido',
 };
+
+/** A reserva do pedido. Os horários vêm com o fuso do estúdio. */
+export interface OrderBooking {
+  id: string;
+  status: string;
+  startsAt: string;
+  endsAt: string;
+  deposit: number | null;
+  proofDeadline: string;
+  rejectionNote: string | null;
+}
+
+export interface Availability {
+  minutes: number;
+  timeZone: string;
+  deposit: { amount: number; pixKeyType: string; pixKey: string; pixName: string };
+  days: { date: string; starts: string[] }[];
+}
 
 export interface Order {
   id: string;
@@ -33,6 +63,9 @@ export interface Order {
   messages: { from: 'studio' | 'client'; text: string; at: string }[];
   createdAt: string;
   updatedAt: string;
+  /** Até quando dá para marcar, com o pedido aprovado. */
+  bookBy: string | null;
+  booking: OrderBooking | null;
 }
 
 export interface OrderPage {
@@ -64,6 +97,26 @@ export function photoProblem(file: File): string | null {
   if (file.size > maxPhotoBytes) return `${file.name} passa de 5 MB.`;
   return null;
 }
+
+/** Comprovante: JPG, PNG ou PDF de até 5 MB. */
+export function proofProblem(file: File): string | null {
+  if (!['image/jpeg', 'image/png', 'application/pdf'].includes(file.type))
+    return `${file.name} não é JPG, PNG nem PDF.`;
+  if (file.size > maxPhotoBytes) return `${file.name} passa de 5 MB.`;
+  return null;
+}
+
+const weekDays = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+// A data e a hora são lidas como estão escritas, no fuso do estúdio, e não no do aparelho.
+
+/** "Ter, 12/01" */
+export function studioDay(instant: string) {
+  const day = new Date(`${instant.slice(0, 10)}T00:00:00Z`).getUTCDay();
+  return `${weekDays[day]}, ${instant.slice(8, 10)}/${instant.slice(5, 7)}`;
+}
+
+export const studioTime = (instant: string) => instant.slice(11, 16);
 
 export function duration(minutes: number) {
   const hours = Math.floor(minutes / 60);
@@ -97,6 +150,41 @@ export class Orders {
     body.append('text', text);
     for (const photo of photos) body.append('photos', photo);
     return this.http.post<Order>(`/v1/orders/${id}/reply`, body);
+  }
+
+  availability(id: string) {
+    return this.http.get<Availability>(`/v1/orders/${id}/availability`);
+  }
+
+  book(id: string, startsAt: string, file: File, idempotencyKey: string) {
+    const body = new FormData();
+    body.append('startsAt', startsAt);
+    body.append('file', file);
+    return this.http.post<Order>(`/v1/orders/${id}/booking`, body, {
+      headers: { 'Idempotency-Key': idempotencyKey },
+    });
+  }
+
+  resubmit(id: string, file: File, idempotencyKey: string) {
+    const body = new FormData();
+    body.append('file', file);
+    return this.http.post<Order>(`/v1/orders/${id}/proof`, body, {
+      headers: { 'Idempotency-Key': idempotencyKey },
+    });
+  }
+
+  confirmBooking(bookingId: string) {
+    return this.http.post(`/v1/bookings/${bookingId}/approve`, null, {
+      headers: { 'Idempotency-Key': crypto.randomUUID() },
+    });
+  }
+
+  refuseProof(bookingId: string, text: string) {
+    return this.http.post(
+      `/v1/bookings/${bookingId}/reject`,
+      { text },
+      { headers: { 'Idempotency-Key': crypto.randomUUID() } },
+    );
   }
 
   received(page: number, status?: OrderStatus) {

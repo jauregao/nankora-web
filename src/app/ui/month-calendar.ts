@@ -1,4 +1,5 @@
 import { Component, ElementRef, computed, inject, input, linkedSignal, model } from '@angular/core';
+import { studioTime } from '../orders';
 
 /** Um dia com horário livre. Os horários vêm com o fuso do estúdio. */
 export interface FreeDay {
@@ -29,9 +30,6 @@ const longName = (date: string) => {
   const day = toDate(date);
   return `${weekDays[day.getUTCDay()]}, ${day.getUTCDate()} de ${months[day.getUTCMonth()].toLowerCase()}`;
 };
-
-/** A hora do estúdio, como está escrita: nada é convertido para o fuso de quem olha. */
-export const studioTime = (start: string) => start.slice(11, 16);
 
 /** Calendário do mês: os dias livres são botões; ao escolher um, aparecem os horários. */
 @Component({
