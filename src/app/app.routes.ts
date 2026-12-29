@@ -82,12 +82,12 @@ export function routesFor(slug: string | null): Routes {
     { path: 'admin', component: AdminPage },
     // A home tem cabeçalho e rodapé próprios e ocupa a largura toda.
     { path: '', pathMatch: 'full', component: HomePage },
+    { path: 'termos', component: LegalPage, data: { document: 'termos' } },
+    { path: 'privacidade', component: LegalPage, data: { document: 'privacidade' } },
     {
       path: '',
       component: PublicLayout,
       children: [
-        { path: 'termos', component: LegalPage, data: { document: 'termos' } },
-        { path: 'privacidade', component: LegalPage, data: { document: 'privacidade' } },
         { path: 'login', component: LoginPage },
         { path: 'register', component: RegisterPage },
         { path: 'pedir/:slug', component: OrderPage },

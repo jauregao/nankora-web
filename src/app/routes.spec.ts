@@ -49,7 +49,7 @@ describe('endereços do site principal', () => {
     );
 
     await harness.navigateByUrl('/termos');
-    expect(element.textContent).toContain('15 dias grátis');
+    expect(element.textContent).toContain('R$ 49,90');
     await harness.navigateByUrl('/privacidade');
     expect(element.textContent).toContain('Política de privacidade');
     // Só o cabeçalho pergunta quem está logado.

@@ -1,0 +1,329 @@
+/* Entre o celular e o quadro de 1280: as colunas empilham antes de apertar. */
+@media (max-width: 70rem) {
+  :host {
+    --margem: 40px;
+  }
+
+  h1 {
+    font-size: 88px;
+  }
+
+  .chamada,
+  .assistente,
+  .preco {
+    flex-direction: column;
+    align-items: stretch;
+    padding-top: 64px;
+    padding-bottom: 64px;
+  }
+
+  .hoje,
+  .conversa,
+  .plano {
+    width: auto;
+  }
+
+  .clara ol {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  nav {
+    gap: 18px;
+  }
+}
+
+/* Celular: quadro A1 de 390px. */
+@media (max-width: 48rem) {
+  :host {
+    --margem: 20px;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  .computador {
+    display: none !important;
+  }
+
+  .celular {
+    display: block !important;
+  }
+
+  .valor .p {
+    white-space: nowrap;
+  }
+
+  .atalhos.celular {
+    display: flex !important;
+  }
+
+  h2 {
+    font-size: 44px;
+  }
+
+  h3 {
+    font-size: 28px;
+  }
+
+  header {
+    justify-content: space-between;
+    height: auto;
+    min-height: 72px;
+
+    img {
+      height: 58px;
+    }
+  }
+
+  .atalhos {
+    align-items: center;
+    gap: 20px;
+    font-weight: 700;
+
+    a {
+      text-decoration: none;
+    }
+  }
+
+  button.menu {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    min-height: 44px;
+    height: 44px;
+    padding: 0;
+    background: none;
+    border: 0;
+
+    path {
+      stroke: var(--osso);
+      stroke-width: 2;
+    }
+  }
+
+  nav {
+    display: none;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding-bottom: 16px;
+
+    &.aberto {
+      display: flex;
+    }
+
+    > * {
+      text-align: left;
+      padding: 8px 0;
+    }
+
+    .b {
+      justify-content: center;
+    }
+  }
+
+  .chamada {
+    display: block;
+    padding-top: 36px;
+    padding-bottom: 40px;
+  }
+
+  h1 {
+    font-size: 64px;
+    line-height: 0.94;
+  }
+
+  .pincelada {
+    width: 240px;
+    height: 27px;
+    margin: 10px 0 22px;
+  }
+
+  .destaque {
+    margin-bottom: 12px;
+    font-size: 18px;
+  }
+
+  .acoes {
+    display: block;
+    margin: 0;
+
+    .b {
+      display: flex;
+      width: 100%;
+      margin-top: 12px;
+    }
+  }
+
+  .hoje {
+    margin-top: 36px;
+    padding: 18px;
+    box-shadow: 8px 8px 0 var(--vinho);
+
+    .topo {
+      margin-bottom: 6px;
+
+      .p {
+        font-size: 40px;
+      }
+    }
+
+    .linha {
+      gap: 12px;
+      padding: 12px 0;
+
+      > .p {
+        width: 42px;
+        font-size: 24px;
+      }
+    }
+
+    small,
+    em {
+      font-size: 13px;
+    }
+  }
+
+  .clara {
+    padding-top: 48px;
+    padding-bottom: 48px;
+
+    ol {
+      display: block;
+      margin-top: 28px;
+    }
+
+    li {
+      display: flex;
+      gap: 16px;
+      padding-top: 14px;
+      border-top-width: 4px;
+
+      + li {
+        margin-top: 20px;
+      }
+    }
+
+    .numero {
+      width: 30px;
+      flex: none;
+      font-size: 52px;
+    }
+
+    h3 {
+      margin: 0;
+    }
+  }
+
+  .assistente,
+  .preco {
+    display: block;
+  }
+
+  .assistente {
+    padding-top: 48px;
+    padding-bottom: 48px;
+    border-bottom: 0;
+
+    .texto p {
+      margin-top: 12px;
+    }
+  }
+
+  .conversa {
+    gap: 10px;
+    margin-top: 22px;
+    padding: 14px;
+    font-size: 15px;
+
+    .fala {
+      max-width: 88%;
+      padding: 10px 12px;
+    }
+
+    .opcoes span {
+      padding: 6px 12px;
+    }
+  }
+
+  .preco {
+    padding-top: 44px;
+    padding-bottom: 52px;
+
+    .texto p {
+      margin-top: 8px;
+    }
+  }
+
+  .plano {
+    margin-top: 22px;
+    padding: 22px;
+    box-shadow: 8px 8px 0 var(--vinho);
+
+    .valor {
+      gap: 8px;
+      margin: 4px 0 12px;
+
+      .p {
+        font-size: 72px;
+      }
+    }
+
+    .linhas li {
+      padding: 12px 0;
+    }
+
+    .linhas li::before {
+      width: 8px;
+      height: 8px;
+      margin-top: 8px;
+      margin-right: 12px;
+    }
+
+    .b {
+      margin-top: 12px;
+    }
+  }
+
+  .nota {
+    margin-top: 22px;
+    font-size: 13px;
+  }
+
+  .sangue {
+    display: block;
+    padding-top: 40px;
+    padding-bottom: 40px;
+
+    h2 {
+      font-size: 44px;
+    }
+
+    .b {
+      display: flex;
+      margin-top: 12px;
+    }
+  }
+
+  footer {
+    display: block;
+    padding-top: 36px;
+    text-align: center;
+
+    img {
+      height: 80px;
+    }
+
+    .cliente {
+      display: block;
+      margin: 10px 0 16px;
+      font-size: 14px;
+    }
+
+    .links {
+      justify-content: center;
+      gap: 24px;
+      font-size: 14px;
+    }
+  }
+}
