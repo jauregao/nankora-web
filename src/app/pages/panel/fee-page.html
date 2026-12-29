@@ -1,0 +1,157 @@
+@if (checking(); as charge) {
+  <h1>
+    Acerto
+    {{
+      fee()?.cycle === 'month'
+        ? 'do mês'
+        : fee()?.cycle === 'fortnight'
+          ? 'da quinzena'
+          : 'da semana'
+    }}
+  </h1>
+  <p class="apagado">{{ label(charge) }} · {{ charge.place }}</p>
+  <div class="conferir">
+    <dl class="pares">
+      <div>
+        <dt>Dias com sessão</dt>
+        <dd>{{ charge.days }}</dd>
+      </div>
+      <div>
+        <dt>Valor por dia</dt>
+        <dd>{{ money(charge.value) }}</dd>
+      </div>
+      <div>
+        <dt>Total</dt>
+        <dd>{{ money(days() * charge.value) }}</dd>
+      </div>
+    </dl>
+    <label
+      >Dias a pagar
+      <input type="number" min="1" [value]="days()" (input)="setDays($any($event.target).value)"
+    /></label>
+    <button type="button" class="cheio" [disabled]="!days()" (click)="paying.set(charge)">
+      Marcar como pago
+    </button>
+    <button type="button" class="secundario cheio" (click)="checking.set(null)">Voltar</button>
+  </div>
+} @else {
+  <h1>Faturamento</h1>
+  <app-billing-tabs />
+
+  @if (failed()) {
+    <app-state kind="erro" heading="Não carregou" text="Confira a internet e tente de novo.">
+      <button type="button" (click)="load()">Tentar de novo</button>
+    </app-state>
+  } @else if (!data()) {
+    <app-loading />
+  } @else if (!enabled() && !history()) {
+    <app-state
+      heading="Você paga taxa a um estúdio?"
+      text="Anote aqui e veja quanto fica com você. É opcional."
+    >
+      <div class="botoes">
+        <a class="botao" routerLink="/painel/configuracoes/taxa">Configurar taxa</a>
+        <a class="botao secundario" routerLink="/painel/faturamento">Não pago taxa</a>
+        @if (data()!.charges.length) {
+          <button type="button" class="ligacao" (click)="history.set(true)">Ver histórico</button>
+        }
+      </div>
+    </app-state>
+  } @else if (enabled() && !data()!.due && !history()) {
+    <app-state
+      heading="Tudo acertado"
+      text="Nenhuma taxa em aberto. A próxima conta aparece depois da sua próxima sessão."
+    >
+      <div class="botoes">
+        @if (data()!.charges.length) {
+          <button type="button" class="secundario" (click)="history.set(true)">
+            Ver histórico
+          </button>
+        }
+        <a routerLink="/painel/configuracoes/taxa">Ajustar taxa</a>
+      </div>
+    </app-state>
+  } @else {
+    @if (enabled()) {
+      <div class="numeros">
+        <div>
+          <span class="apagado">A pagar ao {{ fee()!.place }}</span>
+          <strong>{{ money(data()!.due) }}</strong>
+        </div>
+        @if (data()!.month; as month) {
+          <div>
+            <span class="apagado">Realizado em {{ monthName(month.from) }}</span>
+            <strong>{{ money(month.realized) }}</strong>
+          </div>
+          <div>
+            <span class="apagado">Fica com você</span>
+            <strong>{{ money(month.keep) }}</strong>
+          </div>
+        }
+      </div>
+
+      @if (overdue(); as charge) {
+        <div class="aviso">
+          <div>
+            <b class="alerta"
+              >Taxa atrasada há {{ late(charge) }} {{ late(charge) === 1 ? 'dia' : 'dias' }}</b
+            >
+            <p>{{ money(charge.amount) }} ao {{ charge.place }} · venceu {{ dueDay(charge) }}.</p>
+          </div>
+          <button type="button" (click)="start(charge)">Marcar como pago</button>
+        </div>
+        <p class="nota apagado">O aviso por e-mail não se repete depois do dia do vencimento.</p>
+      } @else {
+        <div class="aviso">
+          <div>
+            <b>{{ fee()!.reminder ? 'Lembrete ligado' : 'Lembrete desligado' }}</b>
+            <p class="apagado">{{ reminder() }}</p>
+          </div>
+          <a class="botao secundario" routerLink="/painel/configuracoes/taxa">Ajustar taxa</a>
+        </div>
+      }
+    }
+
+    <h2>Acertos</h2>
+    @if (actionFailed()) {
+      <p class="mensagem erro" role="alert">Não foi possível desfazer. Tente de novo.</p>
+    }
+    <ul>
+      @for (charge of data()!.charges; track charge.id) {
+        <li>
+          <div class="periodo">
+            <b>{{ label(charge) }}</b>
+            <span class="apagado">{{ detail(charge) }}</span>
+          </div>
+          <b class="valor">{{ money(charge.amount) }}</b>
+          <div class="situacao">
+            @if (charge.paidOn) {
+              <span class="apagado">Pago</span> ·
+              <button type="button" class="ligacao" (click)="undo(charge)">Desfazer</button>
+            } @else {
+              <b class="alerta">{{ status(charge) }}</b>
+            }
+          </div>
+          <div class="acao">
+            @if (!charge.paidOn) {
+              <button type="button" (click)="start(charge)">Marcar como pago</button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+    <p class="nota apagado">
+      Conta feita sobre as sessões marcadas como realizadas. O Nankora não faz o pagamento.
+    </p>
+  }
+}
+
+@if (paying(); as charge) {
+  <app-fee-pay-sheet
+    [charge]="charge"
+    [today]="data()!.today"
+    [days]="charge.model === 'day' ? days() : null"
+    (closed)="paying.set(null)"
+    (paid)="paid()"
+  />
+}

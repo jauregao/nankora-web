@@ -7,12 +7,15 @@ import { hourLabel, longDate, money, orderTitle, weekDayName } from '../orders';
 import { Session } from '../session';
 import { Loading } from '../ui/loading';
 import { State } from '../ui/state';
+import { Charge } from './panel/fee-api';
+import { FeePaySheet } from './panel/fee-pay-sheet';
+import { basisText, dueText } from './panel/fee-texts';
 import { Home, PanelApi } from './panel/panel-api';
 
 /** Início do painel (quadro C1): o que precisa do tatuador, o dia e a semana. */
 @Component({
   selector: 'app-panel-page',
-  imports: [Loading, RouterLink, State],
+  imports: [FeePaySheet, Loading, RouterLink, State],
   templateUrl: './panel-page.html',
   styleUrl: './panel-page.scss',
 })
@@ -28,6 +31,9 @@ export class PanelPage {
   protected readonly home = signal<Home | null>(null);
   protected readonly failed = signal(false);
   protected readonly copied = signal(false);
+  /** A cobrança da taxa sendo marcada como paga. */
+  protected readonly paying = signal<Charge | null>(null);
+  protected readonly basis = basisText;
 
   protected readonly name = computed(() => this.session.user()?.name.split(' ')[0] ?? '');
   protected readonly date = computed(() => {
@@ -37,7 +43,13 @@ export class PanelPage {
   /** Sem nada marcado hoje nem esperando: a tela diz o que fazer. */
   protected readonly empty = computed(() => {
     const home = this.home();
-    return !!home && !home.proofs.length && !home.orders.length && !home.week.total;
+    return (
+      !!home &&
+      !home.proofs.length &&
+      !home.orders.length &&
+      !home.week.total &&
+      !home.fee?.due.length
+    );
   });
 
   /** Os que vencem hoje ou amanhã, no máximo três. */
@@ -66,6 +78,16 @@ export class PanelPage {
         else this.failed.set(true);
       },
     });
+  }
+
+  /** "vence sexta" */
+  protected feeDue(charge: Charge) {
+    return dueText(charge.dueOn, this.home()!.fee!.today);
+  }
+
+  protected feePaid() {
+    this.paying.set(null);
+    this.load();
   }
 
   protected copy() {

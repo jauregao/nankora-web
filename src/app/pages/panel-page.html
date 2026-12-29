@@ -20,7 +20,7 @@
       </button>
     </app-state>
   } @else {
-    @if (home.proofs.length || home.orders.length) {
+    @if (home.proofs.length || home.orders.length || home.fee?.due?.length) {
       <h2>Precisa de você</h2>
       @for (proof of home.proofs.slice(0, 3); track proof.orderId) {
         <div class="aviso">
@@ -32,6 +32,22 @@
             </p>
           </div>
           <a class="botao" [routerLink]="['/painel/orcamentos', proof.orderId]">Conferir</a>
+        </div>
+      }
+      @for (charge of home.fee?.due?.slice(0, 2); track charge.id) {
+        <div class="aviso">
+          <div>
+            <b>Taxa do {{ charge.place }} {{ feeDue(charge) }}</b>
+            <p class="apagado">{{ money(charge.amount) }} · {{ basis(charge) }}</p>
+          </div>
+          <!-- Por dia, a conta é conferida na tela da taxa antes de pagar. -->
+          @if (charge.model === 'day') {
+            <a class="botao secundario" routerLink="/painel/faturamento/taxa">Conferir</a>
+          } @else {
+            <button type="button" class="secundario" (click)="paying.set(charge)">
+              Marcar como pago
+            </button>
+          }
         </div>
       }
       @for (order of pressing(); track order.orderId) {
@@ -109,10 +125,37 @@
               <dt>Previsto</dt>
               <dd>{{ money(home.week.expected) }}</dd>
             </div>
+            @if (home.fee?.week; as fee) {
+              <div>
+                <dt>
+                  Estúdio ({{
+                    fee.model === 'percent'
+                      ? fee.value + '%'
+                      : fee.days + (fee.days === 1 ? ' dia' : ' dias')
+                  }})
+                </dt>
+                <dd>− {{ money(fee.amount) }}</dd>
+              </div>
+              <div class="fica">
+                <dt>Fica com você</dt>
+                <dd>{{ money(fee.keep) }}</dd>
+              </div>
+            }
           </dl>
         </div>
+        @if (home.fee) {
+          <p class="taxa"><a routerLink="/painel/faturamento/taxa">Ver taxa do estúdio</a></p>
+        }
       </div>
     </div>
+  }
+  @if (paying(); as charge) {
+    <app-fee-pay-sheet
+      [charge]="charge"
+      [today]="home.fee!.today"
+      (closed)="paying.set(null)"
+      (paid)="feePaid()"
+    />
   }
 } @else if (failed()) {
   <h1>Início</h1>
