@@ -17,15 +17,7 @@
     </app-state>
   </main>
 } @else if (session.user(); as user) {
-  @if (session.denied()) {
-    <app-signed-layout [user]="user">
-      <app-state heading="Sem acesso" text="Esta área é só para tatuadores.">
-        @if (session.admin()) {
-          <a class="botao" routerLink="/admin">Administrar o piloto</a>
-        }
-      </app-state>
-    </app-signed-layout>
-  } @else if (session.pilotClosed()) {
+  @if (session.pilotClosed()) {
     <app-signed-layout [user]="user">
       <app-state
         heading="Piloto fechado"
@@ -33,6 +25,24 @@
       >
         @if (session.admin()) {
           <a class="botao" routerLink="/admin">Administrar o piloto</a>
+        }
+      </app-state>
+    </app-signed-layout>
+  } @else if (session.noStudio()) {
+    <app-signed-layout [user]="user">
+      <app-state
+        heading="Você ainda não tem estúdio"
+        text="Sua conta serve para pedir tatuagens. Se você tatua, crie seu estúdio para ter página e receber pedidos."
+      >
+        <button type="button" class="cheio" [disabled]="session.creating()" (click)="session.create()">
+          Criar meu estúdio
+        </button>
+        @if (session.createFailed()) {
+          <p class="mensagem erro" role="alert">Não foi possível criar o estúdio. Tente de novo.</p>
+        }
+        <p class="apagado">A mesma conta pode ser cliente e tatuador.</p>
+        @if (session.admin()) {
+          <a class="botao secundario" routerLink="/admin">Administrar o piloto</a>
         }
       </app-state>
     </app-signed-layout>

@@ -83,7 +83,8 @@ export interface PriceTable {
 
 export interface User {
   name: string;
-  roles: ('tatuador' | 'cliente' | 'admin')[];
+  /** Só `admin` importa: tatuador é quem tem estúdio. */
+  roles: string[];
   logoutUrl: string;
 }
 

@@ -1,17 +1,38 @@
-import { Component, DestroyRef, ElementRef, inject, input, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  OnInit,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Api, bodyPartNames } from '../api';
 import { Chat, ChatFailure, ChatTurn, OrderSummary } from '../chat';
 import { Drafts } from '../draft';
 import { loadTurnstile } from '../turnstile';
+import { SignIn } from '../ui/sign-in';
 
 /** Os mesmos limites da API. */
 const maxQuestion = 500;
 const maxTurns = 30;
 
 /** O que impede a conversa de seguir; cada um tem um cartão no desenho (quadro E8). */
-type Problem = 'sem-resposta' | 'muitas' | 'limite-do-dia' | 'robo' | 'sem-verificacao';
+type Problem = 'sem-resposta' | 'sessao' | 'muitas' | 'limite-do-dia' | 'robo' | 'sem-verificacao';
+
+/** O que volta à tela depois de entrar de novo, por até 24 horas. */
+interface Kept {
+  conversationId: string;
+  turns: ChatTurn[];
+  summary: OrderSummary | null;
+  question: string;
+  savedAt: number;
+}
+
+const keptFor = 24 * 60 * 60 * 1000;
 
 /**
  * Conversa com o assistente do estúdio. Fica só na tela: sair apaga. Com `preview`, é o teste do próprio
@@ -19,7 +40,7 @@ type Problem = 'sem-resposta' | 'muitas' | 'limite-do-dia' | 'robo' | 'sem-verif
  */
 @Component({
   selector: 'app-studio-chat',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, SignIn],
   template: `
     <div class="conversa">
       <div class="falas" role="log" aria-label="Conversa com o assistente" #log>
@@ -39,6 +60,12 @@ type Problem = 'sem-resposta' | 'muitas' | 'limite-do-dia' | 'robo' | 'sem-verif
         <div class="cartao aviso" role="alert">
           <b>O assistente não respondeu</b>
           <p>Sua mensagem continua no campo. Tente de novo ou siga pelo formulário.</p>
+        </div>
+      } @else if (problem() === 'sessao') {
+        <div class="cartao aviso" role="alert">
+          <b>Sua sessão acabou</b>
+          <p>Entre de novo para continuar. A conversa fica guardada neste navegador.</p>
+          <app-sign-in [returnUrl]="returnUrl()" />
         </div>
       } @else if (problem() === 'muitas') {
         <div class="cartao aviso" role="alert">
@@ -211,7 +238,7 @@ type Problem = 'sem-resposta' | 'muitas' | 'limite-do-dia' | 'robo' | 'sem-verif
     }
   `,
 })
-export class StudioChat {
+export class StudioChat implements OnInit {
   readonly slug = input.required<string>();
   readonly preview = input(false);
 
@@ -223,7 +250,7 @@ export class StudioChat {
   private readonly captcha = viewChild<ElementRef<HTMLElement>>('captcha');
   private captchaId?: string;
   private captchaToken?: string;
-  private conversationId = crypto.randomUUID();
+  private conversationId: string = crypto.randomUUID();
   private abort = new AbortController();
   private pause?: ReturnType<typeof setTimeout>;
   private prepared = false;
@@ -244,6 +271,50 @@ export class StudioChat {
       this.abort.abort();
       clearTimeout(this.pause);
     });
+  }
+
+  ngOnInit() {
+    if (this.preview()) return;
+    const kept = this.takeKept();
+    if (!kept) return;
+    this.conversationId = kept.conversationId;
+    this.turns.set(kept.turns);
+    this.summary.set(kept.summary);
+    this.question.setValue(kept.question);
+  }
+
+  protected returnUrl() {
+    return this.preview() ? '/painel/assistente' : `/pedir/${this.slug()}/chat`;
+  }
+
+  private keptKey() {
+    return `nankora.conversa.${this.slug()}`;
+  }
+
+  /** `localStorage`, e não `sessionStorage`: o link de confirmação do cadastro abre em outra aba. */
+  private keep(question: string) {
+    const kept: Kept = {
+      conversationId: this.conversationId,
+      turns: this.turns(),
+      summary: this.summary(),
+      question,
+      savedAt: Date.now(),
+    };
+    try {
+      localStorage.setItem(this.keptKey(), JSON.stringify(kept));
+    } catch {
+      // Sem armazenamento, o login segue e só a conversa se perde.
+    }
+  }
+
+  private takeKept(): Kept | null {
+    try {
+      const kept = JSON.parse(localStorage.getItem(this.keptKey()) ?? 'null') as Kept | null;
+      localStorage.removeItem(this.keptKey());
+      return kept && Date.now() - kept.savedAt < keptFor ? kept : null;
+    } catch {
+      return null;
+    }
   }
 
   /** Sem campo para escrever: só resta o formulário ou recomeçar. */
@@ -338,6 +409,7 @@ export class StudioChat {
       // Sem resposta, a mensagem volta para o campo, para mandar de novo.
       this.turns.set(history.slice(0, -1));
       this.question.setValue(content);
+      if (problem === 'sessao' && !this.preview()) this.keep(content);
       return;
     }
     // Resumo sem texto também vira uma fala: o histórico precisa alternar.
@@ -404,6 +476,7 @@ export class StudioChat {
 
 function problemOf(error: unknown): Problem {
   if (!(error instanceof ChatFailure)) return 'sem-resposta';
+  if (error.status === 401) return 'sessao';
   if (error.status === 429) return 'muitas';
   if (error.status === 403) return 'robo';
   return error.type === 'daily-limit' ? 'limite-do-dia' : 'sem-resposta';

@@ -2,23 +2,23 @@
 
 Front-end da Nankora. O back-end fica no repositório [nankora-api](https://github.com/jauregao/nankora-api).
 
-> **Estado atual:** página do tatuador com orçamento e reserva (`ana.localhost`), login pelo gateway e lista de reservas do tatuador (`/painel`), paginada de 20 em 20, já com a identidade visual. O cliente envia o comprovante pelo link do e-mail (`/comprovante`); o tatuador aprova ou recusa no painel e configura preços em `/painel/precos`. A home apresenta o produto, com preço de demonstração, termos e privacidade; o tatuador se cadastra, confirma o e-mail e recupera a senha nas telas do Keycloak, e o estúdio é criado no primeiro acesso ao painel. Antes de o painel abrir, o tatuador passa pelo formulário de liberação em 7 etapas, que salva sozinho e só publica a página no envio (`src/app/pages/onboarding/`). Em `/pedir` o cliente conversa com o assistente de IA, que responde dúvidas e monta um resumo da ideia. No painel (`/painel/assistente`) o tatuador testa o próprio assistente e lê as conversas dos últimos 30 dias. Com as chaves do Turnstile na API, o chat mostra o CAPTCHA. A conta de cliente ainda é uma tela de espera.
+> **Estado atual:** página do tatuador (`ana.localhost`), que leva ao pedido de orçamento e ao chat no endereço principal, login pelo gateway e lista de reservas do tatuador (`/painel`), paginada de 20 em 20, já com a identidade visual. O cliente envia o comprovante pelo link do e-mail (`/comprovante`); o tatuador aprova ou recusa no painel e configura preços em `/painel/precos`. A home apresenta o produto, com preço de demonstração, termos e privacidade; a mesma conta serve para cliente e tatuador, com cadastro, confirmação de e-mail e senha nas telas do Keycloak; quem tatua cria o estúdio no botão "Criar meu estúdio" do painel. Antes de o painel abrir, o tatuador passa pelo formulário de liberação em 7 etapas, que salva sozinho e só publica a página no envio (`src/app/pages/onboarding/`). Em `/pedir/<slug>` o cliente, com conta, envia o pedido e acompanha a resposta em `/meus-pedidos`; o tatuador responde em `/painel/orcamentos`. Em `/pedir/<slug>/chat`, com login, o cliente conversa com o assistente de IA, que responde dúvidas e monta um resumo da ideia. No painel (`/painel/assistente`) o tatuador testa o próprio assistente e lê as conversas dos últimos 30 dias. Com as chaves do Turnstile na API, o chat mostra o CAPTCHA. Marcar o horário chega com a etapa da agenda.
 
 ## Objetivo
 
 Interface da plataforma de orçamento e agenda para tatuadores, com duas áreas:
 
-- **Página pública:** o cliente tira dúvidas no chat, calcula o orçamento, reserva um horário e envia o comprovante do sinal, sem criar conta.
-- **Painel:** o tatuador faz login, define preços e agenda e valida os comprovantes.
+- **Cliente:** tira dúvidas no chat e pede orçamento, sempre com conta.
+- **Painel:** quem tem estúdio faz login, define preços e agenda e valida os comprovantes.
 
 ## Endereços
 
 O nome na frente do domínio decide o site (`src/app/tenant.ts`).
 
-| Endereço           | Telas                                                                                              |
-| ------------------ | -------------------------------------------------------------------------------------------------- |
-| `localhost`        | `/` home, `/termos`, `/privacidade`, `/login` e `/register` do tatuador, `/painel`, `/comprovante` |
-| `<slug>.localhost` | `/` página do tatuador, `/login` e `/register` do cliente, `/comprovante`                          |
+| Endereço           | Telas |
+| ------------------ | ----- |
+| `localhost`        | `/` home, `/termos`, `/privacidade`, `/login`, `/register`, `/pedir/<slug>`, `/pedir/<slug>/chat`, `/meus-pedidos`, `/painel`, `/comprovante` |
+| `<slug>.localhost` | `/` página do tatuador e `/comprovante`; `/pedir`, `/login` e `/register` levam ao endereço principal |
 
 Um link antigo como `localhost/ana` leva a `ana.localhost`. Em produção vale o mesmo com `nankora.app`.
 
@@ -88,7 +88,7 @@ flowchart TB
 | Caminhos relativos e proxy no desenvolvimento, sem CORS | Cookie de sessão na mesma origem                          |
 | O navegador fala só com o Gateway                       | Um ponto de entrada para autenticação e limites de acesso |
 | Login com Keycloak pelo BFF, sessão em cookie           | Tokens não ficam expostos ao JavaScript                   |
-| Cliente sem conta, com link mágico                      | Menos atrito para reservar                                |
+| Pedido, chat e login no endereço principal              | Uma sessão só; a página do tatuador só leva até lá        |
 | Sem renderização no servidor por enquanto               | Projeto criado sem SSR, mais simples de hospedar          |
 | Entrar, cadastrar e recuperar senha nas telas do Keycloak | O app não recebe senha |
 | Conversa guardada só no navegador; resposta em partes com `fetch` | Sem dado do visitante no servidor, e o `HttpClient` não entrega SSE de um `POST` |

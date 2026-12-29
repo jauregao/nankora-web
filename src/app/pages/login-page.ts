@@ -1,22 +1,27 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, OnInit, computed, inject, input } from '@angular/core';
+import { loginUrl } from '../auth';
 
 /**
- * Entrada do tatuador. Quem mostra o formulário e pede a senha é o Keycloak, pelo gateway: a página só leva
- * até ele, e o link fica para quando o redirecionamento não acontece.
+ * Entrada de cliente e de tatuador. Quem mostra o formulário e pede a senha é o Keycloak, pelo gateway: a
+ * página só leva até ele, e o link fica para quando o redirecionamento não acontece.
  */
 @Component({
   selector: 'app-login-page',
   template: `
     <h1>Entrar</h1>
-    <p class="apagado">Área do tatuador</p>
-    <a class="botao cheio" [href]="url">Entrar</a>
+    <p class="apagado">Para pedir tatuagens ou cuidar do seu estúdio.</p>
+    <a class="botao cheio" [href]="url()">Entrar</a>
   `,
 })
-export class LoginPage {
-  protected readonly url = '/bff/login?returnUrl=/painel';
+export class LoginPage implements OnInit {
+  /** Vem da URL; o gateway só aceita caminho do próprio site. */
+  readonly returnUrl = input<string>();
 
-  constructor() {
-    inject(DOCUMENT).location.replace(this.url);
+  private readonly location = inject(DOCUMENT).location;
+  protected readonly url = computed(() => loginUrl(this.returnUrl() || '/painel'));
+
+  ngOnInit() {
+    this.location.replace(this.url());
   }
 }

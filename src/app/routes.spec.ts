@@ -66,28 +66,48 @@ describe('endereços do site principal', () => {
   });
 });
 
+function fakeLocation(hostname: string, replaced: string[]) {
+  const location = {
+    protocol: 'http:',
+    hostname,
+    port: '4200',
+    replace: (url: string) => replaced.push(url),
+  };
+  const fake = new Proxy(document, {
+    get: (target, key) => {
+      if (key === 'location') return location;
+      const value = Reflect.get(target, key) as unknown;
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  });
+  TestBed.overrideProvider(DOCUMENT, { useValue: fake });
+}
+
 describe('link antigo da página do tatuador', () => {
   it('vai para o subdomínio', async () => {
     const replaced: string[] = [];
-    const location = {
-      protocol: 'http:',
-      hostname: 'localhost',
-      port: '4200',
-      replace: (url: string) => replaced.push(url),
-    };
     setup(null);
-    const fake = new Proxy(document, {
-      get: (target, key) => {
-        if (key === 'location') return location;
-        const value = Reflect.get(target, key) as unknown;
-        return typeof value === 'function' ? value.bind(target) : value;
-      },
-    });
-    TestBed.overrideProvider(DOCUMENT, { useValue: fake });
+    fakeLocation('localhost', replaced);
 
     await TestBed.inject(Router).navigateByUrl('/Ana');
 
     expect(replaced).toEqual(['http://ana.localhost:4200/']);
+  });
+});
+
+describe('da página do tatuador para o site principal', () => {
+  it.each([
+    ['/pedir', 'http://localhost:4200/pedir/ana'],
+    ['/login', 'http://localhost:4200/login?returnUrl=/pedir/ana'],
+    ['/register', 'http://localhost:4200/register?returnUrl=/pedir/ana'],
+  ])('%s vai para %s', async (path, target) => {
+    const replaced: string[] = [];
+    setup('ana');
+    fakeLocation('ana.localhost', replaced);
+
+    await TestBed.inject(Router).navigateByUrl(path);
+
+    expect(replaced).toEqual([target]);
   });
 });
 
@@ -101,10 +121,6 @@ describe('endereços da página de um tatuador', () => {
     await harness.fixture.whenStable();
 
     expect(harness.fixture.nativeElement.textContent).toContain('Ana Tattoo');
-  });
-
-  it('/login e /register são do cliente', async () => {
-    expect((await open('/login')).parentElement!.textContent).toContain('conta de cliente');
   });
 
   it('o painel não existe aqui: volta à página', async () => {
