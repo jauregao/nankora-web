@@ -10,7 +10,7 @@ import { Loading } from '../../ui/loading';
 import { Sheet } from '../../ui/sheet';
 import { State } from '../../ui/state';
 import { weekDays } from '../onboarding/onboarding-texts';
-import { PanelApi, Section, Settings } from './panel-api';
+import { EmailChoices, PanelApi, Preferences, Section, Settings } from './panel-api';
 import { hourLines } from './settings-hours';
 
 interface Card {
@@ -56,6 +56,14 @@ function draft(data: OnboardingData) {
   };
 }
 
+const emailNames: [keyof EmailChoices, string][] = [
+  ['newOrder', 'Pedido novo'],
+  ['proofSubmitted', 'Comprovante enviado'],
+  ['proofReminder', 'Lembrar de conferir comprovante'],
+  ['changes', 'Remarcação ou cancelamento'],
+  ['agendaSummary', 'Resumo da agenda de manhã'],
+];
+
 /** Configurações (quadro D2): o que foi respondido na liberação, um cartão por assunto. */
 @Component({
   selector: 'app-settings-page',
@@ -77,6 +85,11 @@ export class SettingsPage {
   protected readonly studioName = computed(() => this.saved()?.data.displayName ?? '');
   protected readonly deleting = signal<{ sending?: boolean; errors?: string[] } | null>(null);
   protected confirmation = '';
+  protected readonly emailNames = emailNames;
+  protected readonly preferences = signal<Preferences | null>(null);
+  protected readonly switching = signal(false);
+  /** O cartão em que o último interruptor não salvou. */
+  protected readonly notSwitched = signal<'emails' | 'chat' | null>(null);
 
   protected readonly address = computed(() => `${this.saved()?.slug}.${this.location.host}`);
   protected readonly hours = computed(() => {
@@ -98,6 +111,35 @@ export class SettingsPage {
         this.form.set(draft(settings.data));
       },
       error: () => this.failed.set(true),
+    });
+    this.api.preferences().subscribe({
+      next: (preferences) => this.preferences.set(preferences),
+      error: () => this.failed.set(true),
+    });
+  }
+
+  protected switchEmail(name: keyof EmailChoices, on: boolean) {
+    const current = this.preferences()!;
+    this.keep('emails', { ...current, emails: { ...current.emails, [name]: on } });
+  }
+
+  protected switchChat(on: boolean) {
+    this.keep('chat', { ...this.preferences()!, chatEnabled: on });
+  }
+
+  /** O interruptor muda na hora e volta se não salvar. */
+  private keep(card: 'emails' | 'chat', change: Preferences) {
+    const before = this.preferences()!;
+    this.preferences.set(change);
+    this.switching.set(true);
+    this.notSwitched.set(null);
+    this.api.savePreferences(change).subscribe({
+      next: () => this.switching.set(false),
+      error: () => {
+        this.preferences.set(before);
+        this.switching.set(false);
+        this.notSwitched.set(card);
+      },
     });
   }
 
