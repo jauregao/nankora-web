@@ -1,5 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { StudioChat } from './studio-chat';
 
@@ -24,7 +25,7 @@ describe('chat do estúdio', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     vi.stubGlobal('fetch', request);
   });
@@ -73,7 +74,8 @@ describe('chat do estúdio', () => {
     await send('Pode ser');
 
     expect(element.textContent).toContain('Confira o resumo.');
-    expect(element.textContent).toContain('Braço · 8 × 12 cm · preta');
+    expect(element.querySelector('dl')!.textContent).toContain('8 × 12 cm');
+    expect(element.textContent).toContain('Continuar');
     expect(input.value).toBe('');
     const sent = JSON.parse(request.mock.calls[1][1]!.body as string);
     expect(sent.messages.map((m: { role: string }) => m.role)).toEqual([
@@ -92,7 +94,9 @@ describe('chat do estúdio', () => {
 
     await send('Oi');
     expect(element.textContent).toContain('não respondeu');
-    expect(element.querySelector('.fala')).toBeNull();
+    // Só a saudação fica na tela.
+    expect(element.querySelectorAll('.fala').length).toBe(1);
+    expect(element.textContent).toContain('Preencher o formulário');
     expect(input.value).toBe('Oi');
 
     await send('Oi');
@@ -116,5 +120,18 @@ describe('chat do estúdio', () => {
     expect(JSON.parse(request.mock.calls[0][1]!.body as string).captchaToken).toBe('token-1');
     expect(element.textContent).toContain('não é um robô');
     expect(reset).toHaveBeenCalledWith('widget');
+  });
+
+  it('no limite do dia, fecha o campo e sobra o formulário', async () => {
+    request.mockResolvedValueOnce(
+      new Response(JSON.stringify({ type: 'daily-limit' }), { status: 503 }),
+    );
+    const { element, send } = await open();
+
+    await send('Oi');
+
+    expect(element.textContent).toContain('volta amanhã');
+    expect(element.querySelector('input')).toBeNull();
+    expect(element.textContent).toContain('Preencher o formulário');
   });
 });

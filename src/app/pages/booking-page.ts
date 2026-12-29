@@ -1,15 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { Api, Studio } from '../api';
 import { messages } from '../errors';
 import { QuoteForm } from './quote-form';
-import { StudioChat } from './studio-chat';
 
 /** Página pública: o cliente vê o orçamento e pede uma reserva sem criar conta. A validação é a da API. */
 @Component({
   selector: 'app-booking-page',
-  imports: [QuoteForm, ReactiveFormsModule, StudioChat],
+  imports: [QuoteForm, ReactiveFormsModule, RouterLink],
   template: `
     @if (missing()) {
       <h1>Página não encontrada</h1>
@@ -19,6 +19,8 @@ import { StudioChat } from './studio-chat';
       @if (studio()?.bio; as bio) {
         <p class="bio">{{ bio }}</p>
       }
+
+      <p><a class="botao secundario cheio" routerLink="/pedir">Pedir orçamento pelo chat</a></p>
 
       @if (studio()?.bodyParts?.length) {
         <section>
@@ -57,15 +59,6 @@ import { StudioChat } from './studio-chat';
           </ul>
         }
       </section>
-
-      @if (studio()) {
-        <!-- Trocar de tatuador começa outra conversa. -->
-        @for (current of [slug()]; track current) {
-          <section>
-            <app-studio-chat [slug]="current" />
-          </section>
-        }
-      }
     }
   `,
   styles: `

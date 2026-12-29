@@ -43,7 +43,11 @@ export class Chat {
       body: JSON.stringify({ messages, conversationId, captchaToken }),
       signal,
     });
-    if (!response.ok || !response.body) throw new ChatFailure(response.status);
+    if (!response.ok || !response.body) {
+      // O corpo do erro diz qual 503 é: sem modelo ou limite do dia.
+      const problem = await response.json().catch(() => null);
+      throw new ChatFailure(response.status, problem?.type);
+    }
 
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
     let buffer = '';
@@ -62,7 +66,10 @@ export class Chat {
 }
 
 export class ChatFailure extends Error {
-  constructor(readonly status: number) {
+  constructor(
+    readonly status: number,
+    readonly type?: string,
+  ) {
     super(`chat ${status}`);
   }
 }
