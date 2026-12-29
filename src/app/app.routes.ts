@@ -1,16 +1,7 @@
 import { DOCUMENT, inject } from '@angular/core';
 import { CanActivateFn, Router, Routes } from '@angular/router';
-import { PanelLayout } from './layouts/panel-layout';
-import { AdminPage } from './pages/admin-page';
-import { AssistantPage } from './pages/assistant-page';
 import { PublicLayout } from './layouts/public-layout';
-import { ChatPage } from './pages/chat-page';
 import { HomePage } from './pages/home-page';
-import { LegalPage } from './pages/legal-page';
-import { LoginPage } from './pages/login-page';
-import { PricesPage } from './pages/prices-page';
-import { RegisterPage } from './pages/register-page';
-import { OrderPage } from './pages/order-page';
 import { mainUrl, studioUrl } from './tenant';
 
 /** Links antigos (`/ana`) continuam valendo: levam para `ana.<domínio>`. */
@@ -67,7 +58,7 @@ export function routesFor(slug: string | null): Routes {
   return [
     {
       path: 'painel',
-      component: PanelLayout,
+      loadComponent: () => import('./layouts/panel-layout').then((m) => m.PanelLayout),
       children: [
         {
           path: '',
@@ -102,41 +93,78 @@ export function routesFor(slug: string | null): Routes {
           path: 'pagina',
           loadComponent: () => import('./pages/panel/page-editor').then((m) => m.PageEditor),
         },
-        { path: 'precos', component: PricesPage },
-        { path: 'assistente', component: AssistantPage },
+        {
+          path: 'precos',
+          loadComponent: () => import('./pages/prices-page').then((m) => m.PricesPage),
+        },
+        {
+          path: 'assistente',
+          loadComponent: () => import('./pages/assistant-page').then((m) => m.AssistantPage),
+        },
       ],
     },
-    { path: 'admin', component: AdminPage },
+    { path: 'admin', loadComponent: () => import('./pages/admin-page').then((m) => m.AdminPage) },
     // A home tem cabeçalho e rodapé próprios e ocupa a largura toda.
-    { path: '', pathMatch: 'full', component: HomePage },
-    { path: 'termos', component: LegalPage, data: { document: 'termos' } },
-    { path: 'privacidade', component: LegalPage, data: { document: 'privacidade' } },
+    { path: '', pathMatch: 'full', title: 'Nankora', component: HomePage },
+    {
+      path: 'termos',
+      title: 'Termos de uso · Nankora',
+      loadComponent: () => import('./pages/legal-page').then((m) => m.LegalPage),
+      data: { document: 'termos' },
+    },
+    {
+      path: 'privacidade',
+      title: 'Privacidade · Nankora',
+      loadComponent: () => import('./pages/legal-page').then((m) => m.LegalPage),
+      data: { document: 'privacidade' },
+    },
     {
       path: '',
       component: PublicLayout,
       children: [
-        { path: 'login', component: LoginPage },
-        { path: 'register', component: RegisterPage },
-        { path: 'pedir/:slug', component: OrderPage },
-        { path: 'pedir/:slug/chat', component: ChatPage },
+        {
+          path: 'login',
+          title: 'Entrar · Nankora',
+          loadComponent: () => import('./pages/login-page').then((m) => m.LoginPage),
+        },
+        {
+          path: 'register',
+          title: 'Criar conta · Nankora',
+          loadComponent: () => import('./pages/register-page').then((m) => m.RegisterPage),
+        },
+        {
+          path: 'pedir/:slug',
+          title: 'Pedir orçamento · Nankora',
+          loadComponent: () => import('./pages/order-page').then((m) => m.OrderPage),
+        },
+        {
+          path: 'pedir/:slug/chat',
+          title: 'Conversar sobre a ideia · Nankora',
+          loadComponent: () => import('./pages/chat-page').then((m) => m.ChatPage),
+        },
         {
           path: 'meus-dados',
+          title: 'Meus dados · Nankora',
           loadComponent: () => import('./pages/my-data-page').then((m) => m.MyDataPage),
         },
         {
           path: 'meus-pedidos',
+          title: 'Meus pedidos · Nankora',
           loadComponent: () => import('./pages/my-orders-page').then((m) => m.MyOrdersPage),
         },
         {
           path: 'meus-pedidos/:id',
+          title: 'Seu pedido · Nankora',
           loadComponent: () => import('./pages/my-order-page').then((m) => m.MyOrderPage),
         },
         {
           path: 'meus-pedidos/:id/cuidados',
+          title: 'Cuidados · Nankora',
           loadComponent: () => import('./pages/care-page').then((m) => m.CarePage),
         },
         {
           path: 'meus-pedidos/:id/horario',
+          title: 'Marcar horário · Nankora',
           loadComponent: () => import('./pages/schedule-page').then((m) => m.SchedulePage),
         },
         { path: ':slug', canActivate: [toStudioHost], children: [] },

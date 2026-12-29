@@ -1,13 +1,16 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PageConfig, SectionId, Showcase, ShowcaseItem, Studio, flashStatuses } from '../api';
-
-const fonts: Record<PageConfig['font'], string> = {
-  gotica: "'Pirata One', serif",
-  classica: "Georgia, 'Times New Roman', serif",
-  limpa: "system-ui, 'Segoe UI', sans-serif",
-};
+import {
+  PageConfig,
+  SectionId,
+  Showcase,
+  ShowcaseItem,
+  Studio,
+  defaultPage,
+  flashStatuses,
+} from '../api';
+import { fonts, onAccent } from './theme';
 
 const titles: Partial<Record<SectionId, string>> = {
   flashes: 'Flashes',
@@ -27,6 +30,7 @@ const titles: Partial<Record<SectionId, string>> = {
     '[style.--osso]': 'config().colors.text',
     '[style.--sangue]': 'config().colors.accent',
     '[style.--titulo]': 'font()',
+    '[style.--sobre-sangue]': 'onAccent()',
   },
 })
 export class StudioView {
@@ -41,6 +45,11 @@ export class StudioView {
 
   protected readonly statuses = flashStatuses;
   protected readonly font = computed(() => fonts[this.config().font]);
+  /** Com as cores do Nankora o botão fica como no desenho; com outras, o texto que se lê. */
+  protected readonly onAccent = computed(() => {
+    const colors = this.config().colors;
+    return colors.accent.toLowerCase() === defaultPage.colors.accent ? null : onAccent(colors);
+  });
   protected readonly flashes = computed(() => this.showcase()?.flashes ?? []);
   protected readonly gallery = computed(() => this.showcase()?.gallery ?? []);
   protected readonly orders = computed(() => !!this.studio().bodyParts?.length);

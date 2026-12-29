@@ -1,4 +1,4 @@
-import { DOCUMENT } from '@angular/common';
+import { PlatformLocation } from '@angular/common';
 import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { Api, User } from '../api';
@@ -9,6 +9,8 @@ import { SiteHeader } from './site-header';
 /** Telas com o cabeçalho simples: entrada, página do tatuador e pedidos do cliente. */
 @Component({
   selector: 'app-public-layout',
+  // Nas telas de pedido e de horário, as cores e a fonte publicadas pelo estúdio.
+  host: { '[style]': 'frame.view()?.theme' },
   imports: [RouterLink, RouterOutlet, SiteHeader],
   template: `
     @if (frame.view()?.bare) {
@@ -57,6 +59,11 @@ import { SiteHeader } from './site-header';
       display: flex;
       flex-direction: column;
       min-height: 100dvh;
+      background: var(--preto);
+      color: var(--osso);
+      /* Acessibilidade nas telas do cliente: borda de campo com 3:1 e texto de botão grande (3:1 sobre o vermelho). */
+      --borda-campo: #70665f;
+      --botao-fonte: 1.1875rem;
     }
     main {
       flex: 1;
@@ -106,7 +113,7 @@ export class PublicLayout implements OnInit {
   protected readonly frame = inject(Frame);
   protected readonly user = signal<User | null>(null);
 
-  private readonly location = inject(DOCUMENT).location;
+  private readonly location = inject(PlatformLocation);
 
   protected main(path: string) {
     return mainUrl(this.location, path);

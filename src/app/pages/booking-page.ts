@@ -1,10 +1,12 @@
-import { DOCUMENT } from '@angular/common';
+import { PlatformLocation } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, RESPONSE_INIT, computed, effect, inject, input, signal } from '@angular/core';
 import { Api, Showcase, Studio, defaultPage } from '../api';
 import { mainUrl } from '../tenant';
 import { useFrame } from '../ui/frame';
+import { useLinkPreview } from './link-preview';
 import { Loading } from '../ui/loading';
+import { State } from '../ui/state';
 import { StudioView } from '../ui/studio-view';
 
 /**
@@ -27,11 +29,13 @@ import { StudioView } from '../ui/studio-view';
         [orderUrl]="orderUrl()"
         [photos]="'/v1/public/' + slug() + '/showcase'"
       />
+    } @else if (failed()) {
+      <app-state kind="erro" heading="Não carregou" text="Confira sua internet e tente de novo." />
     } @else {
       <app-loading />
     }
   `,
-  imports: [Loading, StudioView],
+  imports: [Loading, State, StudioView],
   styles: `
     .coluna {
       padding-top: 2rem;
@@ -42,12 +46,15 @@ export class BookingPage {
   readonly slug = input.required<string>();
 
   private readonly api = inject(Api);
-  private readonly location = inject(DOCUMENT).location;
+  private readonly location = inject(PlatformLocation);
+  /** Só existe no servidor: estúdio que não existe responde 404 para o buscador. */
+  private readonly response = inject(RESPONSE_INIT, { optional: true });
 
   protected readonly studio = signal<Studio | null>(null);
   protected readonly showcase = signal<Showcase | null>(null);
   protected readonly defaultPage = defaultPage;
   protected readonly missing = signal(false);
+  protected readonly failed = signal(false);
   protected readonly orderUrl = computed(() => mainUrl(this.location, `/pedir/${this.slug()}`));
 
   constructor() {
@@ -55,14 +62,21 @@ export class BookingPage {
       const studio = this.studio();
       return studio ? { studio: studio.displayName, bare: true } : {};
     });
+    useLinkPreview(this.studio, this.showcase, this.slug);
     effect((onCleanup) => {
       const slug = this.slug();
       this.studio.set(null);
       this.showcase.set(null);
       this.missing.set(false);
+      this.failed.set(false);
       const request = this.api.studio(slug).subscribe({
         next: (studio) => this.studio.set(studio),
-        error: (error: HttpErrorResponse) => this.missing.set(error.status === 404),
+        error: (error: HttpErrorResponse) => {
+          const missing = error.status === 404;
+          this.missing.set(missing);
+          this.failed.set(!missing);
+          if (missing && this.response) this.response.status = 404;
+        },
       });
       // Sem as fotos, a página continua valendo.
       const photos = this.api.showcase(slug).subscribe({

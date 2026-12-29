@@ -24,6 +24,7 @@ import { useFrame } from '../ui/frame';
 import { Loading } from '../ui/loading';
 import { SignIn } from '../ui/sign-in';
 import { State } from '../ui/state';
+import { studioTheme } from '../ui/theme';
 
 /**
  * Pedido de orçamento (quadros G2 e G3): dá para preencher e ver a faixa sem conta; entrar só ao enviar. O que
@@ -127,7 +128,7 @@ export class OrderPage {
       : this.restored() && this.user()
         ? { label: 'Meus pedidos', route: '/meus-pedidos' }
         : { label: 'Voltar à página', href: studioUrl(studio.slug, this.location) ?? '/' };
-    return { studio: studio.displayName, wide: true, link };
+    return { studio: studio.displayName, wide: true, link, theme: studioTheme(studio.page) };
   }
 
   protected title() {

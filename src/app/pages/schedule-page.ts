@@ -18,6 +18,7 @@ import { MonthCalendar } from '../ui/month-calendar';
 import { SignIn } from '../ui/sign-in';
 import { State } from '../ui/state';
 import { UploadBox } from '../ui/upload-box';
+import { studioTheme } from '../ui/theme';
 
 /** Escolher o dia e a hora e mandar o comprovante do sinal no mesmo passo (quadro G7). */
 @Component({
@@ -76,6 +77,7 @@ export class SchedulePage {
       studio: this.studioName() || 'Nankora',
       wide: true,
       link: { label: 'Voltar ao pedido', route: `/meus-pedidos/${this.id()}` },
+      theme: studioTheme(this.studio()?.page),
     }));
     effect(() => {
       const id = this.id();

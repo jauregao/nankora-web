@@ -9,7 +9,10 @@ export function slugOf(hostname: string): string | null {
 }
 
 /** Caminho no site principal a partir da página de um tatuador: `ana.<domínio>` vira `<domínio>`. */
-export function mainUrl({ protocol, hostname, port }: Location, path: string): string {
+export function mainUrl(
+  { protocol, hostname, port }: Pick<Location, 'protocol' | 'hostname' | 'port'>,
+  path: string,
+): string {
   const slug = slugOf(hostname);
   const main = slug ? hostname.slice(slug.length + 1) : hostname;
   return `${protocol}//${main}${port ? `:${port}` : ''}${path}`;
