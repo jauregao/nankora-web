@@ -1,0 +1,129 @@
+@if (home(); as home) {
+  <header>
+    <div>
+      @if (!empty()) {
+        <p class="apagado">{{ date() }}</p>
+      }
+      <h1>Oi, {{ name() }}</h1>
+    </div>
+    @if (!empty()) {
+      <button type="button" class="secundario copiar" (click)="copy()">
+        {{ copied() ? 'Link copiado' : 'Copiar link da página' }}
+      </button>
+    }
+  </header>
+
+  @if (empty()) {
+    <app-state heading="Nenhum horário hoje" text="Mande seu link para receber pedidos.">
+      <button type="button" class="cheio" (click)="copy()">
+        {{ copied() ? 'Link copiado' : 'Copiar link' }}
+      </button>
+    </app-state>
+  } @else {
+    @if (home.proofs.length || home.orders.length) {
+      <h2>Precisa de você</h2>
+      @for (proof of home.proofs.slice(0, 3); track proof.orderId) {
+        <div class="aviso">
+          <div>
+            <b>Comprovante de {{ proof.clientName }} para conferir</b>
+            <p class="apagado">
+              Sinal de {{ money(proof.deposit ?? 0) }} · enviado {{ since(proof.submittedAt) }} ·
+              {{ when(proof.startsAt) }}
+            </p>
+          </div>
+          <a class="botao" [routerLink]="['/painel/orcamentos', proof.orderId]">Conferir</a>
+        </div>
+      }
+      @for (order of pressing(); track order.orderId) {
+        <div class="aviso">
+          <div>
+            <b>Pedido de {{ order.clientName }} {{ expires(order.expiresAt) }}</b>
+            <p class="apagado">
+              {{ title(order.title) }} · {{ parts[order.bodyPart] ?? order.bodyPart }} · sem
+              resposta, o pedido expira
+            </p>
+          </div>
+          <a class="botao secundario" [routerLink]="['/painel/orcamentos', order.orderId]"
+            >Ver pedido</a
+          >
+        </div>
+      }
+      @if (rest().length || home.proofs.length > 3) {
+        <div class="aviso calmo">
+          <div>
+            @if (rest()[0]; as next) {
+              <b>{{ summary() }}</b>
+              <p class="apagado">
+                {{ next.clientName }} · {{ title(next.title) }} · {{ expires(next.expiresAt) }}
+              </p>
+            } @else {
+              <b>Mais comprovantes para conferir</b>
+            }
+          </div>
+          <a class="botao secundario" routerLink="/painel/orcamentos">Ver todos</a>
+        </div>
+      }
+    }
+
+    <div class="colunas">
+      <div>
+        <h2>Hoje</h2>
+        @for (session of home.today; track session.id) {
+          <a class="linha" [routerLink]="['/painel/orcamentos', session.orderId]">
+            <span class="hora">{{ hour(session.startsAt) }}</span>
+            <span>
+              <b>{{ session.clientName }}</b>
+              <span class="apagado">
+                {{ title(session.title) }}{{ session.total > 1 ? ', sessão ' + session.number : '' }}
+                @if (session.status === 'Confirmada') {
+                  · Confirmado
+                }
+              </span>
+              @if (session.status === 'EmAnalise') {
+                <span class="alerta">Aguardando você conferir o sinal</span>
+              } @else if (session.status === 'Recusada') {
+                <span class="alerta">Esperando novo comprovante</span>
+              }
+            </span>
+          </a>
+        } @empty {
+          <p class="apagado">Nenhum horário hoje.</p>
+        }
+      </div>
+
+      <div>
+        <h2>Esta semana</h2>
+        <div class="semana">
+          <strong>{{ home.week.total }}</strong>
+          <p>{{ home.week.total === 1 ? 'sessão marcada' : 'sessões marcadas' }}</p>
+          <dl class="pares">
+            <div>
+              <dt>Confirmadas</dt>
+              <dd>{{ home.week.confirmed }}</dd>
+            </div>
+            <div>
+              <dt>Aguardando sinal</dt>
+              <dd>{{ home.week.awaitingDeposit }}</dd>
+            </div>
+            <div>
+              <dt>Previsto</dt>
+              <dd>{{ money(home.week.expected) }}</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  }
+} @else if (failed()) {
+  <h1>Início</h1>
+  <app-state
+    kind="erro"
+    heading="Não foi possível carregar"
+    text="Seus horários estão guardados. Confira a internet e tente de novo."
+  >
+    <button type="button" class="cheio" (click)="load()">Tentar de novo</button>
+  </app-state>
+} @else {
+  <h1>Início</h1>
+  <app-loading />
+}

@@ -1,6 +1,6 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { messages } from '../errors';
@@ -40,6 +40,27 @@ import { State } from '../ui/state';
     } @else if (order(); as order) {
       <p class="apagado">{{ order.studioName }} · {{ names[order.status] }}</p>
 
+      @if (proposal(); as proposal) {
+        <div class="cartao destaque proposta">
+          <h2>{{ order.studioName }} propõe outro horário</h2>
+          <p>
+            De {{ day(proposal.startsAt) }} · {{ hour(proposal.startsAt) }} para
+            <b>{{ day(proposal.proposedStartsAt!) }} · {{ hour(proposal.proposedStartsAt!) }}</b>.
+          </p>
+          <button type="button" class="cheio" [disabled]="sending()" (click)="answerNewTime(true)">
+            Aceitar novo horário
+          </button>
+          <button
+            type="button"
+            class="secundario cheio"
+            [disabled]="sending()"
+            (click)="answerNewTime(false)"
+          >
+            Manter o horário atual
+          </button>
+        </div>
+      }
+
       @switch (order.status) {
         @case ('Enviado') {
           <h1>Pedido enviado</h1>
@@ -63,7 +84,17 @@ import { State } from '../ui/state';
           <h1>Seu orçamento foi aprovado</h1>
           <div class="cartao destaque">
             <p class="preco">{{ order.price | currency: 'BRL' }}</p>
-            <p>Sessão de cerca de {{ time(order.minutes!) }}.</p>
+            @if (order.sessions > 1) {
+              <p>
+                Em {{ order.sessions }} sessões de cerca de {{ time(order.minutes!) }}, com sinal em
+                cada uma.
+              </p>
+            } @else {
+              <p>Sessão de cerca de {{ time(order.minutes!) }}.</p>
+            }
+            @if (canceled(); as canceled) {
+              <p role="status">O estúdio cancelou o horário: {{ canceled.rejectionNote }}</p>
+            }
             <p>Marque até {{ day(order.bookBy!) }}. O sinal vai junto, por Pix.</p>
             <a class="botao cheio" [routerLink]="['/meus-pedidos', order.id, 'horario']"
               >Marcar horário</a
@@ -121,9 +152,22 @@ import { State } from '../ui/state';
             <dt>Sinal pago</dt>
             <dd>{{ order.booking!.deposit | currency: 'BRL' }}</dd>
             <dt>Falta no dia</dt>
-            <dd>{{ order.price! - order.booking!.deposit! | currency: 'BRL' }}</dd>
+            <dd>{{ order.price! / order.sessions - order.booking!.deposit! | currency: 'BRL' }}</dd>
           </dl>
           <p class="apagado">Para remarcar ou cancelar, fale com o estúdio.</p>
+        }
+        @case ('Expirado') {
+          <h1>O pedido expirou</h1>
+          <p>{{ order.studioName }} não respondeu a tempo. Nada foi cobrado.</p>
+          <a class="botao cheio" [routerLink]="['/pedir', order.studioSlug]">Pedir de novo</a>
+        }
+        @case ('Concluido') {
+          <h1>Tatuagem concluída</h1>
+          <p>Obrigado por usar o Nankora. Siga os cuidados que o estúdio indicou.</p>
+        }
+        @case ('Falta') {
+          <h1>Sessão marcada como falta</h1>
+          <p>O estúdio registrou que você não veio. Fale com o estúdio se houve engano.</p>
         }
         @case ('Vencido') {
           <h1>O prazo para marcar passou</h1>
@@ -146,6 +190,28 @@ import { State } from '../ui/state';
         <p class="mensagem erro" role="alert">{{ problem() }}</p>
       }
 
+      @if (order.sessions > 1 && order.history.length) {
+        <section>
+          <h2>Sessões</h2>
+          <dl class="pares">
+            @for (session of order.history; track session.id) {
+              <div>
+                <dt>{{ session.sessionNumber }} · {{ day(session.startsAt) }}</dt>
+                <dd>{{ sessionNames[session.status] ?? session.status }}</dd>
+              </div>
+            }
+          </dl>
+        </section>
+      }
+
+      @if (order.price && order.status !== 'Recusado' && order.status !== 'Vencido') {
+        <p>
+          <a [routerLink]="['/meus-pedidos', order.id, 'saude']">
+            {{ order.hasHealth ? 'Ver ou mudar a ficha de saúde' : 'Preencher a ficha de saúde' }}
+          </a>
+        </p>
+      }
+
       <section>
         <h2>Seu pedido</h2>
         <app-order-summary [order]="order" [base]="'/v1/orders/' + order.id" />
@@ -157,6 +223,12 @@ import { State } from '../ui/state';
     }
   `,
   styles: `
+    .proposta h2 {
+      margin-top: 0;
+    }
+    .proposta .secundario {
+      margin-top: 0.75rem;
+    }
     blockquote {
       margin: 1rem 0;
       padding-left: 0.875rem;
@@ -208,6 +280,24 @@ export class MyOrderPage {
   protected readonly failed = signal(false);
   protected readonly sending = signal(false);
   protected readonly problem = signal('');
+  protected readonly sessionNames: Record<string, string> = {
+    EmAnalise: 'Sinal em conferência',
+    Recusada: 'Comprovante recusado',
+    Confirmada: 'Marcada',
+    Concluida: 'Realizada',
+    Falta: 'Não veio',
+    Cancelada: 'Cancelada',
+    Expirada: 'Liberada',
+  };
+  protected readonly proposal = computed(() =>
+    this.order()?.history.find((b) => b.status === 'Confirmada' && b.proposedStartsAt),
+  );
+  /** A sessão que o estúdio cancelou e ainda não ganhou outro horário. */
+  protected readonly canceled = computed(() => {
+    const order = this.order();
+    if (!order || order.booking) return null;
+    return order.history.filter((b) => b.status === 'Cancelada').at(-1) ?? null;
+  });
   private photos: File[] = [];
   private proof: File | null = null;
   /** Uma chave por arquivo escolhido: reenviar o mesmo não conta duas vezes. */
@@ -225,6 +315,19 @@ export class MyOrderPage {
       next: (order) => this.order.set(order),
       error: (error: HttpErrorResponse) =>
         (error.status === 401 ? this.signedOut : this.failed).set(true),
+    });
+  }
+
+  protected answerNewTime(accept: boolean) {
+    if (this.sending()) return;
+    this.sending.set(true);
+    this.problem.set('');
+    this.orders.answerReschedule(this.id(), accept).subscribe({
+      next: (order) => {
+        this.sending.set(false);
+        this.order.set(order);
+      },
+      error: (error: HttpErrorResponse) => this.refused(error),
     });
   }
 

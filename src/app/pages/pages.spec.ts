@@ -51,41 +51,54 @@ describe('telas na base nova', () => {
     expect(text()).toContain('Entrar');
   });
 
-  it('reservas que não carregam mostram o erro e dá para repetir', async () => {
+  const home = {
+    slug: 'ana',
+    studioName: 'Ana Tattoo',
+    now: '2027-01-12T09:00:00-03:00',
+    proofs: [],
+    orders: [],
+    today: [],
+    week: { total: 0, confirmed: 0, awaitingDeposit: 0, expected: 0 },
+  };
+
+  it('início que não carrega mostra o erro e dá para repetir', async () => {
     const { element, http, text } = await panel('/painel');
-    http.expectOne('/v1/bookings?page=1').flush(null, failure);
+    http.expectOne('/v1/studio/home').flush(null, failure);
     expect(text()).toContain('Não foi possível carregar');
 
     element.querySelector<HTMLButtonElement>('app-state button')!.click();
-    http.expectOne('/v1/bookings?page=1').flush({ items: [], page: 1, hasNext: false });
-    expect(text()).toContain('Nenhuma reserva.');
+    http.expectOne('/v1/studio/home').flush(home);
+    expect(text()).toContain('Nenhum horário hoje');
   });
 
-  it('sessão que acaba nas reservas esconde o painel e pede o login', async () => {
+  it('sessão que acaba no início esconde o painel e pede o login', async () => {
     const { element, http, text } = await panel('/painel');
-    http.expectOne('/v1/bookings?page=1').flush(null, unauthorized);
+    http.expectOne('/v1/studio/home').flush(null, unauthorized);
     text();
 
-    expect(element.querySelector('table')).toBeNull();
     expect(element.querySelector('aside')).toBeNull();
     expect(element.querySelector('a.botao')?.textContent).toContain('Entrar');
   });
 
-  it('reserva esperando conferência leva ao pedido', async () => {
+  it('comprovante esperando aparece no início e leva ao pedido', async () => {
     const { element, http, text } = await panel('/painel');
-    const booking = {
-      id: '1',
-      clientName: 'Rafa',
-      startsAt: '2027-01-12T17:00:00Z',
-      endsAt: '2027-01-12T20:00:00Z',
-      status: 'EmAnalise',
-      orderId: '9',
-    };
-    http.expectOne('/v1/bookings?page=1').flush({ items: [booking], page: 1, hasNext: false });
-    text();
+    http.expectOne('/v1/studio/home').flush({
+      ...home,
+      proofs: [
+        {
+          orderId: '9',
+          clientName: 'Rafa Lima',
+          deposit: 270,
+          submittedAt: '2027-01-12T04:00:00-03:00',
+          startsAt: '2027-01-12T14:00:00-03:00',
+        },
+      ],
+    });
 
-    const link = element.querySelector<HTMLAnchorElement>('td a')!;
-    expect(link.textContent).toContain('Conferir');
+    expect(text()).toContain('Comprovante de Rafa Lima para conferir');
+    expect(text()).toContain('há 5 horas');
+    expect(text()).toContain('sessão hoje às 14h');
+    const link = element.querySelector<HTMLAnchorElement>('.aviso a')!;
     expect(link.getAttribute('href')).toBe('/painel/orcamentos/9');
   });
 

@@ -1,0 +1,83 @@
+.cartao {
+  padding: 1.25rem;
+  margin: 0.625rem 0.5rem 0.5rem 0;
+
+  p {
+    margin-top: 0;
+  }
+}
+.faixa {
+  margin: 0;
+}
+.valores {
+  font: 2.25rem/1.05 var(--titulo);
+}
+label {
+  margin-bottom: 0.375rem;
+}
+.campo {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.375rem;
+  padding-left: 0.875rem;
+  background: var(--preto);
+  border: 1px solid var(--borda-campo);
+  font-size: 1.25rem;
+  font-weight: 700;
+
+  &:focus-within {
+    border: 2px solid var(--sangue);
+  }
+  &.fora {
+    border-color: var(--aviso);
+  }
+  input {
+    margin: 0;
+    padding-left: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    font-weight: 700;
+  }
+}
+.ajuda {
+  color: var(--apagado);
+  font-size: 0.8125rem;
+
+  &.erro {
+    color: var(--aviso);
+  }
+}
+.passo {
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  margin-bottom: 0.375rem;
+  padding-left: 0.875rem;
+  background: var(--preto);
+  border: 1px solid var(--borda-campo);
+
+  output {
+    flex: 1;
+  }
+  button {
+    min-width: 2.75rem;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--apagado);
+  }
+}
+.cheio {
+  margin-top: 0.5rem;
+}
+.recusar {
+  display: block;
+  margin: 0.5rem auto 0;
+  background: none;
+  border: 0;
+  color: var(--aviso);
+  font-weight: 400;
+  text-decoration: underline;
+}

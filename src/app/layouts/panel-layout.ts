@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
@@ -36,6 +36,8 @@ export class PanelLayout {
     () => `/bff/login?returnUrl=${this.url() === '/' ? '/painel' : this.url()}`,
   );
   protected readonly more = signal(false);
+  /** As telas que no celular ficam atrás do "Mais". */
+  protected readonly outros = computed(() => /^\/painel\/(assistente|precos)/.test(this.url()));
 
   private readonly location = inject(DOCUMENT).location;
   protected readonly address = computed(() => {
@@ -48,5 +50,12 @@ export class PanelLayout {
     // Trocar de tela fecha o "Mais" do celular.
     this.router.events.pipe(takeUntilDestroyed()).subscribe(() => this.more.set(false));
     this.session.load();
+    // O número do menu acompanha a troca de tela, depois de o estúdio estar publicado.
+    effect(() => {
+      this.url();
+      const studio = this.session.studio();
+      if (this.session.user() && studio && studio.published !== false)
+        untracked(() => this.session.countPending());
+    });
   }
 }

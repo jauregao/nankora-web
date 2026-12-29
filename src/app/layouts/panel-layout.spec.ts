@@ -38,13 +38,13 @@ describe('layout do painel', () => {
     harness.detectChanges();
     http.expectOne('/v1/studio/me').flush({ slug: 'ana', displayName: 'Ana Tattoo' });
     harness.detectChanges();
-    http.expectOne('/v1/bookings?page=1').flush({ items: [], page: 1, hasNext: false });
-    harness.detectChanges();
+    await start(harness, http, { Enviado: 2, EmAnalise: 1 });
 
     const element = harness.fixture.nativeElement as HTMLElement;
     expect(element.querySelector('aside')?.textContent).toContain('Ana Tattoo');
     expect(element.querySelector('aside a[href="/bff/logout?sid=1"]')).not.toBeNull();
-    expect(element.querySelector('tbody')?.textContent).toContain('Nenhuma reserva.');
+    expect(element.querySelector('aside .numero')?.textContent).toContain('3');
+    expect(element.textContent).toContain('Nenhum horário hoje');
   });
 
   it('sem convite, avisa que o piloto é fechado ao tentar criar o estúdio', async () => {
@@ -78,11 +78,31 @@ describe('layout do painel', () => {
     expect(create.request.method).toBe('PUT');
     create.flush({ slug: 'rafa', displayName: 'Rafa' }, { status: 201, statusText: 'Created' });
     harness.detectChanges();
-    http.expectOne('/v1/bookings?page=1').flush({ items: [], page: 1, hasNext: false });
-    harness.detectChanges();
+    await start(harness, http, {});
 
     expect(element.querySelector('aside')?.textContent).toContain('Rafa');
   });
+
+  /** O Início e o número do menu são pedidos depois de o estúdio ser conhecido. */
+  async function start(
+    harness: RouterTestingHarness,
+    http: HttpTestingController,
+    counts: Record<string, number>,
+  ) {
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    http.expectOne('/v1/studio/orders?page=1').flush({ items: [], page: 1, counts });
+    http.expectOne('/v1/studio/home').flush({
+      slug: 'ana',
+      studioName: 'Ana Tattoo',
+      now: '2027-01-12T09:00:00-03:00',
+      proofs: [],
+      orders: [],
+      today: [],
+      week: { total: 0, confirmed: 0, awaitingDeposit: 0, expected: 0 },
+    });
+    harness.detectChanges();
+  }
 
   const createButton = (harness: RouterTestingHarness) =>
     [...(harness.fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(

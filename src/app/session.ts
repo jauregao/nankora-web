@@ -1,11 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Api, MyStudio, User } from './api';
+import { Orders } from './orders';
 
 /** Quem está logado na área do tatuador. Tatuador é quem tem estúdio (ADR 0025). Fornecida pelo layout do painel e usada pelas telas dele. */
 @Injectable()
 export class Session {
   private readonly api = inject(Api);
+  private readonly orders = inject(Orders);
 
   readonly user = signal<User | null>(null);
   readonly studio = signal<MyStudio | null>(null);
@@ -17,6 +19,8 @@ export class Session {
   readonly createFailed = signal(false);
   /** O e-mail ainda não foi convidado, ou o convite foi revogado. */
   readonly pilotClosed = signal(false);
+  /** Pedidos esperando o tatuador: para responder e comprovantes. */
+  readonly pending = signal(0);
   readonly admin = computed(() => this.user()?.roles?.includes('admin') === true);
 
   load() {
@@ -25,6 +29,14 @@ export class Session {
       next: (user) => this.loadStudio(user),
       error: (error: HttpErrorResponse) =>
         (error.status === 401 ? this.signedOut : this.failed).set(true),
+    });
+  }
+
+  countPending() {
+    this.orders.received(1).subscribe({
+      next: ({ counts }) => this.pending.set((counts.Enviado ?? 0) + (counts.EmAnalise ?? 0)),
+      // O número do menu é só um aviso: sem ele, o painel continua.
+      error: () => this.pending.set(0),
     });
   }
 

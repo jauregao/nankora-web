@@ -1,0 +1,237 @@
+@if (failed()) {
+  <h1>Calendário</h1>
+  <app-state
+    kind="erro"
+    heading="A agenda não carregou"
+    text="Seus horários estão guardados. Confira a internet e tente de novo."
+  >
+    <button type="button" class="cheio" (click)="load()">Tentar de novo</button>
+  </app-state>
+} @else {
+  <header>
+    <h1>
+      <button type="button" class="troca" aria-label="Mês anterior" (click)="move(-1)">‹</button>
+      <span aria-live="polite">{{ heading() }}</span>
+      <button type="button" class="troca" aria-label="Próximo mês" (click)="move(1)">›</button>
+    </h1>
+    <button type="button" class="secundario bloquear" (click)="show('block')">
+      Bloquear<span>&nbsp;horário</span>
+    </button>
+  </header>
+  <p class="legenda apagado">
+    <span><i></i> Confirmado</span>
+    <span><i class="espera"></i> Aguardando sinal</span>
+    <span><i class="bloqueado"></i> Bloqueado</span>
+  </p>
+
+  @if (data()) {
+    @if (problem() && !sheet()) {
+      <p class="mensagem erro" role="alert">{{ problem() }}</p>
+    }
+    <div class="colunas">
+      <div class="grade">
+        @for (name of weekDays; track name) {
+          <div class="semana" aria-hidden="true">{{ name }}</div>
+        }
+        @for (cell of cells(); track $index) {
+          @if (cell) {
+            <button
+              type="button"
+              class="dia"
+              [attr.data-date]="cell.date"
+              [attr.aria-pressed]="cell.date === day()"
+              [attr.aria-label]="cell.number + ', ' + count(cell.events)"
+              (click)="choose(cell.date)"
+            >
+              <span>{{ cell.number }}</span>
+              <span class="eventos">
+                @for (event of cell.events; track $index) {
+                  <span class="evento" [class]="event.kind">{{ event.text }}</span>
+                }
+              </span>
+            </button>
+          } @else {
+            <div class="vazio"></div>
+          }
+        }
+      </div>
+
+      <section [attr.aria-label]="dayName()">
+        <h2>{{ dayName() }}</h2>
+        @for (session of sessions(); track session.id) {
+          @if (session.id === open()?.id) {
+            <article class="aberta">
+              <div class="linha">
+                <span class="hora">{{ hour(session.startsAt) }}</span>
+                <div>
+                  <a [routerLink]="['/painel/orcamentos', session.orderId]"
+                    ><b>{{ session.clientName }}</b></a
+                  >
+                  <div class="apagado">
+                    {{ title(session.title)
+                    }}{{ session.total > 1 ? ', sessão ' + session.number + ' de ' + session.total : '' }} · até {{ hour(session.endsAt) }}
+                  </div>
+                  <div [class.alerta]="session.status !== 'Confirmada'">
+                    {{ situation(session) }}
+                  </div>
+                  @if (session.proposedStartsAt) {
+                    <div class="alerta">
+                      Novo horário proposto: {{ session.proposedStartsAt.slice(8, 10) }}/{{
+                        session.proposedStartsAt.slice(5, 7)
+                      }}
+                      às {{ hour(session.proposedStartsAt) }}
+                    </div>
+                  }
+                </div>
+              </div>
+              @if (session.status === 'EmAnalise') {
+                <a class="botao cheio" [routerLink]="['/painel/orcamentos', session.orderId]"
+                  >Conferir comprovante</a
+                >
+              }
+              @if (session.status !== 'Concluida' && session.status !== 'Falta') {
+                <div class="acoes">
+                  <button
+                    type="button"
+                    class="secundario"
+                    [disabled]="session.status !== 'Confirmada' || started(session)"
+                    (click)="show('reschedule')"
+                  >
+                    Remarcar
+                  </button>
+                  <button type="button" class="secundario" (click)="show('cancel')">
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    class="secundario"
+                    [disabled]="session.status !== 'Confirmada' || !started(session) || sending()"
+                    (click)="finish('complete')"
+                  >
+                    Concluída
+                  </button>
+                  <button
+                    type="button"
+                    class="secundario"
+                    [disabled]="session.status !== 'Confirmada' || !started(session)"
+                    (click)="show('no-show')"
+                  >
+                    Não veio
+                  </button>
+                </div>
+              }
+            </article>
+          } @else {
+            <button type="button" class="linha fechada" (click)="pick(session.id)">
+              <span class="hora">{{ hour(session.startsAt) }}</span>
+              <span>
+                <b>{{ session.clientName }}</b>
+                <span class="apagado">
+                  {{ title(session.title) }} · até {{ hour(session.endsAt) }} ·
+                  {{ situation(session) }}
+                </span>
+              </span>
+            </button>
+          }
+        }
+        @for (block of blocks(); track block.id) {
+          <div class="linha">
+            <div>
+              <b>Bloqueado, {{ until(block) }}</b>
+              @if (block.note) {
+                <div class="apagado">{{ block.note }}</div>
+              }
+              <button type="button" class="desbloquear" (click)="unblock(block.id)">
+                Desbloquear
+              </button>
+            </div>
+          </div>
+        }
+        @if (!sessions().length && !blocks().length) {
+          <p class="apagado">Nada marcado neste dia.</p>
+        }
+      </section>
+    </div>
+  } @else {
+    <app-loading />
+  }
+}
+
+@switch (sheet()) {
+  @case ('reschedule') {
+    <app-slot-sheet
+      [heading]="'Remarcar ' + open()!.clientName.split(' ')[0]"
+      text="O novo horário vai por e-mail para o cliente confirmar."
+      action="Propor horário"
+      [minutes]="minutes(open()!)"
+      [sending]="sending()"
+      [problem]="problem()"
+      (picked)="reschedule($event)"
+      (closed)="show(null)"
+    />
+  }
+  @case ('cancel') {
+    <app-sheet
+      heading="Cancelar a sessão?"
+      [text]="
+        open()!.clientName.split(' ')[0] +
+        ' recebe um aviso. O Nankora não devolve dinheiro: se houver sinal a devolver, faça o Pix direto.'
+      "
+      (closed)="show(null)"
+    >
+      <label>Motivo <textarea [formControl]="reason" rows="2" maxlength="500"></textarea></label>
+      @if (problem()) {
+        <p class="mensagem erro" role="alert">{{ problem() }}</p>
+      }
+      <button type="button" class="cheio" [disabled]="sending()" (click)="cancel()">
+        Cancelar sessão
+      </button>
+      <button type="button" class="secundario cheio" (click)="show(null)">Manter horário</button>
+    </app-sheet>
+  }
+  @case ('no-show') {
+    <app-sheet
+      [heading]="'Marcar falta de ' + open()!.clientName.split(' ')[0] + '?'"
+      [text]="
+        'A sessão sai como falta e o sinal de ' +
+        money(open()!.deposit ?? 0) +
+        ' fica com você, como diz sua política.'
+      "
+      (closed)="show(null)"
+    >
+      @if (problem()) {
+        <p class="mensagem erro" role="alert">{{ problem() }}</p>
+      }
+      <button type="button" class="cheio" [disabled]="sending()" (click)="finish('no-show')">
+        Marcar falta
+      </button>
+      <button type="button" class="secundario cheio" (click)="show(null)">Voltar</button>
+    </app-sheet>
+  }
+  @case ('block') {
+    <app-sheet
+      heading="Bloquear agenda"
+      text="Ninguém consegue marcar nesse período."
+      (closed)="show(null)"
+    >
+      <form [formGroup]="block" (submit)="$event.preventDefault(); save()">
+        <label>De <input type="date" formControlName="from" /></label>
+        <label>Até <input type="date" formControlName="to" /></label>
+        <label class="marcar"><input type="checkbox" formControlName="allDay" /> O dia todo</label>
+        @if (!block.controls.allDay.value) {
+          <label>Das <input type="time" formControlName="fromTime" /></label>
+          <label>Às <input type="time" formControlName="toTime" /></label>
+        }
+        <label
+          >Anotação (só você vê)
+          <input type="text" formControlName="note" maxlength="120" />
+        </label>
+        @if (problem()) {
+          <p class="mensagem erro" role="alert">{{ problem() }}</p>
+        }
+        <button class="cheio" [disabled]="sending()">Bloquear</button>
+        <button type="button" class="secundario cheio" (click)="show(null)">Voltar</button>
+      </form>
+    </app-sheet>
+  }
+}

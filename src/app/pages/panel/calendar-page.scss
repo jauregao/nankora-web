@@ -1,0 +1,172 @@
+:host {
+  display: block;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+h1 {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0;
+  font-size: 3rem;
+}
+.troca {
+  min-width: 2rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--osso);
+  font: inherit;
+}
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  font-size: 0.8125rem;
+
+  i {
+    display: inline-block;
+    width: 0.375rem;
+    height: 0.375rem;
+    margin: 0 0.125rem 0.0625rem 0;
+    background: var(--osso);
+    transform: rotate(45deg);
+  }
+  i.espera {
+    background: var(--sangue);
+  }
+  i.bloqueado {
+    background: #4a433f;
+  }
+}
+.colunas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17.5rem;
+  gap: 1.5rem;
+  align-items: start;
+}
+.grade {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid var(--linha);
+  border-left: 1px solid var(--linha);
+}
+.semana,
+.dia,
+.vazio {
+  border: 0;
+  border-right: 1px solid var(--linha);
+  border-bottom: 1px solid var(--linha);
+}
+.semana {
+  padding: 0.375rem;
+  color: var(--apagado);
+  font-size: 0.8125rem;
+}
+.vazio {
+  min-height: 6.75rem;
+}
+:host .grade button.dia {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0.25rem;
+  min-height: 6.75rem;
+  padding: 0.375rem;
+  background: none;
+  color: var(--osso);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  text-align: left;
+}
+:host .grade button.dia[aria-pressed='true'],
+.dia[aria-pressed='true'] {
+  outline: 2px solid var(--sangue);
+  outline-offset: -2px;
+}
+.eventos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.evento {
+  padding: 0.0625rem 0.375rem;
+  overflow: hidden;
+  background: var(--osso);
+  border: 1px solid var(--osso);
+  color: var(--preto);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+
+  &.espera {
+    background: none;
+    border: 1px dashed var(--sangue);
+    color: var(--osso);
+  }
+  &.passada {
+    background: none;
+    border-color: var(--borda-campo);
+    color: var(--apagado);
+  }
+  &.bloqueado {
+    background: var(--linha);
+    border-color: var(--linha);
+    color: var(--apagado);
+  }
+}
+@media (max-width: 48rem) {
+  h1 {
+    font-size: 2.25rem;
+  }
+  .bloquear span {
+    display: none;
+  }
+  .colunas {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+  .vazio,
+  :host .grade button.dia {
+    min-height: 3.25rem;
+    align-items: center;
+  }
+  .semana {
+    text-align: center;
+    padding-inline: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: clip;
+    width: 100%;
+  }
+  .eventos {
+    flex-direction: row;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+  .evento {
+    width: 0.375rem;
+    height: 0.375rem;
+    padding: 0;
+    border: 0;
+    font-size: 0;
+    transform: rotate(45deg);
+
+    &.espera {
+      background: var(--sangue);
+      border: 0;
+    }
+    &.passada {
+      background: var(--apagado);
+    }
+    &.bloqueado {
+      background: #4a433f;
+    }
+  }
+}

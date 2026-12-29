@@ -57,12 +57,12 @@
   } @else {
     <div class="painel">
       <header class="topo">
-        <img src="/logo.svg" alt="Nankora" width="100" height="46" />
+        <img src="/logo.svg" alt="Nankora" width="109" height="50" />
         <b>{{ session.studio()?.displayName ?? user.name }}</b>
       </header>
 
       <aside>
-        <img src="/logo.svg" alt="Nankora" width="150" height="69" />
+        <img src="/logo.svg" alt="Nankora" width="165" height="76" />
         <nav aria-label="Menu">
           <a
             routerLink="/painel"
@@ -70,8 +70,17 @@
             [routerLinkActiveOptions]="{ exact: true }"
             >Início</a
           >
-          <a routerLink="/painel/orcamentos" routerLinkActive="ativo">Orçamentos</a>
+          <a routerLink="/painel/orcamentos" routerLinkActive="ativo"
+            >Orçamentos
+            @if (session.pending()) {
+              <span class="numero">{{ session.pending() }}<span class="so-leitor"> esperando você</span></span>
+            }
+          </a>
+          <a routerLink="/painel/calendario" routerLinkActive="ativo">Calendário</a>
           <a routerLink="/painel/assistente" routerLinkActive="ativo">Assistente</a>
+          @if (address()) {
+            <a [href]="pageUrl()">Minha página</a>
+          }
           <a routerLink="/painel/precos" routerLinkActive="ativo">Configurações</a>
           @if (session.admin()) {
             <a routerLink="/admin">Piloto</a>
@@ -91,7 +100,6 @@
       <nav class="barra" aria-label="Menu do celular">
         @if (more()) {
           <div class="mais">
-            <a routerLink="/painel/orcamentos">Orçamentos</a>
             <a routerLink="/painel/assistente">Assistente</a>
             <a routerLink="/painel/precos">Configurações</a>
             @if (session.admin()) {
@@ -106,9 +114,16 @@
         <a routerLink="/painel" routerLinkActive="ativo" [routerLinkActiveOptions]="{ exact: true }"
           >Início</a
         >
+        <a routerLink="/painel/orcamentos" routerLinkActive="ativo"
+          >Orçamentos
+          @if (session.pending()) {
+            <span class="numero">{{ session.pending() }}</span>
+          }
+        </a>
+        <a routerLink="/painel/calendario" routerLinkActive="ativo">Agenda</a>
         <button
           type="button"
-          [class.ativo]="url() !== '/painel'"
+          [class.ativo]="outros()"
           [attr.aria-expanded]="more()"
           (click)="more.set(!more())"
         >

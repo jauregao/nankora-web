@@ -1,0 +1,92 @@
+<h1>Orçamentos</h1>
+@if (result(); as result) {
+  @if (failed()) {
+    <p class="mensagem erro" role="alert">Não foi possível carregar. Tente de novo.</p>
+  }
+  @if (none()) {
+    <app-state
+      heading="Nenhum pedido novo"
+      text="Quando alguém pedir pela sua página, aparece aqui."
+    >
+      <a class="botao secundario cheio" [href]="pageUrl()">Ver minha página</a>
+    </app-state>
+  } @else {
+    <div class="chips" role="group" aria-label="Situação">
+      @for (option of filters; track option.name) {
+        <button
+          type="button"
+          [attr.aria-pressed]="option === filter()"
+          (click)="choose(option)"
+        >
+          {{ option.name }} {{ total(result, option) }}
+        </button>
+      }
+    </div>
+
+    @if (result.items.length) {
+      <div class="linha cabeca" aria-hidden="true">
+        <span>Cliente</span><span>Pedido</span><span>Valor</span><span>Situação</span><span></span>
+      </div>
+      <ul>
+        @for (order of result.items; track order.id) {
+          <li>
+            <a class="linha" [routerLink]="['/painel/orcamentos', order.id]">
+              <b class="cliente">{{ order.clientName }}</b>
+              <span class="pedido">
+                <span class="titulo">{{ title(order.idea) }}</span>
+                <span class="apagado">
+                  {{ names[order.bodyPart] ?? order.bodyPart }} · {{ order.widthCm }} ×
+                  {{ order.heightCm }} cm
+                </span>
+              </span>
+              <b class="valor">{{ value(order) }}</b>
+              <span class="situacao">
+                <span class="tag" [class.forte]="hot(order)">{{ situation(order) }}</span>
+              </span>
+              <span class="apagado seta" aria-hidden="true">›</span>
+            </a>
+          </li>
+        }
+      </ul>
+      <p class="apagado nota">
+        A faixa é a que o cliente viu ao pedir. O valor único aparece depois que você aprova.
+      </p>
+      @if (result.page > 1 || result.hasNext) {
+        <p class="paginas">
+          <button
+            type="button"
+            class="secundario"
+            [disabled]="result.page === 1"
+            (click)="load(result.page - 1)"
+          >
+            Anterior
+          </button>
+          Página {{ result.page }}
+          <button
+            type="button"
+            class="secundario"
+            [disabled]="!result.hasNext"
+            (click)="load(result.page + 1)"
+          >
+            Próxima
+          </button>
+        </p>
+      }
+    } @else {
+      <app-state
+        [heading]="filter().empty?.[0] ?? 'Nada por aqui'"
+        [text]="filter().empty?.[1] ?? 'Nenhum pedido nesta situação.'"
+      >
+        <button type="button" class="secundario cheio" (click)="choose(filters[0])">
+          Ver todos
+        </button>
+      </app-state>
+    }
+  }
+} @else if (failed()) {
+  <app-state kind="erro" heading="Não carregou" text="Confira sua internet e tente de novo.">
+    <button type="button" class="cheio" (click)="load(1)">Tentar de novo</button>
+  </app-state>
+} @else {
+  <app-loading />
+}

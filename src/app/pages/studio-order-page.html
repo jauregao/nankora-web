@@ -1,0 +1,296 @@
+@if (order(); as order) {
+  @if (changed()) {
+    <app-state
+      heading="Este pedido já mudou"
+      text="Ele foi respondido em outra aba ou o cliente respondeu agora."
+    >
+      <button type="button" class="cheio" (click)="load()">Atualizar</button>
+    </app-state>
+  } @else if (confirmed()) {
+    <h1>Conferir comprovante</h1>
+    <app-state
+      heading="Horário confirmado"
+      [text]="firstName(order) + ', ' + sessionWhen(order) + '. O aviso foi por e-mail.'"
+    >
+      <a class="botao secundario cheio" routerLink="/painel">Voltar ao início</a>
+    </app-state>
+  } @else {
+    <a class="voltar" routerLink="/painel/orcamentos">‹ Orçamentos</a>
+    @switch (view()) {
+      @case ('proof') {
+        <app-proof-view
+          [order]="order"
+          [booking]="order.booking!"
+          [sending]="sending()"
+          (confirmed)="confirm()"
+          (refused)="open('refuse')"
+        />
+      }
+      @case ('project') {
+        <app-project-view [order]="order" (changed)="load()" />
+      }
+      @case ('approved') {
+        <app-state
+          [heading]="firstName(order) + ' foi avisado'"
+          [text]="
+            money(order.price!) +
+            ', sessão de ' +
+            hours(order.minutes!) +
+            '. ' +
+            firstName(order) +
+            ' tem até ' +
+            short(order.bookBy!) +
+            ' para marcar.'
+          "
+        >
+          <a class="botao secundario cheio" routerLink="/painel/orcamentos">Voltar aos orçamentos</a>
+        </app-state>
+      }
+      @default {
+        <h1>{{ title(order.idea) }}</h1>
+        <p>{{ order.clientName }} · {{ order.clientEmail }} · enviado em {{ short(order.createdAt) }}</p>
+        <div class="colunas">
+          <div>
+            <p class="ideia">“{{ order.idea }}”</p>
+
+            @for (message of order.messages; track $index) {
+              <p class="rotulo">
+                {{
+                  message.from === 'studio'
+                    ? 'Sua pergunta'
+                    : firstName(order) + ' respondeu em ' + short(message.at)
+                }}
+              </p>
+              <p class="fala" [class.resposta]="message.from === 'client'">{{ message.text }}</p>
+            }
+
+            @if (order.photos) {
+              <h2>Fotos</h2>
+              <p class="fotos">
+                @for (index of [].constructor(order.photos); track $index) {
+                  <a
+                    [href]="'/v1/studio/orders/' + order.id + '/photos/' + $index"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    <img
+                      [src]="'/v1/studio/orders/' + order.id + '/photos/' + $index"
+                      [alt]="'Foto de referência ' + ($index + 1)"
+                      width="150"
+                      height="150"
+                    />
+                  </a>
+                }
+              </p>
+              <p class="apagado nota">Só você e o cliente veem estas fotos.</p>
+            }
+
+            <h2>Detalhes</h2>
+            <dl class="detalhes">
+              <div>
+                <dt>Local</dt>
+                <dd>{{ parts[order.bodyPart] ?? order.bodyPart }}</dd>
+              </div>
+              <div>
+                <dt>Tamanho</dt>
+                <dd>{{ order.widthCm }} × {{ order.heightCm }} cm</dd>
+              </div>
+              <div>
+                <dt>Cor</dt>
+                <dd>{{ order.color ? 'Colorida' : 'Preto' }}</dd>
+              </div>
+              <div>
+                <dt>Sombra</dt>
+                <dd>{{ order.shading ? 'Sim' : 'Não' }}</dd>
+              </div>
+              <div>
+                <dt>Maioridade</dt>
+                <dd>Declarou ter 18 ou mais</dd>
+              </div>
+              <div>
+                <dt>E-mail</dt>
+                <dd>Da conta, confirmado</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="cartao destaque">
+            @if (view() === 'closed') {
+              <p role="status">
+                @switch (order.status) {
+                  @case ('Recusado') {
+                    Recusado: {{ order.note }}
+                  }
+                  @case ('Vencido') {
+                    O cliente não marcou a tempo.
+                  }
+                  @case ('Expirado') {
+                    O prazo para responder passou. O cliente foi avisado.
+                  }
+                  @default {
+                    Este pedido está encerrado.
+                  }
+                }
+              </p>
+            } @else {
+              <p class="apagado faixa">Faixa que o cliente viu</p>
+              <p class="valores">{{ money(order.minPrice) }} a {{ money(order.maxPrice) }}</p>
+              @if (order.status === 'InfoPedida') {
+                <p role="status">Esperando o cliente responder.</p>
+                <button type="button" class="recusar" (click)="open('reject')">
+                  Recusar pedido
+                </button>
+              } @else {
+                <form (submit)="$event.preventDefault(); approve()">
+                  @if (problem() && !sheet()) {
+                    <p class="mensagem erro" role="alert">{{ problem() }}</p>
+                  }
+                  <label
+                    >Valor certo
+                    <span class="campo" [class.fora]="outside()">
+                      <span aria-hidden="true">R$</span>
+                      <input
+                        [formControl]="price"
+                        type="number"
+                        step="0.01"
+                        [min]="order.minPrice"
+                        [max]="order.maxPrice"
+                        [attr.aria-invalid]="outside()"
+                      />
+                    </span>
+                  </label>
+                  <p class="ajuda" [class.erro]="outside()">
+                    @if (outside()) {
+                      Fica entre {{ money(order.minPrice) }} e {{ money(order.maxPrice) }}, a faixa
+                      que o cliente viu.
+                    } @else {
+                      Precisa ficar dentro da faixa.
+                    }
+                  </p>
+
+                  <p class="rotulo">Duração da sessão</p>
+                  <div class="passo" role="group" aria-label="Duração da sessão">
+                    <output>{{ time(minutes()) }}</output>
+                    <button type="button" aria-label="Diminuir duração" (click)="stepMinutes(-30)">
+                      −
+                    </button>
+                    <button type="button" aria-label="Aumentar duração" (click)="stepMinutes(30)">
+                      +
+                    </button>
+                  </div>
+                  <p class="ajuda">
+                    Estimada pela sua tabela. Define os horários que o cliente verá.
+                  </p>
+
+                  <p class="rotulo">Sessões</p>
+                  <div class="passo" role="group" aria-label="Sessões">
+                    <output>{{ sessions() }} {{ sessions() === 1 ? 'sessão' : 'sessões' }}</output>
+                    <button type="button" aria-label="Menos sessões" (click)="stepSessions(-1)">
+                      −
+                    </button>
+                    <button type="button" aria-label="Mais sessões" (click)="stepSessions(1)">
+                      +
+                    </button>
+                  </div>
+                  <p class="ajuda">O valor se divide entre elas, e o sinal é por sessão.</p>
+
+                  <label
+                    >Recado <span class="apagado">(opcional)</span>
+                    <textarea [formControl]="note" rows="3" maxlength="500"></textarea>
+                  </label>
+                  @if (deposit(); as deposit) {
+                    <p>Sinal calculado: <b>{{ money(deposit) }}</b></p>
+                  }
+                  <button class="cheio" [disabled]="sending() || outside()">
+                    Aprovar e avisar o cliente
+                  </button>
+                </form>
+                <button type="button" class="secundario cheio" (click)="open('ask')">
+                  Pedir mais informação
+                </button>
+                <button type="button" class="recusar" (click)="open('reject')">
+                  Recusar pedido
+                </button>
+              }
+            }
+          </div>
+        </div>
+      }
+    }
+  }
+
+  @switch (sheet()) {
+    @case ('ask') {
+      <app-sheet heading="O que falta saber?" (closed)="open(null)">
+        <label
+          >Sua pergunta
+          <textarea [formControl]="text" rows="3" maxlength="500"></textarea>
+        </label>
+        <p class="apagado">{{ firstName(order) }} recebe um e-mail e responde pelo pedido.</p>
+        @if (problem()) {
+          <p class="mensagem erro" role="alert">{{ problem() }}</p>
+        }
+        <button type="button" class="cheio" [disabled]="sending()" (click)="sendText()">
+          Enviar pergunta
+        </button>
+        <button type="button" class="secundario cheio" (click)="open(null)">Voltar</button>
+      </app-sheet>
+    }
+    @case ('reject') {
+      <app-sheet
+        heading="Recusar o pedido?"
+        [text]="firstName(order) + ' recebe um e-mail com o motivo.'"
+        (closed)="open(null)"
+      >
+        <p class="rotulo">Atalhos</p>
+        <div class="chips">
+          @for (shortcut of shortcuts; track shortcut) {
+            <button
+              type="button"
+              [attr.aria-pressed]="text.value === shortcut"
+              (click)="text.setValue(shortcut)"
+            >
+              {{ shortcut }}
+            </button>
+          }
+        </div>
+        <label
+          >Motivo
+          <textarea [formControl]="text" rows="3" maxlength="500"></textarea>
+        </label>
+        @if (problem()) {
+          <p class="mensagem erro" role="alert">{{ problem() }}</p>
+        }
+        <button type="button" class="cheio" [disabled]="sending()" (click)="sendText()">
+          Recusar pedido
+        </button>
+        <button type="button" class="secundario cheio" (click)="open(null)">Voltar</button>
+      </app-sheet>
+    }
+    @case ('refuse') {
+      <app-sheet
+        heading="Recusar o comprovante?"
+        [text]="
+          firstName(order) + ' tem 24 horas para mandar outro. Depois o horário é liberado.'
+        "
+        (closed)="open(null)"
+      >
+        <label
+          >O que está errado
+          <textarea [formControl]="text" rows="3" maxlength="500"></textarea>
+        </label>
+        @if (problem()) {
+          <p class="mensagem erro" role="alert">{{ problem() }}</p>
+        }
+        <button type="button" class="cheio" [disabled]="sending()" (click)="refuse()">
+          Recusar e avisar
+        </button>
+        <button type="button" class="secundario cheio" (click)="open(null)">Voltar</button>
+      </app-sheet>
+    }
+  }
+} @else if (failed()) {
+  <app-state kind="erro" heading="Não carregou" text="Este pedido não está disponível." />
+} @else {
+  <app-loading />
+}

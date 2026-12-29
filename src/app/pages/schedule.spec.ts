@@ -33,6 +33,9 @@ const order = {
   bookBy: '2027-01-05T10:00:00-03:00',
   updatedAt: '2026-12-29T10:00:00Z',
   booking: null,
+  sessions: 1,
+  history: [],
+  hasHealth: false,
 };
 const booking = {
   id: '7',
@@ -147,8 +150,11 @@ describe('marcar o horário', () => {
       ...order,
       status: 'EmAnalise',
       createdAt: '2026-12-28T10:00:00Z',
+      clientName: 'Caio Nunes',
+      clientEmail: 'caio@exemplo.test',
       booking: { ...booking, status: 'EmAnalise', rejectionNote: null },
     };
+    http.expectOne('/v1/studio/onboarding').flush({ submitted: true, step: 4, data: {} });
     http.expectOne('/v1/studio/orders/1').flush(waiting);
     expect(text()).toContain('Conferir comprovante');
 
@@ -160,6 +166,7 @@ describe('marcar o horário', () => {
       status: 'Confirmada',
       booking: { ...waiting.booking, status: 'Confirmada' },
     });
-    expect(text()).toContain('Sessão confirmada');
+    http.expectOne('/v1/studio/orders?page=1').flush({ items: [], page: 1, counts: {} });
+    expect(text()).toContain('Horário confirmado');
   });
 });

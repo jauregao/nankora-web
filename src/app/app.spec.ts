@@ -89,11 +89,16 @@ describe('pedido de orçamento', () => {
       photos: 0,
       messages: [],
       createdAt: '2027-01-10T12:00:00Z',
+      booking: null,
+      history: [],
+      sessions: 1,
+      hasHealth: false,
     };
     const fixture = TestBed.createComponent(StudioOrderPage);
     fixture.componentRef.setInput('id', '1');
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/v1/studio/onboarding').flush({ submitted: true, step: 4, data: {} });
     http.expectOne('/v1/studio/orders/1').flush(order);
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
@@ -110,7 +115,7 @@ describe('pedido de orçamento', () => {
 
     await approve('600');
     const request = http.expectOne('/v1/studio/orders/1/approve');
-    expect(request.request.body).toEqual({ price: 600, minutes: 150, message: '' });
+    expect(request.request.body).toEqual({ price: 600, minutes: 150, message: '', sessions: 1 });
     request.flush({
       ...order,
       status: 'Aprovado',
@@ -118,7 +123,8 @@ describe('pedido de orçamento', () => {
       minutes: 150,
       bookBy: '2027-01-17T09:00:00-03:00',
     });
+    http.expectOne('/v1/studio/orders?page=1').flush({ items: [], page: 1, counts: {} });
     await fixture.whenStable();
-    expect(element.textContent).toContain('O cliente foi avisado');
+    expect(element.textContent).toContain('Caio foi avisado');
   });
 });
