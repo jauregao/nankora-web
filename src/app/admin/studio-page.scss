@@ -1,0 +1,42 @@
+:host > h1 {
+  margin-top: 0.5rem;
+}
+
+.acoes button {
+  margin-top: 0.625rem;
+}
+
+.perigo {
+  border-color: var(--aviso);
+  color: var(--aviso);
+}
+
+.marco {
+  position: relative;
+  padding: 0 0 1rem 1rem;
+  border-left: 2px solid var(--linha);
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: -6px;
+    top: 6px;
+    width: 10px;
+    height: 10px;
+    background: var(--sangue);
+    transform: rotate(45deg);
+  }
+
+  b,
+  span {
+    display: block;
+  }
+}
+
+.solto {
+  margin: 0 0 1rem;
+}
+
+textarea {
+  resize: vertical;
+}

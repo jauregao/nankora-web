@@ -2,5 +2,7 @@
   "/v1": { "target": "http://localhost:5253" },
   "/bff": { "target": "http://localhost:5253" },
   "/signin-oidc": { "target": "http://localhost:5253" },
+  "/signin-oidc-admin": { "target": "http://localhost:5253" },
+  "/signout-callback-oidc-admin": { "target": "http://localhost:5253" },
   "/signout-callback-oidc": { "target": "http://localhost:5253" }
 }

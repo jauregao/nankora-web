@@ -5,6 +5,8 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 import { OnboardingPage } from '../pages/onboarding/onboarding-page';
 import { Session } from '../session';
+import { SubscriptionBand } from '../billing/subscription-band';
+import { Suspended } from '../billing/suspended';
 import { Loading } from '../ui/loading';
 import { State } from '../ui/state';
 import { SignedLayout } from './signed-layout';
@@ -16,7 +18,7 @@ import { SiteHeader } from './site-header';
  */
 @Component({
   selector: 'app-panel-layout',
-  imports: [Loading, OnboardingPage, RouterLink, RouterLinkActive, RouterOutlet, SignedLayout, SiteHeader, State],
+  imports: [Loading, OnboardingPage, RouterLink, RouterLinkActive, RouterOutlet, SignedLayout, SiteHeader, State, SubscriptionBand, Suspended],
   providers: [Session],
   templateUrl: './panel-layout.html',
   styleUrl: './panel-layout.scss',
@@ -37,7 +39,7 @@ export class PanelLayout {
   );
   protected readonly more = signal(false);
   /** As telas que no celular ficam atrás do "Mais". */
-  protected readonly outros = computed(() => /^\/painel\/(assistente|precos|faturamento|configuracoes|flashes|pagina)/.test(this.url()));
+  protected readonly outros = computed(() => /^\/painel\/(assistente|precos|faturamento|configuracoes|assinatura|flashes|pagina)/.test(this.url()));
 
   private readonly location = inject(DOCUMENT).location;
   protected readonly address = computed(() => {

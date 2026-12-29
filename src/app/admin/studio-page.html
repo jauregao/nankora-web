@@ -1,0 +1,129 @@
+<a class="voltar" routerLink="/admin/tatuadores">‹ Tatuadores</a>
+
+@if (view.data(); as studio) {
+  <h1>{{ studio.name }}</h1>
+  <p class="sub">
+    {{ studio.owner ? studio.owner + ' · ' : '' }}{{ studio.email }} · {{ studio.slug }}.{{ host }}{{ studio.city ? ' · ' + studio.city : '' }}
+  </p>
+
+  <div class="dupla">
+    <div>
+      <section class="caixa-adm">
+        <h2>Assinatura</h2>
+        <dl class="pares">
+          <div>
+            <dt>Situação</dt>
+            <dd><span class="situacao" [class]="studio.status">{{ names[studio.status] }}</span></dd>
+          </div>
+          <div><dt>Plano</dt><dd>—</dd></div>
+          <div><dt>Pagamento</dt><dd>—</dd></div>
+          <div><dt>Próxima cobrança</dt><dd>—</dd></div>
+          <div><dt>Acesso garantido até</dt><dd>—</dd></div>
+          <div><dt>CPF</dt><dd>—</dd></div>
+          <div><dt>Publicado em</dt><dd>{{ studio.publishedAt ? (studio.publishedAt | date: 'dd/MM/yyyy') : '—' }}</dd></div>
+        </dl>
+        <p class="sub">A cobrança ainda não está ligada.</p>
+      </section>
+      <section class="caixa-adm">
+        <h2>Faturas</h2>
+        <p class="apagado">Sem faturas.</p>
+      </section>
+    </div>
+    <div>
+      <section class="caixa-adm acoes">
+        <h2>Ações</h2>
+        <p class="sub">Cada ação pede motivo e entra na auditoria.</p>
+        <button type="button" class="secundario cheio" disabled>Dar cortesia</button>
+        <button type="button" class="secundario cheio" disabled>Estender teste</button>
+        <button type="button" class="secundario cheio" disabled>Cancelar assinatura</button>
+        <button type="button" class="secundario cheio" disabled>Estornar fatura</button>
+        <p class="sub">Dependem da cobrança, que ainda não está ligada.</p>
+        @if (studio.status === 'suspended') {
+          <button type="button" class="secundario cheio" (click)="open('unsuspend')">Reativar estúdio</button>
+        } @else {
+          <button type="button" class="secundario cheio perigo" (click)="open('suspend')">Suspender estúdio</button>
+        }
+      </section>
+      <section class="caixa-adm">
+        <h2>Linha do tempo</h2>
+        @for (event of studio.timeline; track $index) {
+          <div class="marco">
+            <b>{{ actions[event.kind] ?? event.kind }}</b>
+            <span class="sub">{{ event.at | date: 'dd/MM/yyyy' }}{{ event.reason ? ' · ' + event.reason : '' }}</span>
+          </div>
+        } @empty {
+          <p class="apagado">Nada ainda: a página não foi publicada.</p>
+        }
+      </section>
+    </div>
+  </div>
+
+  @if (action(); as action) {
+    @switch (step()) {
+      @case ('step-up') {
+        <app-sheet heading="Confirme que é você" text="Esta ação pede o segundo fator outra vez." (closed)="close()">
+          <a class="botao cheio" [href]="reauthUrl()">Entrar de novo</a>
+          <button type="button" class="secundario cheio" (click)="close()">Cancelar ação</button>
+        </app-sheet>
+      }
+      @case ('changed') {
+        <app-sheet heading="O estúdio já mudou" text="Atualize para ver a situação atual." (closed)="refresh()">
+          <button type="button" class="cheio" (click)="refresh()">Atualizar</button>
+        </app-sheet>
+      }
+      @case ('failed') {
+        <app-sheet [heading]="action === 'suspend' ? 'A suspensão não saiu' : 'A reativação não saiu'" (closed)="close()">
+          <p class="campo-erro solto" role="alert">O servidor não respondeu. Confira a situação antes de tentar de novo.</p>
+          <button type="button" class="cheio" (click)="send()">Tentar de novo</button>
+          <button type="button" class="secundario cheio" (click)="close()">Voltar</button>
+        </app-sheet>
+      }
+      @case ('done') {
+        <app-sheet
+          [heading]="action === 'suspend' ? 'Estúdio suspenso' : 'Estúdio reativado'"
+          [text]="action === 'suspend' ? 'A página saiu do ar e o painel está bloqueado. Registrado na auditoria.' : 'A suspensão foi retirada. Registrado na auditoria.'"
+          (closed)="close()"
+        >
+          <a class="botao secundario cheio" routerLink="/admin/auditoria">Ver na auditoria</a>
+          <button type="button" class="cheio" (click)="close()">Fechar</button>
+        </app-sheet>
+      }
+      @default {
+        <app-sheet
+          [heading]="(action === 'suspend' ? 'Suspender ' : 'Reativar ') + studio.name + '?'"
+          [text]="action === 'suspend' ? 'A página sai do ar e o painel fica bloqueado. O tatuador não vê o motivo.' : 'A página volta ao ar e o painel é liberado.'"
+          (closed)="close()"
+        >
+          <form (submit)="send($event)" novalidate>
+            <label>
+              Motivo (fica na auditoria)
+              <textarea rows="3" maxlength="500" [value]="reason()" (input)="reason.set($any($event.target).value)" [attr.aria-invalid]="missingReason()"></textarea>
+            </label>
+            @if (missingReason()) {
+              <p class="campo-erro" role="alert">Escreva o motivo para continuar.</p>
+            }
+            @if (action === 'suspend') {
+              <label>
+                Digite {{ studio.slug }} para confirmar
+                <input autocomplete="off" [value]="confirm()" (input)="confirm.set($any($event.target).value)" [attr.aria-invalid]="wrongConfirm()" />
+              </label>
+              @if (wrongConfirm()) {
+                <p class="campo-erro" role="alert">O endereço digitado não confere.</p>
+              }
+            }
+            <button class="cheio" [disabled]="step() === 'sending'">
+              {{ step() === 'sending' ? 'Enviando...' : action === 'suspend' ? 'Suspender estúdio' : 'Reativar estúdio' }}
+            </button>
+            <button type="button" class="secundario cheio" [disabled]="step() === 'sending'" (click)="close()">Voltar</button>
+          </form>
+        </app-sheet>
+      }
+    }
+  }
+} @else if (view.missing()) {
+  <app-state heading="Estúdio não encontrado" text="Ele pode ter sido excluído." />
+} @else if (view.failed()) {
+  <app-admin-failed (retry)="load()" />
+} @else {
+  <app-loading />
+}

@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { Api, MyStudio, User } from './api';
 import { Orders } from './orders';
 
@@ -21,7 +21,8 @@ export class Session {
   readonly pilotClosed = signal(false);
   /** Pedidos esperando o tatuador: para responder e comprovantes. */
   readonly pending = signal(0);
-  readonly admin = computed(() => this.user()?.roles?.includes('admin') === true);
+  /** A administração suspendeu o estúdio: o painel fica fechado. */
+  readonly suspended = signal(false);
 
   load() {
     this.failed.set(false);
@@ -70,7 +71,8 @@ export class Session {
       next: ready,
       error: (error: HttpErrorResponse) => {
         if (error.status === 403) {
-          this.noStudio.set(true);
+          if (error.error?.type === 'urn:nankora:studio-suspended') this.suspended.set(true);
+          else this.noStudio.set(true);
           this.user.set(user);
         }
         // O estúdio só enfeita o menu: com outra falha, o painel continua funcionando.

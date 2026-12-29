@@ -1,7 +1,6 @@
 import { DOCUMENT, inject } from '@angular/core';
 import { CanActivateFn, Router, Routes } from '@angular/router';
 import { PanelLayout } from './layouts/panel-layout';
-import { AdminPage } from './pages/admin-page';
 import { AssistantPage } from './pages/assistant-page';
 import { PublicLayout } from './layouts/public-layout';
 import { ChatPage } from './pages/chat-page';
@@ -102,11 +101,15 @@ export function routesFor(slug: string | null): Routes {
           path: 'pagina',
           loadComponent: () => import('./pages/panel/page-editor').then((m) => m.PageEditor),
         },
+        {
+          path: 'assinatura',
+          loadComponent: () => import('./billing/subscription-page').then((m) => m.SubscriptionPage),
+        },
         { path: 'precos', component: PricesPage },
         { path: 'assistente', component: AssistantPage },
       ],
     },
-    { path: 'admin', component: AdminPage },
+    { path: 'admin', loadChildren: () => import('./admin/admin.routes').then((m) => m.adminRoutes) },
     // A home tem cabeçalho e rodapé próprios e ocupa a largura toda.
     { path: '', pathMatch: 'full', component: HomePage },
     { path: 'termos', component: LegalPage, data: { document: 'termos' } },

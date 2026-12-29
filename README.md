@@ -6,10 +6,11 @@ Front-end da Nankora. O back-end fica no repositório [nankora-api](https://gith
 
 ## Objetivo
 
-Interface da plataforma de orçamento e agenda para tatuadores, com duas áreas:
+Interface da plataforma de orçamento e agenda para tatuadores, com três áreas:
 
 - **Cliente:** tira dúvidas no chat e pede orçamento, sempre com conta.
 - **Painel:** quem tem estúdio faz login, define preços e agenda e valida os comprovantes.
+- **Admin** (`/admin`): login próprio com segundo fator; visão geral, tatuadores (busca, filtro, suspender e reativar), piloto, sistema, auditoria e segurança. As telas de cobrança e `/painel/assinatura` estão zeradas até a integração (MVP 2).
 
 ## Endereços
 
@@ -17,7 +18,7 @@ O nome na frente do domínio decide o site (`src/app/tenant.ts`).
 
 | Endereço           | Telas |
 | ------------------ | ----- |
-| `localhost`        | `/` home, `/termos`, `/privacidade`, `/login`, `/register`, `/pedir/<slug>`, `/pedir/<slug>/chat`, `/meus-pedidos`, `/meus-dados`, `/painel` |
+| `localhost`        | `/` home, `/termos`, `/privacidade`, `/login`, `/register`, `/pedir/<slug>`, `/pedir/<slug>/chat`, `/meus-pedidos`, `/meus-dados`, `/painel`, `/admin` |
 | `<slug>.localhost` | `/` página do tatuador; `/pedir`, `/login` e `/register` levam ao endereço principal |
 
 Um link antigo como `localhost/ana` leva a `ana.localhost`. Em produção vale o mesmo com `nankora.app`.
@@ -49,7 +50,7 @@ npm start
 
 A aplicação abre em `http://localhost:4200`.
 
-Antes, suba a infraestrutura e os quatro serviços do [nankora-api](https://github.com/jauregao/nankora-api). Em desenvolvimento, `proxy.conf.json` encaminha `/v1`, `/bff` e o retorno do login ao gateway em `http://localhost:5253`, então o navegador vê uma origem só. O usuário de teste é `ana` ou `bruno`, com a senha `DEV_USER_PASSWORD` do `.env` da API.
+Antes, suba a infraestrutura e os quatro serviços do [nankora-api](https://github.com/jauregao/nankora-api). Em desenvolvimento, `proxy.conf.json` encaminha `/v1`, `/bff` e o retorno do login ao gateway em `http://localhost:5253`, então o navegador vê uma origem só. O usuário de teste é `ana` ou `bruno`, com a senha `DEV_USER_PASSWORD` do `.env` da API. A área admin usa outro login; veja o README da API.
 
 Testes:
 
@@ -71,12 +72,15 @@ npm run build
 flowchart TB
     cliente([Cliente]) --> publica[Página pública]
     tatuador([Tatuador]) --> painel[Painel]
+    administracao([Administração]) --> admin[Área admin]
     subgraph web[nankora-web / Angular]
         publica
         painel
+        admin
     end
     publica --> gateway[Gateway YARP / BFF]
     painel --> gateway
+    admin --> gateway
     gateway --> keycloak[Keycloak]
     gateway --> servicos[Serviços do nankora-api]
 ```
@@ -93,6 +97,8 @@ flowchart TB
 | Entrar, cadastrar e recuperar senha nas telas do Keycloak | O app não recebe senha |
 | Conversa guardada só no navegador; resposta em partes com `fetch` | Sem dado do visitante no servidor, e o `HttpClient` não entrega SSE de um `POST` |
 | Sem tela de pagamento                                   | O cliente só envia o comprovante                          |
+| Área admin carregada sob demanda, com sessão própria    | Fora do pacote inicial; o login do site não a abre        |
+| Telas de cobrança zeradas e sem botão                   | Não há integração; nada de dado inventado                 |
 | Paleta Sangue e osso, fundo escuro                      | Identidade da marca; o vermelho fica só no que pede ação  |
 | Fontes dentro do app, sem Google Fonts                  | Nenhum dado do visitante vai para terceiros               |
 | Formulário de liberação no lugar do painel, sem rota    | Nenhuma tela do painel abre antes de publicar             |
