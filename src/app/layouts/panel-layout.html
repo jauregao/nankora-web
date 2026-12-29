@@ -40,6 +40,7 @@
         @if (session.createFailed()) {
           <p class="mensagem erro" role="alert">Não foi possível criar o estúdio. Tente de novo.</p>
         }
+        <a class="botao secundario cheio" routerLink="/meus-pedidos">Ver meus pedidos</a>
         <p class="apagado">A mesma conta pode ser cliente e tatuador.</p>
         @if (session.admin()) {
           <a class="botao secundario" routerLink="/admin">Administrar o piloto</a>
