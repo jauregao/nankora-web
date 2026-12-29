@@ -29,6 +29,7 @@ export interface AdminUser {
 export interface Overview {
   studios: Record<StudioStatus, number>;
   pilotPending: number;
+  deadLetters: number | null;
   at: string;
 }
 

@@ -120,6 +120,22 @@ describe('Área admin', () => {
     expect(text).toContain('Situação dos 3 estúdios');
   });
 
+  it('avisa a fila morta do Booking', async () => {
+    const fixture = TestBed.createComponent(OverviewPage);
+    await fixture.whenStable();
+    http.expectOne('/v1/admin/overview').flush({
+      studios: { online: 1, draft: 0, suspended: 0, revoked: 0 },
+      pilotPending: 0,
+      deadLetters: 4,
+      at: '2027-01-12T12:00:00Z',
+    });
+    await fixture.whenStable();
+
+    const text: string = fixture.nativeElement.textContent.replace(/\s+/g, ' ');
+    expect(text).toContain('Fila morta do Booking com 4 mensagens');
+    expect(text).not.toContain('acesso ao piloto');
+  });
+
   it('não oferece ações nas telas da cobrança', async () => {
     for (const page of [ChargesPage, PlansPage]) {
       const fixture = TestBed.createComponent(page);
