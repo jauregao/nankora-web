@@ -83,8 +83,19 @@ export interface PriceTable {
 
 export interface User {
   name: string;
-  roles: ('tatuador' | 'cliente')[];
+  roles: ('tatuador' | 'cliente' | 'admin')[];
   logoutUrl: string;
+}
+
+export type PilotStatus = 'Pending' | 'Approved' | 'Revoked';
+
+export interface PilotEntry {
+  email: string;
+  status: PilotStatus;
+  requestedAt: string;
+  decidedAt: string | null;
+  /** Só contagens: a administração não vê os clientes do tatuador. */
+  studios: { slug: string; published: boolean; bookings: number; lastBookingAt: string | null }[];
 }
 
 export interface MyStudio {
@@ -220,6 +231,14 @@ export class Api {
   /** Primeiro acesso. Pode repetir: a API nunca cria dois. */
   createStudio() {
     return this.http.put<MyStudio>('/v1/studio/me', null);
+  }
+
+  pilot() {
+    return this.http.get<PilotEntry[]>('/v1/admin/pilot');
+  }
+
+  decidePilot(action: 'approve' | 'revoke', email: string) {
+    return this.http.post(`/v1/admin/pilot/${action}`, { email });
   }
 
   onboarding() {
