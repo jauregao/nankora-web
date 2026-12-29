@@ -18,6 +18,12 @@ export interface BookingPage {
   hasNext: boolean;
 }
 
+/** A conversa no WhatsApp; o número brasileiro vem sem o código do país. */
+export const whatsAppLink = (number: string) => {
+  const digits = number.replace(/\D/g, '');
+  return `https://wa.me/${digits.length <= 11 ? '55' : ''}${digits}`;
+};
+
 export interface Studio {
   slug: string;
   displayName: string;
@@ -31,6 +37,7 @@ export interface Studio {
   faq?: { question: string; answer: string }[] | null;
   policies?: string[] | null;
   page?: PageConfig | null;
+  careAfter?: string | null;
   /** O que o estúdio pede antes da sessão. */
   careBefore?: string | null;
 }

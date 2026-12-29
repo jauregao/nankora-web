@@ -6,6 +6,7 @@ export type OrderStatus =
   | 'InfoPedida'
   | 'Aprovado'
   | 'Recusado'
+  | 'Desistido'
   | 'EmAnalise'
   | 'ComprovanteRecusado'
   | 'Confirmada'
@@ -19,6 +20,7 @@ export const orderStatusNames: Record<OrderStatus, string> = {
   InfoPedida: 'Informação pedida',
   Aprovado: 'Aprovado',
   Recusado: 'Recusado',
+  Desistido: 'Recusado por você',
   EmAnalise: 'Comprovante em análise',
   ComprovanteRecusado: 'Comprovante recusado',
   Confirmada: 'Confirmado',
@@ -272,6 +274,23 @@ export class Orders {
 
   reject(id: string, text: string) {
     return this.http.post<Order>(`/v1/studio/orders/${id}/reject`, { text });
+  }
+
+  decline(id: string) {
+    return this.http.post<Order>(`/v1/orders/${id}/decline`, null);
+  }
+
+  cancelSession(id: string) {
+    return this.http.post<Order>(`/v1/orders/${id}/cancel`, null);
+  }
+
+  /** Os dias em que a sessão marcada pode ir parar. */
+  moveSlots(id: string) {
+    return this.http.get<Availability>(`/v1/orders/${id}/move`);
+  }
+
+  move(id: string, startsAt: string) {
+    return this.http.post<Order>(`/v1/orders/${id}/move`, { startsAt });
   }
 
   answerReschedule(id: string, accept: boolean) {

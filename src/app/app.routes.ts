@@ -136,6 +136,10 @@ export function routesFor(slug: string | null): Routes {
           loadComponent: () => import('./pages/health-form-page').then((m) => m.HealthFormPage),
         },
         {
+          path: 'meus-pedidos/:id/cuidados',
+          loadComponent: () => import('./pages/care-page').then((m) => m.CarePage),
+        },
+        {
           path: 'meus-pedidos/:id/horario',
           loadComponent: () => import('./pages/schedule-page').then((m) => m.SchedulePage),
         },

@@ -15,9 +15,19 @@
         </p>
       } @else {
         <app-state
-          heading="Sem horário livre"
-          text="Não há vaga para essa sessão nos próximos 90 dias. Fale com o estúdio."
-        />
+          heading="Agenda cheia"
+          [text]="
+            'Não há ' +
+            time(availability.minutes) +
+            ' livres nos próximos 90 dias. Fale com o estúdio.'
+          "
+        >
+          @if (studio()?.whatsApp; as number) {
+            <a class="botao secundario" [href]="whatsAppLink(number)" target="_blank" rel="noopener"
+              >Falar pelo WhatsApp</a
+            >
+          }
+        </app-state>
       }
     </div>
 
@@ -71,7 +81,9 @@
     </div>
   </div>
 } @else if (failed()) {
-  <app-state kind="erro" heading="Não carregou" [text]="failed()" />
+  <app-state kind="erro" heading="Não carregou" [text]="failed()">
+    <button type="button" class="secundario" (click)="retry()">Tentar de novo</button>
+  </app-state>
 } @else {
   <app-loading />
 }

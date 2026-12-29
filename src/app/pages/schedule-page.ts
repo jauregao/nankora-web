@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
+import { Api, Studio, whatsAppLink } from '../api';
 import { messages } from '../errors';
 import {
   Availability,
@@ -31,7 +32,11 @@ export class SchedulePage {
   private readonly orders = inject(Orders);
   private readonly router = inject(Router);
 
+  private readonly api = inject(Api);
+
   protected readonly time = hoursText;
+  protected readonly whatsAppLink = whatsAppLink;
+  protected readonly studio = signal<Studio | null>(null);
   protected readonly money = money;
   protected readonly short = shortDate;
   protected readonly hour = studioTime;
@@ -75,16 +80,35 @@ export class SchedulePage {
       untracked(() => {
         this.load();
         this.orders.one(id).subscribe({
-          next: (order) => this.studioName.set(order.studioName),
+          next: (order) => {
+            this.studioName.set(order.studioName);
+            // O WhatsApp só faz falta quando a agenda está cheia.
+            if (this.availability()?.days.length === 0) this.contact(order.studioSlug);
+            this.slug = order.studioSlug;
+          },
           error: () => {},
         });
       });
     });
   }
 
+  private slug = '';
+
+  private contact(slug: string) {
+    this.api.studio(slug).subscribe({ next: (studio) => this.studio.set(studio), error: () => {} });
+  }
+
+  protected retry() {
+    this.failed.set('');
+    this.load();
+  }
+
   private load() {
     this.orders.availability(this.id()).subscribe({
-      next: (availability) => this.availability.set(availability),
+      next: (availability) => {
+        this.availability.set(availability);
+        if (!availability.days.length && this.slug) this.contact(this.slug);
+      },
       error: (error: HttpErrorResponse) => {
         if (error.status === 401) this.signedOut.set(true);
         else {

@@ -48,12 +48,14 @@ import { State } from '../ui/state';
         </a>
       } @empty {
         <app-state
-          heading="Nenhum pedido ainda"
+          heading="Nenhum pedido aqui"
           text="Quando você pedir um orçamento a um estúdio, ele aparece aqui."
         />
       }
     } @else if (failed()) {
-      <app-state kind="erro" heading="Não carregou" text="Confira sua internet e tente de novo." />
+      <app-state kind="erro" heading="Não carregou" text="Confira sua internet e tente de novo.">
+        <button type="button" class="secundario" (click)="load()">Tentar de novo</button>
+      </app-state>
     } @else {
       <app-loading />
     }
@@ -88,6 +90,8 @@ export class MyOrdersPage {
         return 'Esperando o estúdio';
       case 'Recusado':
         return 'Ver o motivo';
+      case 'Desistido':
+        return 'Você recusou o orçamento';
       case 'Vencido':
         return 'Passou o prazo para marcar';
       default:
@@ -99,9 +103,16 @@ export class MyOrdersPage {
     return this.waiting.includes(order.status);
   }
 
+  private readonly client = inject(Orders);
+
   constructor() {
     useFrame(() => ({ wide: true }));
-    inject(Orders)
+    this.load();
+  }
+
+  protected load() {
+    this.failed.set(false);
+    this.client
       .mine()
       .subscribe({
         // Os que esperam o cliente vêm primeiro; dentro de cada grupo, a ordem da API.
