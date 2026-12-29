@@ -37,7 +37,7 @@ export class PanelLayout {
   );
   protected readonly more = signal(false);
   /** As telas que no celular ficam atrás do "Mais". */
-  protected readonly outros = computed(() => /^\/painel\/(assistente|precos|faturamento)/.test(this.url()));
+  protected readonly outros = computed(() => /^\/painel\/(assistente|precos|faturamento|configuracoes)/.test(this.url()));
 
   private readonly location = inject(DOCUMENT).location;
   protected readonly address = computed(() => {

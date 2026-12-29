@@ -40,7 +40,7 @@ import { StudioChat } from './studio-chat';
       <div class="cartao fonte">
         <h2>De onde ele tira as respostas</h2>
         <p>Do que você preencheu: preços, políticas, cuidados e perguntas frequentes.</p>
-        <p><a routerLink="/painel/precos">Editar minhas informações</a></p>
+        <p><a routerLink="/painel/configuracoes">Editar minhas informações</a></p>
       </div>
     </div>
 

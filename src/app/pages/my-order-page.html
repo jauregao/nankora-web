@@ -236,7 +236,11 @@
             }
             <p class="apagado">
               Para remarcar ou cancelar, fale com o estúdio{{
-                studio()?.instagram ? ': ' + studio()!.instagram : ''
+                studio()?.whatsApp
+                  ? ' pelo WhatsApp ' + studio()!.whatsApp
+                  : studio()?.instagram
+                    ? ': ' + studio()!.instagram
+                    : ''
               }}.
             </p>
           }

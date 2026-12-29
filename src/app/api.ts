@@ -26,6 +26,7 @@ export interface Studio {
   bodyParts: string[];
   city?: string | null;
   instagram?: string | null;
+  whatsApp?: string | null;
   /** O que o estúdio pede antes da sessão. */
   careBefore?: string | null;
 }
@@ -74,6 +75,7 @@ export interface PriceTable {
 
 export interface User {
   name: string;
+  email?: string | null;
   /** Só `admin` importa: tatuador é quem tem estúdio. */
   roles: string[];
   logoutUrl: string;
@@ -103,6 +105,8 @@ export interface OnboardingData {
   city?: string | null;
   slug?: string | null;
   instagram?: string | null;
+  whatsApp?: string | null;
+  ownerName?: string | null;
   bio?: string | null;
   minimumAge?: number | null;
   prices?: {
