@@ -14,7 +14,12 @@ import { PanelPage } from './pages/panel-page';
 import { PricesPage } from './pages/prices-page';
 import { ProofPage } from './pages/proof-page';
 import { RegisterPage } from './pages/register-page';
-import { studioUrl } from './tenant';
+import { MyOrderPage } from './pages/my-order-page';
+import { MyOrdersPage } from './pages/my-orders-page';
+import { OrderPage } from './pages/order-page';
+import { OrdersPage } from './pages/orders-page';
+import { StudioOrderPage } from './pages/studio-order-page';
+import { mainUrl, studioUrl } from './tenant';
 
 /** Links antigos (`/ana`) continuam valendo: levam para `ana.<domínio>`. */
 const toStudioHost: CanActivateFn = (route) => {
@@ -24,6 +29,15 @@ const toStudioHost: CanActivateFn = (route) => {
   location.replace(url);
   return false;
 };
+
+/** `<slug>.<domínio>/pedir` leva ao pedido no site principal, onde fica a conta do cliente. */
+const toMainHost =
+  (path: string): CanActivateFn =>
+  () => {
+    const location = inject(DOCUMENT).location;
+    location.replace(mainUrl(location, path));
+    return false;
+  };
 
 /** O endereço decide o site: `slug` é a página de um tatuador; `null`, a home e a área dele. */
 export function routesFor(slug: string | null): Routes {
@@ -37,7 +51,7 @@ export function routesFor(slug: string | null): Routes {
         data: { slug },
         children: [
           { path: '', pathMatch: 'full', component: BookingPage, data: { slug } },
-          { path: 'pedir', component: ChatPage, data: { slug } },
+          { path: 'pedir', canActivate: [toMainHost(`/pedir/${slug}`)], children: [] },
           { path: 'login', component: ClientAccountPage, data: { heading: 'Entrar' } },
           { path: 'register', component: ClientAccountPage, data: { heading: 'Criar conta' } },
           proof,
@@ -53,6 +67,8 @@ export function routesFor(slug: string | null): Routes {
       component: PanelLayout,
       children: [
         { path: '', pathMatch: 'full', component: PanelPage },
+        { path: 'orcamentos', component: OrdersPage },
+        { path: 'orcamentos/:id', component: StudioOrderPage },
         { path: 'precos', component: PricesPage },
         { path: 'assistente', component: AssistantPage },
       ],
@@ -68,6 +84,10 @@ export function routesFor(slug: string | null): Routes {
         { path: 'privacidade', component: LegalPage, data: { document: 'privacidade' } },
         { path: 'login', component: LoginPage },
         { path: 'register', component: RegisterPage },
+        { path: 'pedir/:slug', component: OrderPage },
+        { path: 'pedir/:slug/chat', component: ChatPage },
+        { path: 'meus-pedidos', component: MyOrdersPage },
+        { path: 'meus-pedidos/:id', component: MyOrderPage },
         proof,
         { path: ':slug', canActivate: [toStudioHost], children: [] },
       ],

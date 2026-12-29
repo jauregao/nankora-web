@@ -1,22 +1,35 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, input, signal } from '@angular/core';
 import { toObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, of, switchMap } from 'rxjs';
 import { Api } from '../api';
+import { Loading } from '../ui/loading';
+import { SignIn } from '../ui/sign-in';
 import { StudioChat } from './studio-chat';
 
 /** "Pedir orçamento": a conversa do cliente com o assistente (quadros E2 e E8). */
 @Component({
   selector: 'app-chat-page',
-  imports: [RouterLink, StudioChat],
+  imports: [Loading, RouterLink, SignIn, StudioChat],
   template: `
-    <p><a routerLink="/">Voltar à página</a></p>
-    <h1>Pedir orçamento</h1>
+    <p><a [routerLink]="['/pedir', slug()]">Voltar ao formulário</a></p>
+    <h1>Conversar sobre a ideia</h1>
     <p class="apagado nota">
       Você conversa com um assistente virtual, não com {{ name() }}. O estúdio pode ler a conversa
       por 30 dias. Não escreva nome, telefone nem dados de saúde aqui.
     </p>
-    <app-studio-chat [slug]="slug()" />
+    @if (signedOut()) {
+      <div class="cartao">
+        <h2>Entre para conversar</h2>
+        <p>O assistente de {{ name() }} atende quem está na conta.</p>
+        <app-sign-in [returnUrl]="'/pedir/' + slug() + '/chat'" />
+      </div>
+    } @else if (signedIn()) {
+      <app-studio-chat [slug]="slug()" />
+    } @else {
+      <app-loading />
+    }
   `,
   styles: `
     /* A tela do desenho tem duas colunas, mais larga que a coluna do layout público. */
@@ -39,8 +52,16 @@ export class ChatPage {
 
   private readonly api = inject(Api);
   protected readonly name = signal('o tatuador');
+  protected readonly signedIn = signal(false);
+  protected readonly signedOut = signal(false);
 
   constructor() {
+    this.api.user().subscribe({
+      next: () => this.signedIn.set(true),
+      // Só a falta de sessão pede login: com outra falha, o chat tenta e avisa.
+      error: (error: HttpErrorResponse) =>
+        (error.status === 401 ? this.signedOut : this.signedIn).set(true),
+    });
     toObservable(this.slug)
       .pipe(
         switchMap((slug) => this.api.studio(slug).pipe(catchError(() => of(null)))),

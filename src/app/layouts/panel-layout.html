@@ -54,6 +54,7 @@
             [routerLinkActiveOptions]="{ exact: true }"
             >Início</a
           >
+          <a routerLink="/painel/orcamentos" routerLinkActive="ativo">Orçamentos</a>
           <a routerLink="/painel/assistente" routerLinkActive="ativo">Assistente</a>
           <a routerLink="/painel/precos" routerLinkActive="ativo">Configurações</a>
           @if (session.admin()) {
@@ -74,6 +75,7 @@
       <nav class="barra" aria-label="Menu do celular">
         @if (more()) {
           <div class="mais">
+            <a routerLink="/painel/orcamentos">Orçamentos</a>
             <a routerLink="/painel/assistente">Assistente</a>
             <a routerLink="/painel/precos">Configurações</a>
             @if (session.admin()) {
