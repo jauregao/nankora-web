@@ -6,10 +6,11 @@ Front-end da Nankora. O back-end fica no repositório [nankora-api](https://gith
 
 ## Objetivo
 
-Interface da plataforma de orçamento e agenda para tatuadores, com duas áreas:
+Interface da plataforma de orçamento e agenda para tatuadores, com três áreas:
 
 - **Cliente:** tira dúvidas no chat e pede orçamento, sempre com conta.
 - **Painel:** quem tem estúdio faz login, define preços e agenda e valida os comprovantes.
+- **Admin** (`/admin`): login próprio com segundo fator; visão geral, tatuadores (busca, filtro, suspender e reativar), piloto, sistema, auditoria e segurança. As telas de cobrança e `/painel/assinatura` estão zeradas até a integração (MVP 2).
 
 A página do tatuador chega montada do servidor, com título, descrição e imagem para a busca e a prévia do link. Nas telas de pedido e de horário valem as cores e a fonte que o estúdio publicou.
 
@@ -19,7 +20,7 @@ O nome na frente do domínio decide o site (`src/app/tenant.ts`).
 
 | Endereço           | Telas |
 | ------------------ | ----- |
-| `localhost`        | `/` home, `/termos`, `/privacidade`, `/login`, `/register`, `/pedir/<slug>`, `/pedir/<slug>/chat`, `/meus-pedidos`, `/meus-dados`, `/painel` |
+| `localhost`        | `/` home, `/termos`, `/privacidade`, `/login`, `/register`, `/pedir/<slug>`, `/pedir/<slug>/chat`, `/meus-pedidos`, `/meus-dados`, `/painel`, `/admin` |
 | `<slug>.localhost` | `/` página do tatuador; `/pedir`, `/login` e `/register` levam ao endereço principal |
 
 Um link antigo como `localhost/ana` leva a `ana.localhost`. Em produção vale o mesmo com `nankora.app`.
@@ -52,7 +53,7 @@ npm start
 
 A aplicação abre em `http://localhost:4200`.
 
-Antes, suba a infraestrutura e os quatro serviços do [nankora-api](https://github.com/jauregao/nankora-api). Em desenvolvimento, `proxy.conf.json` encaminha `/v1`, `/bff` e o retorno do login ao gateway em `http://localhost:5253`, então o navegador vê uma origem só. O usuário de teste é `ana` ou `bruno`, com a senha `DEV_USER_PASSWORD` do `.env` da API.
+Antes, suba a infraestrutura e os quatro serviços do [nankora-api](https://github.com/jauregao/nankora-api). Em desenvolvimento, `proxy.conf.json` encaminha `/v1`, `/bff` e o retorno do login ao gateway em `http://localhost:5253`, então o navegador vê uma origem só. O usuário de teste é `ana` ou `bruno`, com a senha `DEV_USER_PASSWORD` do `.env` da API. A área admin usa outro login; veja o README da API.
 
 Testes:
 
@@ -79,7 +80,7 @@ $env:API_URL = 'http://localhost:5253'; npm run serve:ssr
 | `API_URL` | De onde o servidor lê os dados públicos do estúdio (padrão `http://localhost:5253`). Em produção, o endereço interno do Booking: pelo gateway, todas as visitas dividiriam o limite de requisições do IP do servidor |
 | `PORT` | Porta do servidor (padrão 4000) |
 
-Na frente dele, o proxy manda `/v1`, `/bff`, `/signin-oidc` e `/signout-callback-oidc` para o gateway, o resto para este servidor, e informa `X-Forwarded-Proto`. Os domínios aceitos estão em `security.allowedHosts` no `angular.json`.
+Na frente dele, o proxy manda `/v1`, `/bff`, `/signin-oidc`, `/signout-callback-oidc`, `/signin-oidc-admin` e `/signout-callback-oidc-admin` para o gateway, o resto para este servidor, e informa `X-Forwarded-Proto`. Os domínios aceitos estão em `security.allowedHosts` no `angular.json`.
 
 ## Arquitetura
 
@@ -88,13 +89,16 @@ flowchart TB
     cliente([Cliente]) --> publica[Página pública]
     tatuador([Tatuador]) --> painel[Painel]
     busca([Busca e prévia de link]) --> ssr[Servidor da página]
+    administracao([Administração]) --> admin[Área admin]
     subgraph web[nankora-web / Angular]
         publica
         painel
         ssr
+        admin
     end
     publica --> gateway[Gateway YARP / BFF]
     painel --> gateway
+    admin --> gateway
     ssr -- lê o que é público --> servicos
     gateway --> keycloak[Keycloak]
     gateway --> servicos[Serviços do nankora-api]
@@ -115,6 +119,8 @@ flowchart TB
 | Conversa guardada só no navegador; resposta em partes com `fetch` | Sem dado do visitante no servidor, e o `HttpClient` não entrega SSE de um `POST` |
 | Interruptores salvam na hora e voltam se a API recusar | Sem botão de salvar no desenho |
 | Sem tela de pagamento                                   | O cliente só envia o comprovante                          |
+| Área admin carregada sob demanda, com sessão própria    | Fora do pacote inicial; o login do site não a abre        |
+| Telas de cobrança zeradas e sem botão                   | Não há integração; nada de dado inventado                 |
 | Paleta Sangue e osso, fundo escuro                      | Identidade da marca; o vermelho fica só no que pede ação  |
 | Fontes dentro do app, sem Google Fonts                  | Nenhum dado do visitante vai para terceiros               |
 | Formulário de liberação no lugar do painel, sem rota    | Nenhuma tela do painel abre antes de publicar             |

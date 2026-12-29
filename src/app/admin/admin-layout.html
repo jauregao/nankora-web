@@ -1,0 +1,67 @@
+@if (signedOut() || ended()) {
+  <main class="adm adm-entrada">
+    <div class="marca"><img src="/logo.svg" alt="Nankora" width="132" height="61" /> <span class="adm-tag">ADMIN</span></div>
+    <div class="cartao destaque">
+      @if (ended()) {
+        <h1>Entre de novo</h1>
+        <p class="apagado">A sessão fecha depois de 15 minutos parada, ou 8 horas no máximo.</p>
+      } @else {
+        <h1>Entrar</h1>
+        <p class="apagado">Senha primeiro. O segundo fator vem depois.</p>
+      }
+      <a class="botao cheio" [href]="loginUrl()">Entrar</a>
+      <p class="apagado nota">Sem cadastro, sem Google e sem recuperação por e-mail.</p>
+    </div>
+  </main>
+} @else if (failed()) {
+  <main class="adm coluna"><app-admin-failed (retry)="load()" /></main>
+} @else if (user(); as user) {
+  <div class="adm adm-area">
+    <header class="adm-topo">
+      <img src="/logo.svg" alt="Nankora" width="109" height="50" />
+      <span class="adm-tag">ADMIN</span>
+    </header>
+
+    <aside>
+      <div class="marca">
+        <img src="/logo.svg" alt="Nankora" width="147" height="68" />
+        <span class="adm-tag">ADMIN</span>
+      </div>
+      <nav aria-label="Menu">
+        @for (item of menu; track item[0]) {
+          <a [routerLink]="item[0]" routerLinkActive="ativo" [routerLinkActiveOptions]="{ exact: item[0] === '/admin' }">{{
+            item[1]
+          }}</a>
+        }
+      </nav>
+      <div class="conta">
+        <b>{{ user.name }}</b>
+        @if (user.email) {
+          <span class="apagado">{{ user.email }}</span>
+        }
+        <a [href]="user.logoutUrl">Sair</a>
+      </div>
+    </aside>
+
+    <main><router-outlet /></main>
+
+    <nav class="adm-barra" aria-label="Menu do celular">
+      @if (more()) {
+        <div class="adm-mais">
+          @for (item of behindMore; track item[0]) {
+            <a [routerLink]="item[0]">{{ item[1] }} <span aria-hidden="true">›</span></a>
+          }
+          <a [href]="user.logoutUrl">Sair <span aria-hidden="true">›</span></a>
+        </div>
+      }
+      <a routerLink="/admin" routerLinkActive="ativo" [routerLinkActiveOptions]="{ exact: true }">Visão</a>
+      <a routerLink="/admin/tatuadores" routerLinkActive="ativo">Tatuadores</a>
+      <a routerLink="/admin/cobrancas" routerLinkActive="ativo">Cobranças</a>
+      <button type="button" [class.ativo]="others()" [attr.aria-expanded]="more()" (click)="more.set(!more())">
+        Mais
+      </button>
+    </nav>
+  </div>
+} @else {
+  <main class="adm coluna"><app-loading /></main>
+}

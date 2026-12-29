@@ -1,0 +1,65 @@
+.busca {
+  max-width: 26.25rem;
+  margin: 1rem 0 0;
+}
+
+.nome a {
+  text-decoration: underline;
+}
+
+.rodape {
+  margin-top: 1rem;
+}
+
+@media (max-width: 48rem) {
+  table,
+  tbody {
+    display: block;
+  }
+
+  thead {
+    display: none;
+  }
+
+  tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'nome sit' 'quem quem' 'quando quando';
+    margin-bottom: 0.5rem;
+    padding: 0.875rem;
+    background: var(--superficie);
+    border: 1px solid var(--linha);
+  }
+
+  td {
+    padding: 0;
+    border: 0;
+  }
+
+  .nome {
+    grid-area: nome;
+  }
+
+  .sit {
+    grid-area: sit;
+  }
+
+  .quem,
+  .endereco,
+  .quando {
+    color: var(--apagado);
+    font-size: 0.8125rem;
+  }
+
+  .quem {
+    grid-area: quem;
+  }
+
+  .endereco {
+    display: none;
+  }
+
+  .quando {
+    grid-area: quando;
+  }
+}

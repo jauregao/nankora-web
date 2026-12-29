@@ -103,6 +103,10 @@ export function routesFor(slug: string | null): Routes {
           loadComponent: () => import('./pages/panel/page-editor').then((m) => m.PageEditor),
         },
         {
+          path: 'assinatura',
+          loadComponent: () => import('./billing/subscription-page').then((m) => m.SubscriptionPage),
+        },
+        {
           path: 'precos',
           loadComponent: () => import('./pages/prices-page').then((m) => m.PricesPage),
         },
@@ -112,7 +116,7 @@ export function routesFor(slug: string | null): Routes {
         },
       ],
     },
-    { path: 'admin', loadComponent: () => import('./pages/admin-page').then((m) => m.AdminPage) },
+    { path: 'admin', loadChildren: () => import('./admin/admin.routes').then((m) => m.adminRoutes) },
     // A home tem cabeçalho e rodapé próprios e ocupa a largura toda.
     { path: '', pathMatch: 'full', title: 'Nankora', component: HomePage },
     {
