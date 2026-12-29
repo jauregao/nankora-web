@@ -10,3 +10,16 @@ dd {
 .nota:last-child {
   margin-bottom: 0;
 }
+
+fieldset {
+  margin: 0 0 1.5rem;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+legend {
+  padding: 0;
+}
+legend h2 {
+  margin-top: 0;
+}

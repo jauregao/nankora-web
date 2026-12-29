@@ -81,6 +81,8 @@ export interface Order {
   sessions: number;
   history: OrderBooking[];
   hasHealth: boolean;
+  /** O prazo do comprovante passou e o horário voltou para a agenda. */
+  released?: boolean;
 }
 
 export interface OrderPage {

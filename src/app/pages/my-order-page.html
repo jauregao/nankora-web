@@ -65,7 +65,11 @@
             {{ order.photos === 1 ? '1 imagem enviada' : order.photos + ' imagens enviadas' }}
           </summary>
           @for (index of indexes(); track index) {
-            <a [href]="'/v1/orders/' + order.id + '/photos/' + index" target="_blank" rel="noopener">
+            <a
+              [href]="'/v1/orders/' + order.id + '/photos/' + index"
+              target="_blank"
+              rel="noopener"
+            >
               <img
                 [src]="'/v1/orders/' + order.id + '/photos/' + index"
                 [alt]="'Foto de referência ' + (index + 1)"
@@ -91,7 +95,12 @@
         </section>
       }
 
-      @if (order.price && order.status !== 'Recusado' && order.status !== 'Desistido' && order.status !== 'Vencido') {
+      @if (
+        order.price &&
+        order.status !== 'Recusado' &&
+        order.status !== 'Desistido' &&
+        order.status !== 'Vencido'
+      ) {
         <p>
           <a [routerLink]="['/meus-pedidos', order.id, 'saude']">
             {{ order.hasHealth ? 'Ver ou mudar a ficha de saúde' : 'Preencher a ficha de saúde' }}
@@ -106,7 +115,8 @@
           <h2>{{ order.studioName }} propõe outro horário</h2>
           <p>
             De {{ day(proposal.startsAt) }} · {{ hour(proposal.startsAt) }} para
-            <b>{{ day(proposal.proposedStartsAt!) }} · {{ hour(proposal.proposedStartsAt!) }}</b>.
+            <b>{{ day(proposal.proposedStartsAt!) }} · {{ hour(proposal.proposedStartsAt!) }}</b
+            >.
           </p>
           <button type="button" class="cheio" [disabled]="sending()" (click)="answerNewTime(true)">
             Aceitar novo horário
@@ -147,6 +157,12 @@
             </form>
           }
           @case ('Aprovado') {
+            @if (order.released) {
+              <p>
+                O prazo para reenviar o comprovante passou. Seu orçamento continua valendo até
+                {{ long(order.bookBy!) }}. Se você já pagou o sinal, fale com o estúdio.
+              </p>
+            }
             <p class="apagado">Valor</p>
             <p class="grande">{{ money(order.price!) }}</p>
             @if (canceled(); as canceled) {
@@ -178,9 +194,18 @@
                 <dd>{{ long(order.bookBy!) }}</dd>
               </div>
             </dl>
-            <a class="botao cheio" [routerLink]="['/meus-pedidos', order.id, 'horario']"
-              >Marcar horário</a
-            >
+            <a class="botao cheio" [routerLink]="['/meus-pedidos', order.id, 'horario']">{{
+              order.released ? 'Escolher outro horário' : 'Marcar horário'
+            }}</a>
+            @if (order.released && studio()?.whatsApp; as number) {
+              <a
+                class="botao secundario cheio segundo"
+                [href]="whatsAppLink(number)"
+                target="_blank"
+                rel="noopener"
+                >Falar pelo WhatsApp</a
+              >
+            }
             @if (canDecline()) {
               <button type="button" class="ligacao" (click)="asked.set('decline')">
                 Recusar o orçamento
@@ -245,7 +270,9 @@
             @if (studio()?.careBefore; as care) {
               <p class="cuidado"><b>Antes de vir:</b> {{ care }}</p>
             }
-            <a class="botao cheio" [routerLink]="['/meus-pedidos', order.id, 'cuidados']">Ver cuidados</a>
+            <a class="botao cheio" [routerLink]="['/meus-pedidos', order.id, 'cuidados']"
+              >Ver cuidados</a
+            >
             @if (movable()) {
               <button type="button" class="secundario cheio segundo" (click)="asked.set('move')">
                 Remarcar
@@ -309,7 +336,9 @@
           }
         }
         @if (upcoming()) {
-          <button type="button" class="ligacao" (click)="asked.set('cancel')">Cancelar sessão</button>
+          <button type="button" class="ligacao" (click)="asked.set('cancel')">
+            Cancelar sessão
+          </button>
         }
         @if (problem()) {
           <p class="caixa" role="alert">{{ problem() }}</p>
@@ -327,14 +356,19 @@
         <p id="motivo">Motivo (se quiser dizer)</p>
         <div class="chips" role="group" aria-labelledby="motivo">
           @for (option of reasons; track option) {
-            <button type="button" [attr.aria-pressed]="reason() === option" (click)="reason.set(option)">
+            <button
+              type="button"
+              [attr.aria-pressed]="reason() === option"
+              (click)="reason.set(option)"
+            >
               {{ option }}
             </button>
           }
         </div>
         @if (reason() === 'Outros') {
           <label
-            >Escreva o motivo <textarea [formControl]="otherReason" rows="3" maxlength="500"></textarea>
+            >Escreva o motivo
+            <textarea [formControl]="otherReason" rows="3" maxlength="500"></textarea>
           </label>
         }
         <button type="button" class="cheio" (click)="confirm('decline')">Recusar</button>
