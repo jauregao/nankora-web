@@ -9,7 +9,10 @@ export type OrderStatus =
   | 'EmAnalise'
   | 'ComprovanteRecusado'
   | 'Confirmada'
-  | 'Vencido';
+  | 'Vencido'
+  | 'Expirado'
+  | 'Concluido'
+  | 'Falta';
 
 export const orderStatusNames: Record<OrderStatus, string> = {
   Enviado: 'Enviado',
@@ -20,6 +23,9 @@ export const orderStatusNames: Record<OrderStatus, string> = {
   ComprovanteRecusado: 'Comprovante recusado',
   Confirmada: 'Confirmado',
   Vencido: 'Vencido',
+  Expirado: 'Expirado',
+  Concluido: 'Concluído',
+  Falta: 'Falta',
 };
 
 /** A reserva do pedido. Os horários vêm com o fuso do estúdio. */
@@ -31,6 +37,9 @@ export interface OrderBooking {
   deposit: number | null;
   proofDeadline: string;
   rejectionNote: string | null;
+  sessionNumber: number;
+  proposedStartsAt: string | null;
+  proposedEndsAt: string | null;
 }
 
 export interface Availability {
@@ -66,6 +75,10 @@ export interface Order {
   /** Até quando dá para marcar, com o pedido aprovado. */
   bookBy: string | null;
   booking: OrderBooking | null;
+  /** Em quantas sessões o preço se divide. */
+  sessions: number;
+  history: OrderBooking[];
+  hasHealth: boolean;
 }
 
 export interface OrderPage {
@@ -117,6 +130,47 @@ export function studioDay(instant: string) {
 }
 
 export const studioTime = (instant: string) => instant.slice(11, 16);
+
+const months = [
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+];
+const longWeekDays = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+
+export const monthName = (date: string) => months[Number(date.slice(5, 7)) - 1];
+/** "8 de dezembro" */
+export const longDate = (date: string) => `${Number(date.slice(8, 10))} de ${monthName(date)}`;
+export const weekDayName = (date: string) =>
+  longWeekDays[new Date(`${date.slice(0, 10)}T00:00:00Z`).getUTCDay()];
+/** "14h" ou "14h30" */
+export const hourLabel = (instant: string) =>
+  `${Number(instant.slice(11, 13))}h${instant.slice(14, 16) === '00' ? '' : instant.slice(14, 16)}`;
+/** "12/01" */
+export const shortDate = (instant: string) => `${instant.slice(8, 10)}/${instant.slice(5, 7)}`;
+
+/** "R$ 612", e com centavos só quando há. */
+export const money = (value: number) =>
+  new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
+  }).format(value);
+
+/** O pedido não tem título: é o começo da ideia. */
+export function orderTitle(idea: string) {
+  const first = idea.split(/[.!?\n]/)[0].trim() || idea.trim();
+  return first.length <= 48 ? first : `${first.slice(0, 47).replace(/\s+\S*$/, '')}…`;
+}
 
 export function duration(minutes: number) {
   const hours = Math.floor(minutes / 60);
@@ -187,9 +241,9 @@ export class Orders {
     );
   }
 
-  received(page: number, status?: OrderStatus) {
+  received(page: number, statuses: OrderStatus[] = []) {
     const params: Record<string, string | number> = { page };
-    if (status) params['status'] = status;
+    if (statuses.length) params['status'] = statuses.join(',');
     return this.http.get<OrderPage>('/v1/studio/orders', { params });
   }
 
@@ -197,8 +251,13 @@ export class Orders {
     return this.http.get<Order>(`/v1/studio/orders/${id}`);
   }
 
-  approve(id: string, price: number, minutes: number, message: string) {
-    return this.http.post<Order>(`/v1/studio/orders/${id}/approve`, { price, minutes, message });
+  approve(id: string, price: number, minutes: number, message: string, sessions = 1) {
+    return this.http.post<Order>(`/v1/studio/orders/${id}/approve`, {
+      price,
+      minutes,
+      message,
+      sessions,
+    });
   }
 
   ask(id: string, text: string) {
@@ -207,5 +266,9 @@ export class Orders {
 
   reject(id: string, text: string) {
     return this.http.post<Order>(`/v1/studio/orders/${id}/reject`, { text });
+  }
+
+  answerReschedule(id: string, accept: boolean) {
+    return this.http.post<Order>(`/v1/orders/${id}/reschedule`, { accept });
   }
 }

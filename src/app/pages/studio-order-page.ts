@@ -1,217 +1,112 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Observable, switchMap } from 'rxjs';
+import { Api, bodyPartNames } from '../api';
 import { messages } from '../errors';
-import { Order, Orders, duration, studioDay, studioTime } from '../orders';
+import {
+  Order,
+  Orders,
+  duration,
+  hourLabel,
+  longDate,
+  money,
+  orderTitle,
+  shortDate,
+} from '../orders';
 import { Session } from '../session';
 import { Loading } from '../ui/loading';
-import { OrderSummaryView } from '../ui/order-summary';
+import { Sheet } from '../ui/sheet';
 import { State } from '../ui/state';
+import { ProjectView } from './panel/project-view';
+import { ProofView } from './panel/proof-view';
 
-/** Responder um pedido (quadro G11) e conferir o comprovante do sinal (quadro G12). */
+type Sheets = 'ask' | 'reject' | 'refuse' | null;
+
+/** Responder um pedido (quadro G11), conferir o sinal (G12) e acompanhar o projeto (C6). */
 @Component({
   selector: 'app-studio-order-page',
-  imports: [
-    CurrencyPipe,
-    DatePipe,
-    Loading,
-    OrderSummaryView,
-    ReactiveFormsModule,
-    RouterLink,
-    State,
-  ],
-  template: `
-    <p><a routerLink="/painel/orcamentos">Orçamentos</a></p>
-    @if (order(); as order) {
-      <h1>{{ order.clientName }}</h1>
-      <p class="apagado">
-        {{ order.clientEmail }} · enviado em {{ order.createdAt | date: 'dd/MM' }} · declarou ser
-        maior de idade
-      </p>
-      <app-order-summary [order]="order" [base]="'/v1/studio/orders/' + order.id" />
-
-      @if (order.messages.length) {
-        <section>
-          <h2>Perguntas e respostas</h2>
-          @for (message of order.messages; track $index) {
-            <p class="fala">
-              <b>{{ message.from === 'studio' ? 'Você' : order.clientName }}:</b>
-              {{ message.text }}
-            </p>
-          }
-        </section>
-      }
-
-      <div class="cartao destaque">
-        @if (order.booking; as booking) {
-          <h2>
-            {{
-              booking.status === 'EmAnalise'
-                ? 'Conferir comprovante'
-                : booking.status === 'Confirmada'
-                  ? 'Sessão confirmada'
-                  : 'Esperando novo comprovante'
-            }}
-          </h2>
-          <p>
-            <b
-              >{{ day(booking.startsAt) }} · {{ hour(booking.startsAt) }} às
-              {{ hour(booking.endsAt) }}</b
-            >
-          </p>
-          <p>
-            Sinal esperado: <b>{{ booking.deposit | currency: 'BRL' }}</b>. Valor da sessão:
-            {{ order.price | currency: 'BRL' }}.
-          </p>
-          <p>
-            <a [href]="'/v1/bookings/' + booking.id + '/proof'" download>Baixar o comprovante</a>
-          </p>
-          @if (booking.status === 'Recusada') {
-            <p role="status">
-              Você recusou: {{ booking.rejectionNote }} O cliente pode reenviar até
-              {{ day(booking.proofDeadline) }} às {{ hour(booking.proofDeadline) }}.
-            </p>
-          } @else if (booking.status === 'EmAnalise' && action() === 'refuse') {
-            <label>
-              O que está errado
-              <textarea [formControl]="text" rows="3" maxlength="500"></textarea>
-            </label>
-            <button type="button" class="cheio" [disabled]="sending()" (click)="refuse(booking.id)">
-              Recusar e avisar
-            </button>
-            <button type="button" class="secundario cheio" (click)="choose('approve')">
-              Voltar
-            </button>
-          } @else if (booking.status === 'EmAnalise') {
-            <p class="apagado">
-              Confira no seu banco se o dinheiro caiu. O Nankora não vê o pagamento.
-            </p>
-            <button
-              type="button"
-              class="cheio"
-              [disabled]="sending()"
-              (click)="confirm(booking.id)"
-            >
-              Confirmar sessão
-            </button>
-            <button type="button" class="secundario cheio" (click)="choose('refuse')">
-              Recusar comprovante
-            </button>
-          }
-        } @else if (order.status === 'Aprovado') {
-          <p role="status">
-            Aprovado por <b>{{ order.price | currency: 'BRL' }}</b>, sessão de
-            {{ time(order.minutes!) }}. O cliente foi avisado e tem até
-            {{ day(order.bookBy!) }} para marcar.
-          </p>
-        } @else if (order.status === 'Vencido') {
-          <p role="status">O cliente não marcou a tempo.</p>
-        } @else if (order.status === 'Recusado') {
-          <p role="status">Recusado: {{ order.note }}</p>
-        } @else if (action() === 'ask' || action() === 'reject') {
-          <label>
-            {{ action() === 'ask' ? 'Sua pergunta' : 'Motivo da recusa' }}
-            <textarea [formControl]="text" rows="3" maxlength="500"></textarea>
-          </label>
-          <button type="button" class="cheio" [disabled]="sending()" (click)="sendText()">
-            {{ action() === 'ask' ? 'Enviar pergunta' : 'Recusar pedido' }}
-          </button>
-          <button type="button" class="secundario cheio" (click)="choose('approve')">Voltar</button>
-        } @else if (order.status === 'Enviado') {
-          <form (submit)="$event.preventDefault(); approve()">
-            <label
-              >Valor certo, entre {{ order.minPrice | currency: 'BRL' }} e
-              {{ order.maxPrice | currency: 'BRL' }}
-              <input
-                [formControl]="price"
-                type="number"
-                step="0.01"
-                [min]="order.minPrice"
-                [max]="order.maxPrice"
-              />
-            </label>
-            <label
-              >Duração da sessão
-              <select [formControl]="minutes">
-                @for (option of durations; track option) {
-                  <option [ngValue]="option">{{ time(option) }}</option>
-                }
-              </select>
-            </label>
-            <label
-              >Recado (opcional)
-              <textarea [formControl]="note" rows="3" maxlength="500"></textarea>
-            </label>
-            <button class="cheio" [disabled]="sending()">Aprovar e avisar o cliente</button>
-          </form>
-          <button type="button" class="secundario cheio" (click)="choose('ask')">
-            Pedir mais informação
-          </button>
-          <button type="button" class="secundario cheio" (click)="choose('reject')">
-            Recusar pedido
-          </button>
-        } @else {
-          <p role="status">Esperando o cliente responder.</p>
-          <button type="button" class="secundario cheio" (click)="choose('reject')">
-            Recusar pedido
-          </button>
-        }
-        @if (problem()) {
-          <p class="mensagem erro" role="alert">{{ problem() }}</p>
-        }
-      </div>
-    } @else if (failed()) {
-      <app-state kind="erro" heading="Não carregou" text="Este pedido não está disponível." />
-    } @else {
-      <app-loading />
-    }
-  `,
-  styles: `
-    .fala {
-      white-space: pre-line;
-      overflow-wrap: anywhere;
-    }
-    button.cheio {
-      margin-top: 0.75rem;
-    }
-  `,
+  imports: [Loading, ProjectView, ProofView, ReactiveFormsModule, RouterLink, Sheet, State],
+  templateUrl: './studio-order-page.html',
+  styleUrls: ['./studio-order-page.scss', './studio-order-page.card.scss'],
 })
 export class StudioOrderPage {
   readonly id = input.required<string>();
 
   private readonly orders = inject(Orders);
   private readonly session = inject(Session);
+  private readonly api = inject(Api);
 
+  protected readonly money = money;
   protected readonly time = duration;
-  protected readonly day = studioDay;
-  protected readonly hour = studioTime;
-  /** De meia em meia hora, até 12 horas. */
-  protected readonly durations = Array.from({ length: 24 }, (_, index) => (index + 1) * 30);
+  protected readonly title = orderTitle;
+  protected readonly short = shortDate;
+  protected readonly parts = bodyPartNames;
+  protected readonly shortcuts = ['Não faço esse estilo', 'Agenda cheia', 'Local do corpo'];
+
   protected readonly price = new FormControl<number | null>(null);
-  protected readonly minutes = new FormControl(60, { nonNullable: true });
   protected readonly note = new FormControl('', { nonNullable: true });
   protected readonly text = new FormControl('', { nonNullable: true });
+  private readonly typed = toSignal(this.price.valueChanges, { initialValue: null });
+  protected readonly minutes = signal(60);
+  protected readonly sessions = signal(1);
+
   protected readonly order = signal<Order | null>(null);
-  protected readonly action = signal<'approve' | 'ask' | 'reject' | 'refuse'>('approve');
+  protected readonly sheet = signal<Sheets>(null);
   protected readonly failed = signal(false);
+  protected readonly changed = signal(false);
+  protected readonly confirmed = signal(false);
   protected readonly sending = signal(false);
   protected readonly problem = signal('');
+  private readonly rule = signal<{ type?: string | null; value?: number | null } | null>(null);
+
+  /** Qual tela o pedido pede agora. */
+  protected readonly view = computed(() => {
+    const order = this.order()!;
+    const status = order.booking?.status;
+    if (status === 'EmAnalise' || status === 'Recusada') return 'proof';
+    if (order.status === 'Confirmada' || order.history.length) return 'project';
+    if (order.status === 'Aprovado') return 'approved';
+    if (order.status === 'Enviado' || order.status === 'InfoPedida') return 'request';
+    return 'closed';
+  });
+
+  protected readonly outside = computed(() => {
+    const order = this.order();
+    const price = this.typed();
+    return !!order && price !== null && (price < order.minPrice || price > order.maxPrice);
+  });
+
+  /** O sinal que o cliente vai pagar em cada sessão, pela regra do estúdio. */
+  protected readonly deposit = computed(() => {
+    const rule = this.rule();
+    const price = this.typed();
+    if (!rule?.value || !price || this.outside()) return null;
+    const session = price / this.sessions();
+    const amount = rule.type === 'percent' ? (session * rule.value) / 100 : Math.min(rule.value, session);
+    return Math.round(amount * 100) / 100;
+  });
 
   constructor() {
     effect(() => {
       const id = this.id();
       untracked(() => this.load(id));
     });
+    this.api.onboarding().subscribe({
+      next: (draft) => this.rule.set(draft.data.deposit ?? null),
+      // Sem a regra, a tela só não adianta o valor do sinal.
+      error: () => this.rule.set(null),
+    });
   }
 
-  private load(id: string) {
+  protected load(id = this.id()) {
+    this.changed.set(false);
     this.orders.receivedOne(id).subscribe({
       next: (order) => {
         this.order.set(order);
-        this.minutes.setValue(Math.min(order.estimatedMinutes, 720));
+        this.minutes.set(Math.min(order.estimatedMinutes, 720));
       },
       error: (error: HttpErrorResponse) => {
         if (error.status === 401) this.session.expired();
@@ -220,8 +115,30 @@ export class StudioOrderPage {
     });
   }
 
-  protected choose(action: 'approve' | 'ask' | 'reject' | 'refuse') {
-    this.action.set(action);
+  protected firstName(order: Order) {
+    return order.clientName.split(' ')[0];
+  }
+
+  protected sessionWhen(order: Order) {
+    const booking = order.booking!;
+    return `${longDate(booking.startsAt)} às ${hourLabel(booking.startsAt)}`;
+  }
+
+  protected hours(minutes: number) {
+    const hours = minutes / 60;
+    return minutes % 60 ? duration(minutes) : `${hours} ${hours === 1 ? 'hora' : 'horas'}`;
+  }
+
+  protected stepMinutes(delta: number) {
+    this.minutes.update((value) => Math.min(720, Math.max(30, value + delta)));
+  }
+
+  protected stepSessions(delta: number) {
+    this.sessions.update((value) => Math.min(10, Math.max(1, value + delta)));
+  }
+
+  protected open(sheet: Sheets) {
+    this.sheet.set(sheet);
     this.text.reset();
     this.problem.set('');
   }
@@ -229,11 +146,13 @@ export class StudioOrderPage {
   protected approve() {
     const order = this.order()!;
     const price = this.price.value;
-    if (price === null || price < order.minPrice || price > order.maxPrice) {
+    if (price === null || this.outside()) {
       this.problem.set('Informe um valor dentro da faixa que o cliente viu.');
       return;
     }
-    this.decide(this.orders.approve(order.id, price, this.minutes.value, this.note.value));
+    this.decide(
+      this.orders.approve(order.id, price, this.minutes(), this.note.value, this.sessions()),
+    );
   }
 
   protected sendText() {
@@ -243,20 +162,24 @@ export class StudioOrderPage {
       return;
     }
     const id = this.id();
-    this.decide(this.action() === 'ask' ? this.orders.ask(id, text) : this.orders.reject(id, text));
+    this.decide(
+      this.sheet() === 'ask' ? this.orders.ask(id, text) : this.orders.reject(id, text),
+    );
   }
 
-  protected confirm(bookingId: string) {
-    this.decide(this.afterReview(this.orders.confirmBooking(bookingId)));
+  protected confirm() {
+    this.decide(this.afterReview(this.orders.confirmBooking(this.order()!.booking!.id)), () =>
+      this.confirmed.set(true),
+    );
   }
 
-  protected refuse(bookingId: string) {
+  protected refuse() {
     const text = this.text.value.trim();
     if (!text) {
       this.problem.set('Diga o que está errado.');
       return;
     }
-    this.decide(this.afterReview(this.orders.refuseProof(bookingId, text)));
+    this.decide(this.afterReview(this.orders.refuseProof(this.order()!.booking!.id, text)));
   }
 
   /** A conferência responde só a situação: o pedido é lido de novo. */
@@ -264,24 +187,25 @@ export class StudioOrderPage {
     return review.pipe(switchMap(() => this.orders.receivedOne(this.id())));
   }
 
-  private decide(request: Observable<Order>) {
+  private decide(request: Observable<Order>, done?: () => void) {
     if (this.sending()) return;
     this.sending.set(true);
     this.problem.set('');
     request.subscribe({
       next: (order) => {
         this.sending.set(false);
-        this.action.set('approve');
+        this.sheet.set(null);
         this.order.set(order);
+        this.session.countPending();
+        done?.();
       },
       error: (error: HttpErrorResponse) => {
         this.sending.set(false);
         if (error.status === 401) {
           this.session.expired();
         } else if (error.status === 409) {
-          this.problem.set('Este pedido já mudou de situação.');
-          this.action.set('approve');
-          this.load(this.id());
+          this.sheet.set(null);
+          this.changed.set(true);
         } else {
           this.problem.set(messages(error, 'Não deu para enviar. Tente de novo.').join(' '));
         }

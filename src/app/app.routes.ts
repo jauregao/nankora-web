@@ -9,7 +9,6 @@ import { ChatPage } from './pages/chat-page';
 import { HomePage } from './pages/home-page';
 import { LegalPage } from './pages/legal-page';
 import { LoginPage } from './pages/login-page';
-import { PanelPage } from './pages/panel-page';
 import { PricesPage } from './pages/prices-page';
 import { RegisterPage } from './pages/register-page';
 import { OrderPage } from './pages/order-page';
@@ -66,7 +65,19 @@ export function routesFor(slug: string | null): Routes {
       path: 'painel',
       component: PanelLayout,
       children: [
-        { path: '', pathMatch: 'full', component: PanelPage },
+        {
+          path: '',
+          pathMatch: 'full',
+          loadComponent: () => import('./pages/panel-page').then((m) => m.PanelPage),
+        },
+        {
+          path: 'calendario',
+          loadComponent: () => import('./pages/panel/calendar-page').then((m) => m.CalendarPage),
+        },
+        {
+          path: 'orcamentos/:id/saude',
+          loadComponent: () => import('./pages/panel/health-page').then((m) => m.HealthPage),
+        },
         {
           path: 'orcamentos',
           loadComponent: () => import('./pages/orders-page').then((m) => m.OrdersPage),
@@ -99,6 +110,10 @@ export function routesFor(slug: string | null): Routes {
         {
           path: 'meus-pedidos/:id',
           loadComponent: () => import('./pages/my-order-page').then((m) => m.MyOrderPage),
+        },
+        {
+          path: 'meus-pedidos/:id/saude',
+          loadComponent: () => import('./pages/health-form-page').then((m) => m.HealthFormPage),
         },
         {
           path: 'meus-pedidos/:id/horario',

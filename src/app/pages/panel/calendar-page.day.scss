@@ -1,0 +1,62 @@
+h2 {
+  margin: 0 0 0.625rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--linha);
+}
+.linha {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0 0 1rem;
+
+  span > * {
+    display: block;
+  }
+  a {
+    text-decoration: none;
+  }
+}
+:host button.fechada {
+  width: 100%;
+  min-height: 0;
+  padding: 0 0 1rem;
+  justify-content: flex-start;
+  align-items: flex-start;
+  background: none;
+  border: 0;
+  color: var(--osso);
+  font: inherit;
+  text-align: left;
+}
+.hora {
+  flex: none;
+  width: 3rem;
+  font: 1.625rem/1 var(--titulo);
+}
+.aberta {
+  margin-bottom: 1rem;
+  padding: 0.75rem;
+  background: var(--superficie);
+  border: 1px solid var(--sangue);
+
+  .linha {
+    padding-bottom: 0.75rem;
+  }
+}
+.alerta {
+  color: var(--aviso);
+  font-weight: 700;
+}
+.acoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.desbloquear {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--osso);
+  font-weight: 400;
+  text-decoration: underline;
+}
