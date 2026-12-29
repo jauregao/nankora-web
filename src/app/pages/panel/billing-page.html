@@ -1,0 +1,113 @@
+<h1>Faturamento</h1>
+<div class="chips" role="group" aria-label="Período">
+  @for (option of periods; track option[0]) {
+    <button type="button" [attr.aria-pressed]="period() === option[0]" (click)="choose(option[0])">
+      {{ option[1] }}
+    </button>
+  }
+</div>
+
+@if (period() === 'datas') {
+  <form class="datas" (submit)="$event.preventDefault(); between(from.value, to.value)">
+    <label>De <input #from type="date" [value]="data()?.from" /></label>
+    <label>Até <input #to type="date" [value]="data()?.to" /></label>
+    <button type="submit" class="secundario">Ver período</button>
+  </form>
+  @if (invalid()) {
+    <p class="mensagem erro" role="alert">Escolha as duas datas, com o fim depois do começo.</p>
+  }
+}
+
+@if (loading()) {
+  <app-loading />
+} @else if (failed()) {
+  <app-state kind="erro" heading="Não carregou" text="Confira a internet e tente de novo.">
+    <button type="button" (click)="load()">Tentar de novo</button>
+  </app-state>
+} @else if (empty()) {
+  <app-state
+    heading="Nada neste período"
+    text="Os valores aparecem quando um cliente aceitar um orçamento e marcar o horário."
+  >
+    @if (period() !== 'datas') {
+      <button type="button" class="secundario" (click)="choose('datas')">Mudar o período</button>
+    }
+  </app-state>
+} @else {
+  <section class="resumo" aria-label="Valores por situação">
+    <svg viewBox="-1.02 -1.02 2.04 2.04" aria-hidden="true">
+      @for (row of rows(); track row.status) {
+        @if (row.share) {
+          <path [attr.d]="row.path" [style.fill]="row.color" />
+        }
+      }
+      @for (row of rows(); track row.status) {
+        @if (row.share >= 0.08) {
+          <text [attr.x]="row.share >= 1 ? 0 : row.x" [attr.y]="row.share >= 1 ? 0 : row.y">
+            {{ percent(row.share) }}
+          </text>
+        }
+      }
+    </svg>
+    <div>
+      <p class="apagado">{{ title() }}</p>
+      <p class="total">{{ money(data()!.total) }}</p>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Situação</th>
+            <th scope="col">Sessões</th>
+            <th scope="col">Valor</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.status) {
+            <tr>
+              <th scope="row"><i [style.background]="row.color"></i>{{ row.name }}</th>
+              <td>{{ row.sessions }}</td>
+              <td>
+                <b>{{ money(row.value) }}</b>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <p class="nota apagado">
+    Os valores vêm dos orçamentos aceitos. O Nankora não vê sua conta nem o que você recebeu.
+  </p>
+
+  <h2>Clientes</h2>
+  <input
+    class="busca"
+    type="search"
+    aria-label="Buscar cliente por nome"
+    placeholder="Buscar por nome"
+    (input)="search.set($any($event.target).value)"
+  />
+  <table class="clientes">
+    <thead>
+      <tr>
+        <th scope="col">Cliente</th>
+        <th scope="col">Sessões</th>
+        <th scope="col">Total</th>
+        <th scope="col" class="ultima">Última sessão</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (client of clients(); track $index) {
+        <tr>
+          <th scope="row">{{ client.name }}</th>
+          <td>{{ client.sessions }}</td>
+          <td>{{ money(client.total) }}</td>
+          <td class="ultima">{{ day(client.lastSession) }}</td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="4">Nenhum cliente com esse nome.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}
