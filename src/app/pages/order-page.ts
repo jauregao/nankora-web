@@ -54,13 +54,15 @@ export class OrderPage {
   protected readonly yes = [...this.no].reverse();
   protected readonly form = new FormGroup({
     clientName: new FormControl('', { nonNullable: true }),
+    socialName: new FormControl('', { nonNullable: true }),
+    phone: new FormControl('', { nonNullable: true }),
+    birthDate: new FormControl('', { nonNullable: true }),
     idea: new FormControl('', { nonNullable: true }),
     bodyPart: new FormControl('', { nonNullable: true }),
     widthCm: new FormControl<number | null>(null),
     heightCm: new FormControl<number | null>(null),
     color: new FormControl(false, { nonNullable: true }),
     shading: new FormControl(false, { nonNullable: true }),
-    adultConfirmed: new FormControl(false, { nonNullable: true }),
     privacy: new FormControl(false, { nonNullable: true }),
   });
   protected readonly studio = signal<Studio | null>(null);
@@ -147,7 +149,7 @@ export class OrderPage {
       next: async (studio) => {
         const draft = await this.drafts.load(slug);
         if (draft) {
-          this.form.setValue(draft.data, { emitEvent: false });
+          this.form.patchValue(draft.data, { emitEvent: false });
           this.photos.set(draft.photos);
           this.restored.set(true);
         }
@@ -267,19 +269,35 @@ export class OrderPage {
     const value = this.form.getRawValue();
     const problems: Problems = {};
     if (!value.clientName.trim()) problems.clientName = 'Informe seu nome.';
+    const digits = value.phone.replace(/\D/g, '').length;
+    if (digits < 10 || digits > 13) problems.phone = 'Informe o celular com DDD.';
+    const minimum = this.studio()?.minimumAge ?? 18;
+    if (!value.birthDate) problems.birthDate = 'Informe sua data de nascimento.';
+    else if (age(value.birthDate) < minimum)
+      problems.birthDate = `Este estúdio atende a partir de ${minimum} anos.`;
     if (!value.idea.trim()) problems.idea = 'Conte a ideia em uma frase.';
     if (!value.bodyPart) problems.bodyPart = 'Escolha a parte do corpo.';
     if (!inRange(value.widthCm) || !inRange(value.heightCm))
       problems.size = 'Use um tamanho entre 1 e 100 cm.';
-    if (!value.adultConfirmed) problems.adult = 'Marque que você tem 18 anos ou mais.';
     if (!value.privacy) problems.privacy = 'Marque que leu a política de privacidade.';
     return problems;
   }
 }
 
 type Problems = Partial<
-  Record<'clientName' | 'idea' | 'bodyPart' | 'size' | 'adult' | 'privacy', string>
+  Record<
+    'clientName' | 'phone' | 'birthDate' | 'idea' | 'bodyPart' | 'size' | 'privacy',
+    string
+  >
 >;
+
+/** Anos completos hoje. */
+function age(birthDate: string) {
+  const [year, month, day] = birthDate.split('-').map(Number);
+  const now = new Date();
+  const before = now.getMonth() + 1 < month || (now.getMonth() + 1 === month && now.getDate() < day);
+  return now.getFullYear() - year - (before ? 1 : 0);
+}
 
 function inRange(value: number | null) {
   return value !== null && value >= 1 && value <= 100;

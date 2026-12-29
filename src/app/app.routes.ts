@@ -79,10 +79,6 @@ export function routesFor(slug: string | null): Routes {
           loadComponent: () => import('./pages/panel/calendar-page').then((m) => m.CalendarPage),
         },
         {
-          path: 'orcamentos/:id/saude',
-          loadComponent: () => import('./pages/panel/health-page').then((m) => m.HealthPage),
-        },
-        {
           path: 'orcamentos',
           loadComponent: () => import('./pages/orders-page').then((m) => m.OrdersPage),
         },
@@ -130,10 +126,6 @@ export function routesFor(slug: string | null): Routes {
         {
           path: 'meus-pedidos/:id',
           loadComponent: () => import('./pages/my-order-page').then((m) => m.MyOrderPage),
-        },
-        {
-          path: 'meus-pedidos/:id/saude',
-          loadComponent: () => import('./pages/health-form-page').then((m) => m.HealthFormPage),
         },
         {
           path: 'meus-pedidos/:id/cuidados',

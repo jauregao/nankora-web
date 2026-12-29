@@ -80,7 +80,10 @@ export interface Order {
   /** Em quantas sessões o preço se divide. */
   sessions: number;
   history: OrderBooking[];
-  hasHealth: boolean;
+  phone?: string | null;
+  birthDate?: string | null;
+  /** Nome civil, quando há nome social. O estúdio só recebe para conferir o comprovante. */
+  legalName?: string | null;
   /** O prazo do comprovante passou e o horário voltou para a agenda. */
   released?: boolean;
 }
@@ -93,14 +96,17 @@ export interface OrderPage {
 }
 
 export interface OrderData {
+  /** Nome civil. */
   clientName: string;
+  socialName: string;
+  phone: string;
+  birthDate: string;
   idea: string;
   bodyPart: string;
   widthCm: number;
   heightCm: number;
   color: boolean;
   shading: boolean;
-  adultConfirmed: boolean;
 }
 
 /** Os mesmos limites da API. */

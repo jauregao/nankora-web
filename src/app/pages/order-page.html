@@ -30,7 +30,7 @@
         }
         <div class="lado-a-lado">
           <label
-            >Seu nome
+            >Nome civil
             <input
               formControlName="clientName"
               autocomplete="name"
@@ -48,6 +48,38 @@
           <p class="campo-erro">{{ fields().clientName }}</p>
         }
         <label
+          >Nome social (opcional)
+          <input formControlName="socialName" maxlength="120" />
+        </label>
+        <p class="apagado nota">
+          Se preencher, é só ele que aparece. O nome civil serve para conferir o comprovante.
+        </p>
+        <div class="lado-a-lado">
+          <label
+            >Celular com DDD
+            <input
+              formControlName="phone"
+              type="tel"
+              autocomplete="tel"
+              maxlength="20"
+              [attr.aria-invalid]="!!fields().phone"
+          /></label>
+          <label
+            >Data de nascimento
+            <input
+              formControlName="birthDate"
+              type="date"
+              autocomplete="bday"
+              [attr.aria-invalid]="!!fields().birthDate"
+          /></label>
+        </div>
+        @if (fields().phone) {
+          <p class="campo-erro">{{ fields().phone }}</p>
+        }
+        @if (fields().birthDate) {
+          <p class="campo-erro">{{ fields().birthDate }}</p>
+        }
+        <label
           >O que você quer tatuar?
           <textarea
             formControlName="idea"
@@ -56,12 +88,15 @@
             [attr.aria-invalid]="!!fields().idea"
           ></textarea>
         </label>
+        <p class="apagado nota">
+          Não escreva informações de saúde. A ficha é em papel, no dia da sessão.
+        </p>
         @if (fields().idea) {
           <p class="campo-erro">{{ fields().idea }}</p>
         }
 
         @if (review()) {
-          <p class="apagado">Local, tamanho, cor, sombra, fotos e maioridade: como você deixou.</p>
+          <p class="apagado">Local, tamanho, cor, sombra e fotos: como você deixou.</p>
         } @else {
           <fieldset>
             <legend>Local do corpo</legend>
@@ -172,12 +207,6 @@
             </p>
           }
 
-          <label class="marcar"
-            ><input formControlName="adultConfirmed" type="checkbox" /> Tenho 18 anos ou mais.</label
-          >
-          @if (fields().adult) {
-            <p class="campo-erro">{{ fields().adult }}</p>
-          }
           <label class="marcar"
             ><input formControlName="privacy" type="checkbox" />
             <span

@@ -49,6 +49,9 @@
       @default {
         <h1>{{ title(order.idea) }}</h1>
         <p>{{ order.clientName }} · {{ order.clientEmail }} · enviado em {{ short(order.createdAt) }}</p>
+        @if (order.phone) {
+          <p class="apagado">{{ order.phone }} · nasceu em {{ birth(order.birthDate!) }}</p>
+        }
         <div class="colunas">
           <div>
             <p class="ideia">“{{ order.idea }}”</p>
