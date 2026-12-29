@@ -259,6 +259,68 @@ th {
   }
 }
 
+/* Telas do cliente (quadros G): conteúdo à esquerda e cartão ao lado; no celular, um embaixo do outro. */
+.duas {
+  display: flex;
+  align-items: flex-start;
+  gap: 3.5rem;
+
+  > :first-child {
+    flex: 1.6;
+    min-width: 0;
+  }
+
+  > :last-child {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .cartao {
+    margin-top: 0;
+    padding: 1.5rem;
+  }
+
+  @media (max-width: 48rem) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1.5rem;
+  }
+}
+
+button.ligacao {
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--osso);
+  font-size: inherit;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+button.ligacao:active:not(:disabled) {
+  background: none;
+}
+
+/* Caixa de aviso com título (quadro G9). */
+.caixa {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--aviso);
+  border-left-width: 6px;
+
+  b {
+    display: block;
+  }
+}
+
+.campo-erro {
+  margin: -0.75rem 0 1.125rem;
+  color: var(--aviso);
+  font-size: 0.8125rem;
+}
+
 /* Painel do tatuador (quadros C e G10 a G13) */
 .tag {
   display: inline-block;

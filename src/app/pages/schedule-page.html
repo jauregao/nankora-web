@@ -1,0 +1,77 @@
+@if (signedOut()) {
+  <p>Entre para marcar o horário.</p>
+  <app-sign-in [returnUrl]="'/meus-pedidos/' + id() + '/horario'" />
+} @else if (availability(); as availability) {
+  <div class="duas">
+    <div>
+      @if (availability.days.length) {
+        <h1>Escolha o dia</h1>
+        <p class="apagado">
+          Sessão de cerca de {{ time(availability.minutes) }}. Os dias claros têm horário livre.
+        </p>
+        <app-month-calendar [days]="availability.days" [(selected)]="selected" />
+        <p class="apagado nota">
+          Só aparecem os horários em que a sessão de {{ time(availability.minutes) }} cabe.
+        </p>
+      } @else {
+        <app-state
+          heading="Sem horário livre"
+          text="Não há vaga para essa sessão nos próximos 90 dias. Fale com o estúdio."
+        />
+      }
+    </div>
+
+    <div>
+      @if (problem()) {
+        <p class="caixa" role="alert">{{ problem() }}</p>
+      }
+      @if (selected(); as start) {
+        <form class="cartao destaque" (submit)="$event.preventDefault(); send()">
+          <h2>Pague o sinal</h2>
+          <dl class="pares">
+            <div>
+              <dt>Seu horário</dt>
+              <dd>{{ short(start) }}, {{ hour(start) }} às {{ end() }}</dd>
+            </div>
+            <div>
+              <dt>Sinal por Pix</dt>
+              <dd>{{ money(availability.deposit.amount) }}</dd>
+            </div>
+            <div>
+              <dt>Chave</dt>
+              <dd>{{ availability.deposit.pixKey }}</dd>
+            </div>
+            <div>
+              <dt>Recebedor</dt>
+              <dd>{{ availability.deposit.pixName }}</dd>
+            </div>
+          </dl>
+          <p>
+            <button type="button" class="ligacao" (click)="copy(availability.deposit.pixKey)">
+              {{ copied() ? 'Chave copiada' : 'Copiar chave' }}
+            </button>
+          </p>
+          <app-upload-box
+            heading="Envie o comprovante"
+            hint="JPG, PNG ou PDF, até 5 MB"
+            action="Escolher arquivo"
+            label="Comprovante"
+            (picked)="choose($event)"
+            (removed)="drop()"
+          />
+          <button class="cheio" [disabled]="sending()">
+            {{ sending() ? 'Marcando seu horário…' : 'Marcar e enviar comprovante' }}
+          </button>
+          <p class="apagado nota">
+            O horário só fica seguro quando você envia o comprovante. O pagamento vai direto ao
+            estúdio; o Nankora não recebe dinheiro.
+          </p>
+        </form>
+      }
+    </div>
+  </div>
+} @else if (failed()) {
+  <app-state kind="erro" heading="Não carregou" [text]="failed()" />
+} @else {
+  <app-loading />
+}

@@ -1,0 +1,61 @@
+h1 {
+  margin-top: 0.75rem;
+}
+h2 {
+  margin-top: 1.75rem;
+}
+.cartao h2 {
+  margin-top: 0;
+}
+.tag {
+  border-color: var(--osso);
+}
+.tag.ok {
+  border-color: #8fd18f;
+  color: #8fd18f;
+}
+blockquote {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--linha);
+  border-left: 6px solid var(--osso);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+
+  small {
+    display: block;
+    color: var(--apagado);
+  }
+  &.recusa {
+    border-color: var(--aviso);
+  }
+}
+dd {
+  overflow-wrap: anywhere;
+}
+details {
+  margin-top: 1rem;
+
+  img {
+    margin: 0.75rem 0.625rem 0 0;
+    object-fit: cover;
+  }
+}
+.grande {
+  margin: 0 0 0.75rem;
+  font-family: 'Pirata One', serif;
+  font-size: 2.25rem;
+  line-height: 1.1;
+}
+.apagado + .grande {
+  margin-top: -0.75rem;
+}
+.cartao .botao {
+  margin-top: 1rem;
+}
+.segundo {
+  margin-top: 0.75rem;
+}
+.cuidado {
+  white-space: pre-line;
+}

@@ -55,11 +55,13 @@ describe('pedido de orçamento', () => {
     const fill = (name: string, value: string) => {
       const field = element.querySelector<HTMLInputElement>(`[formControlName="${name}"]`)!;
       field.value = value;
-      field.dispatchEvent(new Event(field.tagName === 'SELECT' ? 'change' : 'input'));
+      field.dispatchEvent(new Event('input'));
     };
     fill('clientName', 'Caio');
     fill('idea', 'Serpente');
-    fill('bodyPart', 'braco');
+    [...element.querySelectorAll<HTMLButtonElement>('.chips button')]
+      .find((button) => button.textContent!.trim() === 'Braço')!
+      .click();
     fill('widthCm', '10');
     fill('heightCm', '15');
     element.querySelector<HTMLInputElement>('[formControlName="adultConfirmed"]')!.click();
