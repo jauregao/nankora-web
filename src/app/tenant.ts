@@ -8,6 +8,13 @@ export function slugOf(hostname: string): string | null {
   return label === 'www' || label.includes('.') ? null : label;
 }
 
+/** Caminho no site principal a partir da página de um tatuador: `ana.<domínio>` vira `<domínio>`. */
+export function mainUrl({ protocol, hostname, port }: Location, path: string): string {
+  const slug = slugOf(hostname);
+  const main = slug ? hostname.slice(slug.length + 1) : hostname;
+  return `${protocol}//${main}${port ? `:${port}` : ''}${path}`;
+}
+
 /** Endereço da página do tatuador a partir do site principal. `null` se não der para montar. */
 export function studioUrl(slug: string, { protocol, hostname, port }: Location): string | null {
   const domain = hostname.replace(/^www\./, '');

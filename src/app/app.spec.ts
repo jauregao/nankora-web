@@ -3,69 +3,116 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { BookingPage } from './pages/booking-page';
+import { Session } from './session';
+import { OrderPage } from './pages/order-page';
+import { StudioOrderPage } from './pages/studio-order-page';
 
-describe('integração com a API', () => {
+const studio = {
+  slug: 'ana',
+  displayName: 'Ana Tattoo',
+  bio: null,
+  timeZone: 'America/Sao_Paulo',
+  bodyParts: ['braco'],
+};
+
+describe('pedido de orçamento', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), Session],
     });
   });
 
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
-  it('envia a reserva em UTC para o tatuador da URL', async () => {
+  it('a página do tatuador leva ao pedido no endereço principal', async () => {
     const fixture = TestBed.createComponent(BookingPage);
     fixture.componentRef.setInput('slug', 'ana');
     fixture.detectChanges();
-    TestBed.inject(HttpTestingController).expectOne('/v1/public/ana').flush({
-      slug: 'ana',
-      displayName: 'Ana Tattoo',
-      bio: null,
-      timeZone: 'America/Sao_Paulo',
-      bodyParts: [],
-    });
+    TestBed.inject(HttpTestingController).expectOne('/v1/public/ana').flush(studio);
     await fixture.whenStable();
-    const element = fixture.nativeElement as HTMLElement;
-    const fill = (name: string, value: string) => {
-      const input = element.querySelector<HTMLInputElement>(`[formControlName="${name}"]`)!;
-      input.value = value;
-      input.dispatchEvent(new Event('input'));
-    };
-    fill('clientName', 'Cliente');
-    fill('clientEmail', 'cliente@nankora.test');
-    fill('start', '2027-03-01T14:00');
-    element.querySelector('form')!.dispatchEvent(new Event('submit'));
 
-    const request = TestBed.inject(HttpTestingController).expectOne('/v1/public/ana/bookings');
-    expect(request.request.body.startsAt).toBe(new Date('2027-03-01T14:00').toISOString());
-    expect(request.request.body.endsAt).toBe(new Date('2027-03-01T16:00').toISOString());
-    request.flush({});
+    const link = (fixture.nativeElement as HTMLElement).querySelector('a')!;
+    expect(link.getAttribute('href')).toContain('/pedir/ana');
+    expect(fixture.nativeElement.querySelector('form')).toBeNull();
   });
 
-  it('mostra o orçamento e usa o tempo estimado como duração', async () => {
-    const fixture = TestBed.createComponent(BookingPage);
+  it('sem conta, preenche e só ao enviar pede para entrar', async () => {
+    const fixture = TestBed.createComponent(OrderPage);
     fixture.componentRef.setInput('slug', 'ana');
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne('/v1/public/ana').flush({
-      slug: 'ana',
-      displayName: 'Ana Tattoo',
-      bio: null,
-      timeZone: 'America/Sao_Paulo',
-      bodyParts: ['braco'],
-    });
+    http.expectOne('/bff/user').flush(null, { status: 401, statusText: 'Unauthorized' });
+    http.expectOne('/v1/public/ana').flush(studio);
+    await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
+    const submit = () => element.querySelector('form')!.dispatchEvent(new Event('submit'));
 
-    element.querySelector('app-quote-form form')!.dispatchEvent(new Event('submit'));
-    http
-      .expectOne('/v1/public/ana/quotes')
-      .flush({ minPrice: 300, maxPrice: 400, estimatedMinutes: 150 });
+    submit();
+    await fixture.whenStable();
+    expect(element.querySelector('[role="alert"]')!.textContent).toContain('Informe seu nome.');
+
+    const fill = (name: string, value: string) => {
+      const field = element.querySelector<HTMLInputElement>(`[formControlName="${name}"]`)!;
+      field.value = value;
+      field.dispatchEvent(new Event(field.tagName === 'SELECT' ? 'change' : 'input'));
+    };
+    fill('clientName', 'Caio');
+    fill('idea', 'Serpente');
+    fill('bodyPart', 'braco');
+    fill('widthCm', '10');
+    fill('heightCm', '15');
+    element.querySelector<HTMLInputElement>('[formControlName="adultConfirmed"]')!.click();
+    element.querySelector<HTMLInputElement>('[formControlName="privacy"]')!.click();
+    submit();
     await fixture.whenStable();
 
-    expect(element.querySelector('app-quote-form [role="status"]')!.textContent).toContain(
-      '2 h 30 min',
+    // Nada foi enviado: verify() no fim confirma.
+    expect(element.querySelector('app-sign-in a')!.getAttribute('href')).toBe(
+      '/bff/register?returnUrl=/pedir/ana',
     );
-    expect(element.querySelector<HTMLInputElement>('[formControlName="hours"]')!.value).toBe('2.5');
+  });
+
+  it('o tatuador não aprova fora da faixa e aprova dentro dela', async () => {
+    const order = {
+      id: '1',
+      clientName: 'Caio',
+      clientEmail: 'caio@exemplo.test',
+      idea: 'Serpente',
+      bodyPart: 'braco',
+      widthCm: 10,
+      heightCm: 15,
+      minPrice: 500,
+      maxPrice: 700,
+      estimatedMinutes: 150,
+      status: 'Enviado',
+      photos: 0,
+      messages: [],
+      createdAt: '2027-01-10T12:00:00Z',
+    };
+    const fixture = TestBed.createComponent(StudioOrderPage);
+    fixture.componentRef.setInput('id', '1');
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/v1/studio/orders/1').flush(order);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    const approve = async (value: string) => {
+      const price = element.querySelector<HTMLInputElement>('input[type="number"]')!;
+      price.value = value;
+      price.dispatchEvent(new Event('input'));
+      element.querySelector('form')!.dispatchEvent(new Event('submit'));
+      await fixture.whenStable();
+    };
+
+    await approve('900');
+    expect(element.textContent).toContain('dentro da faixa');
+
+    await approve('600');
+    const request = http.expectOne('/v1/studio/orders/1/approve');
+    expect(request.request.body).toEqual({ price: 600, minutes: 150, message: '' });
+    request.flush({ ...order, status: 'Aprovado', price: 600, minutes: 150 });
+    await fixture.whenStable();
+    expect(element.textContent).toContain('O cliente foi avisado');
   });
 });
