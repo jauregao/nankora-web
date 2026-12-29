@@ -63,6 +63,29 @@ export interface Profile {
   bio: string | null;
 }
 
+export type FlashStatus = 'Disponivel' | 'Reservado' | 'Vendido';
+
+/** Um flash ou uma foto da galeria; nome, preço, tamanho e situação são só dos flashes. */
+export interface ShowcaseItem {
+  id: string;
+  kind: 'flash' | 'gallery';
+  name: string | null;
+  price: number | null;
+  sizeCm: number | null;
+  status: FlashStatus | null;
+}
+
+export interface Showcase {
+  flashes: ShowcaseItem[];
+  gallery: ShowcaseItem[];
+}
+
+export const flashStatuses: Record<FlashStatus, string> = {
+  Disponivel: 'Disponível',
+  Reservado: 'Reservado',
+  Vendido: 'Vendido',
+};
+
 export interface PriceTable {
   pricePerCm2: number;
   minimumPrice: number;

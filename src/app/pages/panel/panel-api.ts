@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { OnboardingData } from '../../api';
+import { OnboardingData, Showcase, ShowcaseItem } from '../../api';
 
 export interface Session {
   id: string;
@@ -110,6 +110,22 @@ export class PanelApi {
 
   saveSettings(section: Section, data: OnboardingData) {
     return this.http.put<Settings>(`/v1/studio/settings/${section}`, data);
+  }
+
+  showcase() {
+    return this.http.get<Showcase>('/v1/studio/showcase');
+  }
+
+  addShowcase(form: FormData) {
+    return this.http.post<ShowcaseItem>('/v1/studio/showcase', form);
+  }
+
+  changeFlash(id: string, form: FormData) {
+    return this.http.put<ShowcaseItem>(`/v1/studio/showcase/${id}`, form);
+  }
+
+  removeShowcase(id: string) {
+    return this.http.delete<void>(`/v1/studio/showcase/${id}`);
   }
 
   slots(date: string, minutes: number) {

@@ -94,6 +94,10 @@ export function routesFor(slug: string | null): Routes {
           path: 'configuracoes',
           loadComponent: () => import('./pages/panel/settings-page').then((m) => m.SettingsPage),
         },
+        {
+          path: 'flashes',
+          loadComponent: () => import('./pages/panel/showcase-page').then((m) => m.ShowcasePage),
+        },
         { path: 'precos', component: PricesPage },
         { path: 'assistente', component: AssistantPage },
       ],
