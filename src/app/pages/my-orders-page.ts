@@ -2,7 +2,7 @@ import { CurrencyPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Order, Orders, orderStatusNames } from '../orders';
+import { Order, OrderStatus, Orders, orderStatusNames, studioDay } from '../orders';
 import { Loading } from '../ui/loading';
 import { SignIn } from '../ui/sign-in';
 import { State } from '../ui/state';
@@ -19,13 +19,15 @@ import { State } from '../ui/state';
     } @else if (orders(); as orders) {
       @for (order of orders; track order.id) {
         <a class="cartao pedido" [routerLink]="['/meus-pedidos', order.id]">
-          <span class="situacao" [class.espera]="order.status === 'InfoPedida'">{{
+          <span class="situacao" [class.espera]="waiting.includes(order.status)">{{
             names[order.status]
           }}</span>
           <b>{{ order.idea }}</b>
           <span class="apagado">
             {{ order.studioName }}
-            @if (order.status === 'Aprovado') {
+            @if (order.booking) {
+              · {{ day(order.booking.startsAt) }}
+            } @else if (order.status === 'Aprovado') {
               · {{ order.price | currency: 'BRL' }}
             } @else if (order.status === 'InfoPedida') {
               · tem uma pergunta para você
@@ -72,6 +74,9 @@ import { State } from '../ui/state';
 })
 export class MyOrdersPage {
   protected readonly names = orderStatusNames;
+  protected readonly day = studioDay;
+  /** O que depende do cliente, em destaque. */
+  protected readonly waiting: OrderStatus[] = ['InfoPedida', 'Aprovado', 'ComprovanteRecusado'];
   protected readonly orders = signal<Order[] | null>(null);
   protected readonly signedOut = signal(false);
   protected readonly failed = signal(false);

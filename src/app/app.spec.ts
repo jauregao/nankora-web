@@ -111,7 +111,13 @@ describe('pedido de orçamento', () => {
     await approve('600');
     const request = http.expectOne('/v1/studio/orders/1/approve');
     expect(request.request.body).toEqual({ price: 600, minutes: 150, message: '' });
-    request.flush({ ...order, status: 'Aprovado', price: 600, minutes: 150 });
+    request.flush({
+      ...order,
+      status: 'Aprovado',
+      price: 600,
+      minutes: 150,
+      bookBy: '2027-01-17T09:00:00-03:00',
+    });
     await fixture.whenStable();
     expect(element.textContent).toContain('O cliente foi avisado');
   });

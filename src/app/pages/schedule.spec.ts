@@ -1,0 +1,157 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { routesFor } from '../app.routes';
+import { Session } from '../session';
+import { StudioOrderPage } from './studio-order-page';
+
+const start = '2027-01-12T14:00:00-03:00';
+const availability = {
+  minutes: 180,
+  timeZone: 'America/Sao_Paulo',
+  deposit: { amount: 225, pixKeyType: 'email', pixKey: 'pix@exemplo.test', pixName: 'Marina' },
+  days: [{ date: '2027-01-12', starts: [start] }],
+};
+const order = {
+  id: '1',
+  studioSlug: 'corvo',
+  studioName: 'Estúdio Corvo',
+  idea: 'Serpente',
+  bodyPart: 'perna',
+  widthCm: 10,
+  heightCm: 15,
+  minPrice: 612,
+  maxPrice: 828,
+  price: 750,
+  minutes: 180,
+  status: 'Aprovado',
+  note: null,
+  photos: 0,
+  messages: [],
+  bookBy: '2027-01-05T10:00:00-03:00',
+  updatedAt: '2026-12-29T10:00:00Z',
+  booking: null,
+};
+const booking = {
+  id: '7',
+  status: 'Recusada',
+  startsAt: start,
+  endsAt: '2027-01-12T17:00:00-03:00',
+  deposit: 225,
+  proofDeadline: '2026-12-30T18:00:00-03:00',
+  rejectionNote: 'O valor é R$ 22,50.',
+};
+
+describe('marcar o horário', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routesFor(null), withComponentInputBinding()),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        Session,
+      ],
+    });
+  });
+
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
+
+  async function open(url: string) {
+    const harness = await RouterTestingHarness.create(url);
+    const element = harness.fixture.nativeElement as HTMLElement;
+    const http = TestBed.inject(HttpTestingController);
+    const text = () => {
+      harness.detectChanges();
+      return element.textContent!.replace(/\s+/g, ' ');
+    };
+    const click = (selector: string) => {
+      element.querySelector<HTMLElement>(selector)!.click();
+      text();
+    };
+    const attach = (type = 'application/pdf') => {
+      const input = element.querySelector<HTMLInputElement>('input[type="file"]')!;
+      const file = new File(['%PDF-'], 'comprovante.pdf', { type });
+      Object.defineProperty(input, 'files', { value: [file], configurable: true });
+      input.dispatchEvent(new Event('change'));
+      text();
+    };
+    const submit = () => {
+      element.querySelector('form')!.dispatchEvent(new Event('submit'));
+      text();
+    };
+    return { element, http, text, click, attach, submit };
+  }
+
+  it('escolhe o dia e a hora, vê o sinal e manda o comprovante junto', async () => {
+    const page = await open('/meus-pedidos/1/horario');
+    page.http.expectOne('/v1/orders/1/availability').flush(availability);
+    page.text();
+
+    page.click('[data-date="2027-01-12"]');
+    page.click('.horarios button');
+    expect(page.text()).toContain('Ter, 12/01 · 14:00 às 17:00');
+    expect(page.text()).toContain('pix@exemplo.test');
+
+    page.submit();
+    expect(page.text()).toContain('Escolha o arquivo');
+
+    page.attach();
+    page.submit();
+    const request = page.http.expectOne('/v1/orders/1/booking');
+    expect((request.request.body as FormData).get('startsAt')).toBe(start);
+    expect(request.request.headers.has('Idempotency-Key')).toBe(true);
+
+    // Outro cliente ficou com o horário: o calendário é lido de novo.
+    request.flush(null, { status: 409, statusText: 'Conflict' });
+    page.http.expectOne('/v1/orders/1/availability').flush({ ...availability, days: [] });
+    expect(page.text()).toContain('Sem horário livre');
+  });
+
+  it('comprovante recusado mostra o motivo e aceita outro', async () => {
+    const page = await open('/meus-pedidos/1');
+    page.http.expectOne('/v1/orders/1').flush({ ...order, status: 'ComprovanteRecusado', booking });
+    expect(page.text()).toContain('O valor é R$ 22,50.');
+    expect(page.text()).toContain('30/12 às 18:00');
+
+    page.attach();
+    page.submit();
+    page.http.expectOne('/v1/orders/1/proof').flush({
+      ...order,
+      status: 'EmAnalise',
+      booking: { ...booking, status: 'EmAnalise', rejectionNote: null },
+    });
+    expect(page.text()).toContain('Falta Estúdio Corvo conferir');
+  });
+
+  it('o tatuador confirma o comprovante e o pedido é lido de novo', async () => {
+    const fixture = TestBed.createComponent(StudioOrderPage);
+    fixture.componentRef.setInput('id', '1');
+    const element = fixture.nativeElement as HTMLElement;
+    const http = TestBed.inject(HttpTestingController);
+    const text = () => {
+      fixture.detectChanges();
+      return element.textContent!.replace(/\s+/g, ' ');
+    };
+    text();
+    const waiting = {
+      ...order,
+      status: 'EmAnalise',
+      createdAt: '2026-12-28T10:00:00Z',
+      booking: { ...booking, status: 'EmAnalise', rejectionNote: null },
+    };
+    http.expectOne('/v1/studio/orders/1').flush(waiting);
+    expect(text()).toContain('Conferir comprovante');
+
+    const buttons = [...element.querySelectorAll('button')];
+    buttons.find((b) => b.textContent!.includes('Confirmar sessão'))!.click();
+    http.expectOne('/v1/bookings/7/approve').flush({ status: 'Confirmada' });
+    http.expectOne('/v1/studio/orders/1').flush({
+      ...waiting,
+      status: 'Confirmada',
+      booking: { ...waiting.booking, status: 'Confirmada' },
+    });
+    expect(text()).toContain('Sessão confirmada');
+  });
+});

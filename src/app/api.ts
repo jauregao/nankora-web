@@ -2,19 +2,14 @@ import { HttpClient, HttpInterceptorFn } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { SavedConversation } from './chat';
 
-export interface NewBooking {
-  clientName: string;
-  clientEmail: string;
-  startsAt: string;
-  endsAt: string;
-}
-
 export interface Booking {
   id: string;
   clientName: string;
   startsAt: string;
   endsAt: string;
   status: string;
+  /** O pedido que virou esta reserva. */
+  orderId: string | null;
 }
 
 export interface BookingPage {
@@ -57,14 +52,6 @@ export const bodyPartNames: Record<string, string> = {
   perna: 'Perna',
   pescoco: 'Pescoço',
 };
-
-export interface ProofStatus {
-  tattooerName: string;
-  startsAt: string;
-  endsAt: string;
-  status: string;
-  proofDeadline: string;
-}
 
 export interface Profile {
   displayName: string;
@@ -177,8 +164,6 @@ export interface PricePreview {
 export const csrf: HttpInterceptorFn = (request, next) =>
   next(request.method === 'GET' ? request : request.clone({ setHeaders: { 'X-CSRF': '1' } }));
 
-const decision = () => ({ 'Idempotency-Key': crypto.randomUUID() });
-
 /** Caminhos relativos: em desenvolvimento o proxy do Angular encaminha tudo ao gateway. */
 @Injectable({ providedIn: 'root' })
 export class Api {
@@ -200,25 +185,6 @@ export class Api {
 
   quote(slug: string, request: QuoteRequest) {
     return this.http.post<Quote>(`/v1/public/${encodeURIComponent(slug)}/quotes`, request);
-  }
-
-  // O token vai num cabeçalho, para não aparecer em logs.
-  proofStatus(token: string) {
-    return this.http.get<ProofStatus>('/v1/public/proof', {
-      headers: { 'X-Booking-Token': token },
-    });
-  }
-
-  sendProof(token: string, file: File, idempotencyKey: string) {
-    const body = new FormData();
-    body.append('file', file);
-    return this.http.post<{ status: string }>('/v1/public/proof', body, {
-      headers: { 'X-Booking-Token': token, 'Idempotency-Key': idempotencyKey },
-    });
-  }
-
-  createBooking(slug: string, booking: NewBooking) {
-    return this.http.post<Booking>(`/v1/public/${encodeURIComponent(slug)}/bookings`, booking);
   }
 
   user() {
@@ -267,14 +233,6 @@ export class Api {
     const params: Record<string, string | number> = { page };
     if (status) params['status'] = status;
     return this.http.get<BookingPage>('/v1/bookings', { params });
-  }
-
-  approve(id: string) {
-    return this.http.post(`/v1/bookings/${id}/approve`, null, { headers: decision() });
-  }
-
-  reject(id: string, reasonCode: string) {
-    return this.http.post(`/v1/bookings/${id}/reject`, { reasonCode }, { headers: decision() });
   }
 
   profile() {

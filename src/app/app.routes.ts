@@ -11,13 +11,8 @@ import { LegalPage } from './pages/legal-page';
 import { LoginPage } from './pages/login-page';
 import { PanelPage } from './pages/panel-page';
 import { PricesPage } from './pages/prices-page';
-import { ProofPage } from './pages/proof-page';
 import { RegisterPage } from './pages/register-page';
-import { MyOrderPage } from './pages/my-order-page';
-import { MyOrdersPage } from './pages/my-orders-page';
 import { OrderPage } from './pages/order-page';
-import { OrdersPage } from './pages/orders-page';
-import { StudioOrderPage } from './pages/studio-order-page';
 import { mainUrl, studioUrl } from './tenant';
 
 /** Links antigos (`/ana`) continuam valendo: levam para `ana.<domínio>`. */
@@ -38,10 +33,9 @@ const toMainHost =
     return false;
   };
 
+// As telas de quem tem conta só descem quando são abertas: o pacote inicial é o da home e da página pública.
 /** O endereço decide o site: `slug` é a página de um tatuador; `null`, a home e a área dele. */
 export function routesFor(slug: string | null): Routes {
-  const proof = { path: 'comprovante', component: ProofPage };
-
   if (slug) {
     return [
       {
@@ -61,7 +55,6 @@ export function routesFor(slug: string | null): Routes {
             canActivate: [toMainHost(`/register?returnUrl=/pedir/${slug}`)],
             children: [],
           },
-          proof,
         ],
       },
       { path: '**', redirectTo: '' },
@@ -74,8 +67,14 @@ export function routesFor(slug: string | null): Routes {
       component: PanelLayout,
       children: [
         { path: '', pathMatch: 'full', component: PanelPage },
-        { path: 'orcamentos', component: OrdersPage },
-        { path: 'orcamentos/:id', component: StudioOrderPage },
+        {
+          path: 'orcamentos',
+          loadComponent: () => import('./pages/orders-page').then((m) => m.OrdersPage),
+        },
+        {
+          path: 'orcamentos/:id',
+          loadComponent: () => import('./pages/studio-order-page').then((m) => m.StudioOrderPage),
+        },
         { path: 'precos', component: PricesPage },
         { path: 'assistente', component: AssistantPage },
       ],
@@ -93,9 +92,18 @@ export function routesFor(slug: string | null): Routes {
         { path: 'register', component: RegisterPage },
         { path: 'pedir/:slug', component: OrderPage },
         { path: 'pedir/:slug/chat', component: ChatPage },
-        { path: 'meus-pedidos', component: MyOrdersPage },
-        { path: 'meus-pedidos/:id', component: MyOrderPage },
-        proof,
+        {
+          path: 'meus-pedidos',
+          loadComponent: () => import('./pages/my-orders-page').then((m) => m.MyOrdersPage),
+        },
+        {
+          path: 'meus-pedidos/:id',
+          loadComponent: () => import('./pages/my-order-page').then((m) => m.MyOrderPage),
+        },
+        {
+          path: 'meus-pedidos/:id/horario',
+          loadComponent: () => import('./pages/schedule-page').then((m) => m.SchedulePage),
+        },
         { path: ':slug', canActivate: [toStudioHost], children: [] },
       ],
     },

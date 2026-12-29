@@ -2,7 +2,7 @@ import { Component, input } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { SiteHeader } from './site-header';
 
-/** Telas sem login: home, entrada, página do tatuador e comprovante. */
+/** Telas com o cabeçalho simples: entrada, página do tatuador e pedidos do cliente. */
 @Component({
   selector: 'app-public-layout',
   imports: [RouterLink, RouterOutlet, SiteHeader],
