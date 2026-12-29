@@ -1,4 +1,4 @@
-import { PlatformLocation, registerLocaleData } from '@angular/common';
+import { registerLocaleData } from '@angular/common';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import localePt from '@angular/common/locales/pt';
 import {
@@ -11,7 +11,7 @@ import { provideClientHydration, withEventReplay } from '@angular/platform-brows
 import { ROUTES, provideRouter, withComponentInputBinding } from '@angular/router';
 import { csrf } from './api';
 import { routesFor } from './app.routes';
-import { slugOf } from './tenant';
+import { SITE_HOSTNAME, slugOf } from './tenant';
 
 registerLocaleData(localePt);
 
@@ -25,7 +25,7 @@ export const appConfig: ApplicationConfig = {
     {
       provide: ROUTES,
       multi: true,
-      useFactory: () => routesFor(slugOf(inject(PlatformLocation).hostname)),
+      useFactory: () => routesFor(slugOf(inject(SITE_HOSTNAME))),
     },
     // Cliques feitos antes de a página do servidor ganhar vida são guardados e repetidos.
     provideClientHydration(withEventReplay()),
