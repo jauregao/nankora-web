@@ -6,7 +6,7 @@ export const privacy = [
   },
   {
     title: 'O que coletamos',
-    html: '<ul><li><b>Tatuador:</b> nome, e-mail, dados do estúdio, preços, horários e chave Pix.</li><li><b>Pedido de acesso ao piloto:</b> o e-mail de quem tentou entrar sem convite.</li><li><b>Cliente:</b> nome, e-mail, pedido, imagens de referência, horários e comprovante do Pix. O pedido e as fotos vão para o estúdio escolhido; antes de enviar, ficam guardados no seu navegador por um dia.</li><li><b>Ficha de saúde:</b> alergias, diabetes, queloide, anticoagulante, gravidez e observações.</li><li><b>Uso:</b> registros de acesso e de erro, sem dados pessoais.</li></ul>',
+    html: '<ul><li><b>Tatuador:</b> nome, e-mail, dados do estúdio, preços, horários e chave Pix.</li><li><b>Pedido de acesso ao piloto:</b> o e-mail de quem tentou entrar sem convite.</li><li><b>Conta:</b> nome, e-mail e senha, guardada de forma que ninguém consegue ler.</li><li><b>Cliente:</b> nome, e-mail, pedido, imagens de referência, horários e comprovante do Pix. O pedido e as fotos vão para o estúdio escolhido; antes de enviar, ficam guardados no seu navegador por um dia.</li><li><b>Ficha de saúde:</b> alergias, diabetes, queloide, anticoagulante, gravidez e observações.</li><li><b>Uso:</b> registros de acesso e de erro, sem dados pessoais.</li></ul>',
   },
   {
     title: 'Para que usamos',
@@ -49,7 +49,7 @@ export const terms = [
   },
   {
     title: 'Contas',
-    html: '<p>É preciso ter 18 anos ou mais e informar dados verdadeiros. Você cuida da sua senha. O endereço da página do estúdio não muda depois de publicado.</p>',
+    html: '<p>Para pedir orçamento ou usar o chat é preciso ter conta. É preciso ter 18 anos ou mais e informar dados verdadeiros. Você cuida da sua senha. O endereço da página do estúdio não muda depois de publicado.</p>',
   },
   {
     title: 'Dinheiro',

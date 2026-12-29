@@ -6,7 +6,6 @@ import { AssistantPage } from './pages/assistant-page';
 import { PublicLayout } from './layouts/public-layout';
 import { BookingPage } from './pages/booking-page';
 import { ChatPage } from './pages/chat-page';
-import { ClientAccountPage } from './pages/client-account-page';
 import { HomePage } from './pages/home-page';
 import { LegalPage } from './pages/legal-page';
 import { LoginPage } from './pages/login-page';
@@ -30,7 +29,7 @@ const toStudioHost: CanActivateFn = (route) => {
   return false;
 };
 
-/** `<slug>.<domínio>/pedir` leva ao pedido no site principal, onde fica a conta do cliente. */
+/** Na página do tatuador, pedido e login só levam ao site principal, onde fica a conta. */
 const toMainHost =
   (path: string): CanActivateFn =>
   () => {
@@ -52,8 +51,16 @@ export function routesFor(slug: string | null): Routes {
         children: [
           { path: '', pathMatch: 'full', component: BookingPage, data: { slug } },
           { path: 'pedir', canActivate: [toMainHost(`/pedir/${slug}`)], children: [] },
-          { path: 'login', component: ClientAccountPage, data: { heading: 'Entrar' } },
-          { path: 'register', component: ClientAccountPage, data: { heading: 'Criar conta' } },
+          {
+            path: 'login',
+            canActivate: [toMainHost(`/login?returnUrl=/pedir/${slug}`)],
+            children: [],
+          },
+          {
+            path: 'register',
+            canActivate: [toMainHost(`/register?returnUrl=/pedir/${slug}`)],
+            children: [],
+          },
           proof,
         ],
       },
