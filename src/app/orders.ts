@@ -71,7 +71,7 @@ export interface Order {
   minutes: number | null;
   note: string | null;
   photos: number;
-  messages: { from: 'studio' | 'client'; text: string; at: string }[];
+  messages: { from: 'studio' | 'client' | 'decline'; text: string; at: string }[];
   createdAt: string;
   updatedAt: string;
   /** Até quando dá para marcar, com o pedido aprovado. */
@@ -276,8 +276,8 @@ export class Orders {
     return this.http.post<Order>(`/v1/studio/orders/${id}/reject`, { text });
   }
 
-  decline(id: string) {
-    return this.http.post<Order>(`/v1/orders/${id}/decline`, null);
+  decline(id: string, reason: string) {
+    return this.http.post<Order>(`/v1/orders/${id}/decline`, { text: reason });
   }
 
   cancelSession(id: string) {

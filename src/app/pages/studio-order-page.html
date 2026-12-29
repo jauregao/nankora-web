@@ -58,10 +58,12 @@
                 {{
                   message.from === 'studio'
                     ? 'Sua pergunta'
-                    : firstName(order) + ' respondeu em ' + short(message.at)
+                    : firstName(order) +
+                      (message.from === 'decline' ? ' recusou em ' : ' respondeu em ') +
+                      short(message.at)
                 }}
               </p>
-              <p class="fala" [class.resposta]="message.from === 'client'">{{ message.text }}</p>
+              <p class="fala" [class.resposta]="message.from !== 'studio'">{{ message.text }}</p>
             }
 
             @if (order.photos) {

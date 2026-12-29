@@ -324,6 +324,19 @@
         [text]="order.studioName + ' é avisado. Não dá para desfazer.'"
         (closed)="asked.set(null)"
       >
+        <p id="motivo">Motivo (se quiser dizer)</p>
+        <div class="chips" role="group" aria-labelledby="motivo">
+          @for (option of reasons; track option) {
+            <button type="button" [attr.aria-pressed]="reason() === option" (click)="reason.set(option)">
+              {{ option }}
+            </button>
+          }
+        </div>
+        @if (reason() === 'Outros') {
+          <label
+            >Escreva o motivo <textarea [formControl]="otherReason" rows="3" maxlength="500"></textarea>
+          </label>
+        }
         <button type="button" class="cheio" (click)="confirm('decline')">Recusar</button>
         <button type="button" class="secundario cheio" (click)="asked.set(null)">Voltar</button>
       </app-sheet>

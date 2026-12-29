@@ -143,8 +143,11 @@ describe('marcar o horário', () => {
     page.text();
     page.click('.ligacao');
     expect(page.text()).toContain('Recusar o orçamento?');
+    page.click('app-sheet .chips button');
     page.click('app-sheet button.cheio');
-    page.http.expectOne('/v1/orders/1/decline').flush({ ...order, status: 'Desistido' });
+    const request = page.http.expectOne('/v1/orders/1/decline');
+    expect(request.request.body).toEqual({ text: 'Preço' });
+    request.flush({ ...order, status: 'Desistido' });
     expect(page.text()).toContain('Você recusou o orçamento');
     page.http.match('/v1/orders/1/availability').forEach((request) => request.flush(availability));
   });

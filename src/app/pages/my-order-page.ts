@@ -76,6 +76,15 @@ export class MyOrderPage {
   });
   /** A folha aberta: recusar o orçamento, cancelar ou remarcar a sessão. */
   protected readonly asked = signal<'decline' | 'cancel' | 'move' | null>(null);
+  protected readonly reasons = [
+    'Preço',
+    'Prazo',
+    'Desisti da tatuagem',
+    'Vou fazer em outro estúdio',
+    'Outros',
+  ];
+  protected readonly reason = signal('');
+  protected readonly otherReason = new FormControl('', { nonNullable: true });
   /** Só o que ainda não começou dá para cancelar; remarcar, até 48 horas antes. */
   protected readonly upcoming = computed(() => {
     const booking = this.order()?.booking;
@@ -192,11 +201,14 @@ export class MyOrderPage {
 
   protected confirm(action: 'decline' | 'cancel') {
     if (this.sending()) return;
+    const reason = this.reason() === 'Outros' ? this.otherReason.value.trim() : this.reason();
     this.asked.set(null);
     this.sending.set(true);
     this.problem.set('');
     const request =
-      action === 'decline' ? this.orders.decline(this.id()) : this.orders.cancelSession(this.id());
+      action === 'decline'
+        ? this.orders.decline(this.id(), reason)
+        : this.orders.cancelSession(this.id());
     request.subscribe({
       next: (order) => this.changed(order),
       error: (error: HttpErrorResponse) => this.refused(error),
