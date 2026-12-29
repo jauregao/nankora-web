@@ -15,7 +15,8 @@ import { loader } from './load';
     <h1>Visão geral</h1>
     @if (view.data(); as data) {
       <p class="sub">
-        {{ data.at | date: "EEEE, d 'de' MMMM 'de' y" }} · atualizado às {{ data.at | date: 'HH:mm' }}
+        {{ data.at | date: "EEEE, d 'de' MMMM 'de' y" }} · atualizado às
+        {{ data.at | date: 'HH:mm' }}
       </p>
 
       @if (total() === 0) {
@@ -35,13 +36,27 @@ import { loader } from './load';
         </div>
         <p class="sub">A cobrança ainda não está ligada: os números de assinatura ficam zerados.</p>
 
-        @if (data.pilotPending) {
+        @if (data.pilotPending || data.deadLetters) {
           <section>
             <h2>Precisa de você</h2>
-            <div class="aviso">
-              <b>{{ data.pilotPending }} {{ data.pilotPending === 1 ? 'pedido' : 'pedidos' }} de acesso ao piloto</b>
-              <a routerLink="/admin/piloto">Ver piloto</a>
-            </div>
+            @if (data.deadLetters) {
+              <div class="aviso">
+                <b
+                  >Fila morta do Booking com {{ data.deadLetters }}
+                  {{ data.deadLetters === 1 ? 'mensagem' : 'mensagens' }}</b
+                >
+                <a routerLink="/admin/sistema">Ver sistema</a>
+              </div>
+            }
+            @if (data.pilotPending) {
+              <div class="aviso">
+                <b
+                  >{{ data.pilotPending }} {{ data.pilotPending === 1 ? 'pedido' : 'pedidos' }} de
+                  acesso ao piloto</b
+                >
+                <a routerLink="/admin/piloto">Ver piloto</a>
+              </div>
+            }
           </section>
         }
 
