@@ -99,7 +99,8 @@ button.menu:active:not(:disabled) {
   background: var(--sangue);
   border: 2px solid var(--sangue);
   color: var(--preto);
-  font-size: 16px;
+  /* Texto grande (19px em negrito): preto sobre o vermelho dá 3,98:1. */
+  font-size: 19px;
   font-weight: 700;
   text-decoration: none;
 }
@@ -352,6 +353,10 @@ h1 {
 
   h2 {
     font-size: 72px;
+  }
+
+  p {
+    font-size: 19px;
   }
 
   .b {

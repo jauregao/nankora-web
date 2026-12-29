@@ -173,6 +173,8 @@ describe('marcar o horário', () => {
     const page = await open('/meus-pedidos/1');
     page.http.expectOne('/v1/orders/1').flush(order);
     page.text();
+    // O tema do estúdio vem com a página dele.
+    page.http.expectOne('/v1/public/corvo').flush({});
     page.click('.ligacao');
     expect(page.text()).toContain('Recusar o orçamento?');
     page.click('app-sheet .chips button');

@@ -8,6 +8,8 @@ export interface FrameView {
   wide?: boolean;
   /** A tela desenha o próprio cabeçalho e ocupa a largura toda. */
   bare?: boolean;
+  /** Variáveis de estilo do tema do estúdio (`ui/theme.ts`); sem elas, o visual do Nankora. */
+  theme?: Record<string, string> | null;
 }
 
 @Injectable({ providedIn: 'root' })

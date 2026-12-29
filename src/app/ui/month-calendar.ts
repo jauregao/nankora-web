@@ -180,7 +180,7 @@ const longName = (date: string) => {
       }
     }
     .grade span {
-      color: #5c5663;
+      color: var(--dia-cheio, #807888);
     }
     .grade .livre {
       background: var(--osso);
