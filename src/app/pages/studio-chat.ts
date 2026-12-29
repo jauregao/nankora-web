@@ -21,7 +21,8 @@ const maxQuestion = 500;
 const maxTurns = 30;
 
 /** O que impede a conversa de seguir; cada um tem um cartão no desenho (quadro E8). */
-type Problem = 'sem-resposta' | 'sessao' | 'muitas' | 'limite-do-dia' | 'robo' | 'sem-verificacao';
+type Problem =
+  'sem-resposta' | 'sessao' | 'muitas' | 'limite-do-dia' | 'robo' | 'sem-verificacao' | 'desligado';
 
 /** O que volta à tela depois de entrar de novo, por até 24 horas. */
 interface Kept {
@@ -76,6 +77,11 @@ const keptFor = 24 * 60 * 60 * 1000;
         <div class="cartao aviso" role="alert">
           <b>O assistente volta amanhã</b>
           <p>Ele já atendeu o limite de hoje. O pedido pelo formulário funciona normalmente.</p>
+        </div>
+      } @else if (problem() === 'desligado') {
+        <div class="cartao aviso" role="alert">
+          <b>O chat está desligado</b>
+          <p>O pedido pelo formulário funciona normalmente.</p>
         </div>
       } @else if (problem() === 'robo') {
         <p class="mensagem erro" role="alert">Confirme que você não é um robô e envie de novo.</p>
@@ -320,7 +326,12 @@ export class StudioChat implements OnInit {
   /** Sem campo para escrever: só resta o formulário ou recomeçar. */
   protected closed() {
     const problem = this.problem();
-    return this.full() || problem === 'limite-do-dia' || problem === 'sem-verificacao';
+    return (
+      this.full() ||
+      problem === 'limite-do-dia' ||
+      problem === 'sem-verificacao' ||
+      problem === 'desligado'
+    );
   }
 
   /** Só quem vai escrever pede a configuração: a página não faz uma requisição a mais. */
@@ -480,6 +491,7 @@ function problemOf(error: unknown): Problem {
   if (!(error instanceof ChatFailure)) return 'sem-resposta';
   if (error.status === 401) return 'sessao';
   if (error.status === 429) return 'muitas';
+  if (error.type === 'chat-off') return 'desligado';
   if (error.status === 403) return 'robo';
   return error.type === 'daily-limit' ? 'limite-do-dia' : 'sem-resposta';
 }

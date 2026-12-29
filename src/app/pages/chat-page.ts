@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, input, signal } from '@angular/core';
 import { toObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { catchError, of, switchMap } from 'rxjs';
 import { Api } from '../api';
 import { Loading } from '../ui/loading';
@@ -51,6 +51,7 @@ export class ChatPage {
   readonly slug = input.required<string>();
 
   private readonly api = inject(Api);
+  private readonly router = inject(Router);
   protected readonly name = signal('o tatuador');
   protected readonly signedIn = signal(false);
   protected readonly signedOut = signal(false);
@@ -67,6 +68,11 @@ export class ChatPage {
         switchMap((slug) => this.api.studio(slug).pipe(catchError(() => of(null)))),
         takeUntilDestroyed(),
       )
-      .subscribe((studio) => this.name.set(studio?.displayName ?? 'o tatuador'));
+      .subscribe((studio) => {
+        this.name.set(studio?.displayName ?? 'o tatuador');
+        // Chat desligado pelo estúdio: fica o formulário.
+        if (studio?.chat === false)
+          void this.router.navigate(['/pedir', this.slug()], { replaceUrl: true });
+      });
   }
 }
