@@ -1,0 +1,193 @@
+<a class="voltar" routerLink="/painel/configuracoes">‹ Configurações</a>
+<h1>Taxa do estúdio</h1>
+<p class="apagado intro">
+  Para quem paga para tatuar em um estúdio. É opcional, só você vê, e o Nankora não paga nem cobra:
+  só faz a conta e te lembra.
+</p>
+
+@if (failed()) {
+  <app-state kind="erro" heading="Não carregou" text="Confira a internet e tente de novo.">
+    <button type="button" (click)="load()">Tentar de novo</button>
+  </app-state>
+} @else if (form(); as form) {
+  <div class="colunas">
+    <div>
+      <form class="caixa-form" (submit)="$event.preventDefault(); save()">
+        <label class="chave">
+          <span>Eu pago taxa ao estúdio</span>
+          <input
+            type="checkbox"
+            role="switch"
+            [checked]="form.enabled"
+            (change)="toggle($any($event.target).checked)"
+          />
+        </label>
+
+        @if (form.enabled) {
+          <label
+            >Onde você tatua
+            <input
+              maxlength="80"
+              [value]="form.place"
+              (input)="set({ place: $any($event.target).value })"
+          /></label>
+
+          <p class="rotulo" id="modelo">Como o estúdio cobra</p>
+          <div class="chips" role="group" aria-labelledby="modelo">
+            @for (option of models; track option[0]) {
+              <button
+                type="button"
+                [attr.aria-pressed]="form.model === option[0]"
+                (click)="chooseModel(option[0])"
+              >
+                {{ option[1] }}
+              </button>
+            }
+          </div>
+
+          <label
+            >{{
+              form.model === 'percent'
+                ? 'Porcentagem de cada tattoo'
+                : form.model === 'day'
+                  ? 'Valor por dia'
+                  : 'Valor por mês'
+            }}
+            <input
+              inputmode="decimal"
+              [value]="form.value"
+              (input)="set({ value: $any($event.target).value })"
+          /></label>
+
+          @if (form.model !== 'month') {
+            <p class="rotulo" id="ciclo">De quanto em quanto tempo você acerta</p>
+            <div class="chips" role="group" aria-labelledby="ciclo">
+              @for (option of cycles; track option[0]) {
+                <button
+                  type="button"
+                  [attr.aria-pressed]="form.cycle === option[0]"
+                  (click)="set({ cycle: option[0] })"
+                >
+                  {{ option[1] }}
+                </button>
+              }
+            </div>
+          }
+
+          @if (monthly()) {
+            <label
+              >Vence todo dia
+              <input
+                type="number"
+                min="1"
+                max="31"
+                [value]="form.monthDay"
+                (input)="set({ monthDay: $any($event.target).value })"
+            /></label>
+          } @else {
+            <label
+              >Dia do acerto
+              <select (change)="set({ weekDay: +$any($event.target).value })">
+                @for (day of weekDays; track day[0]) {
+                  <option [value]="day[0]" [selected]="day[0] === form.weekDay">
+                    {{ day[1] }}
+                  </option>
+                }
+              </select></label
+            >
+          }
+          @if (form.model !== 'percent') {
+            <p class="ajuda apagado">
+              {{
+                form.model === 'day'
+                  ? 'Conta os dias com pelo menos uma sessão realizada. Dá para corrigir o número de dias antes de pagar.'
+                  : 'O valor é fixo, com ou sem sessão no mês.'
+              }}
+            </p>
+          }
+
+          <label class="chave">
+            <span>Me lembrar de pagar</span>
+            <input
+              type="checkbox"
+              role="switch"
+              [checked]="form.reminder"
+              (change)="set({ reminder: $any($event.target).checked })"
+            />
+          </label>
+          @if (form.reminder) {
+            <label
+              >Avisar antes
+              <select (change)="set({ reminderDays: +$any($event.target).value })">
+                @for (days of notices; track days) {
+                  <option [value]="days" [selected]="days === form.reminderDays">
+                    {{
+                      days === 0
+                        ? 'Só no dia'
+                        : days + (days === 1 ? ' dia' : ' dias') + ' antes e no dia'
+                    }}
+                  </option>
+                }
+              </select></label
+            >
+            <p class="ajuda apagado">Por e-mail e no Início. Para quando você marcar como pago.</p>
+          }
+        }
+
+        @if (errors().length) {
+          <ul class="mensagem erro" role="alert">
+            @for (error of errors(); track $index) {
+              <li>{{ error }}</li>
+            }
+          </ul>
+        } @else if (saved()) {
+          <p class="mensagem" role="status">Salvo.</p>
+        }
+        @if (form.enabled) {
+          <button type="submit" [disabled]="saving()">Salvar taxa</button>
+        }
+      </form>
+    </div>
+
+    <div>
+      @if (form.enabled) {
+        @if (preview(); as preview) {
+          <section class="conta" aria-labelledby="conta">
+            <h2 id="conta">Como fica a conta</h2>
+            <p class="apagado">Exemplo com uma tattoo de {{ money(preview.session) }}</p>
+            <dl class="pares">
+              <div>
+                <dt>Valor da sessão</dt>
+                <dd>{{ money(preview.session) }}</dd>
+              </div>
+              <div>
+                <dt>{{ preview.label }}</dt>
+                <dd>{{ money(preview.fee) }}</dd>
+              </div>
+              <div>
+                <dt>Fica com você</dt>
+                <dd class="grande">{{ money(preview.keep) }}</dd>
+              </div>
+            </dl>
+          </section>
+        }
+        <p class="ajuda apagado">Vale daqui para frente. O que já foi fechado não muda.</p>
+      }
+    </div>
+  </div>
+
+  @if (turningOff()) {
+    <app-sheet
+      heading="Desligar a taxa do estúdio?"
+      text="Os lembretes param e a taxa sai do Início. O histórico fica guardado."
+      (closed)="keepOn()"
+    >
+      <button type="button" class="cheio" [disabled]="saving()" (click)="turnOff()">
+        Desligar
+      </button>
+      <button type="button" class="secundario cheio" (click)="keepOn()">Manter ligada</button>
+    </app-sheet>
+  }
+} @else {
+  <app-loading />
+}

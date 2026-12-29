@@ -82,6 +82,15 @@ export function routesFor(slug: string | null): Routes {
           loadComponent: () => import('./pages/panel/billing-page').then((m) => m.BillingPage),
         },
         {
+          path: 'faturamento/taxa',
+          loadComponent: () => import('./pages/panel/fee-page').then((m) => m.FeePage),
+        },
+        {
+          path: 'configuracoes/taxa',
+          loadComponent: () =>
+            import('./pages/panel/fee-settings-page').then((m) => m.FeeSettingsPage),
+        },
+        {
           path: 'configuracoes',
           loadComponent: () => import('./pages/panel/settings-page').then((m) => m.SettingsPage),
         },

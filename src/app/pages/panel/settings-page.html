@@ -141,6 +141,12 @@
         <button [disabled]="cards().rules?.saving">Salvar regras</button>
       </form>
 
+      <section class="cartao" aria-labelledby="taxa">
+        <h2 id="taxa">Taxa do estúdio</h2>
+        <p class="apagado">Para quem paga para tatuar em um estúdio. É opcional e só você vê.</p>
+        <a class="botao secundario" routerLink="/painel/configuracoes/taxa">Ver taxa do estúdio</a>
+      </section>
+
       @if (preferences(); as preferences) {
         <section class="cartao" aria-labelledby="notificacoes">
           <h2 id="notificacoes">Notificações</h2>

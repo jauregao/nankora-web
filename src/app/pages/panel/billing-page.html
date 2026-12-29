@@ -1,4 +1,5 @@
 <h1>Faturamento</h1>
+<app-billing-tabs />
 <div class="chips" role="group" aria-label="Período">
   @for (option of periods; track option[0]) {
     <button type="button" [attr.aria-pressed]="period() === option[0]" (click)="choose(option[0])">

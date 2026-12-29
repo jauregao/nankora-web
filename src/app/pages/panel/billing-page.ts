@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { money, monthName, shortDate } from '../../orders';
 import { Loading } from '../../ui/loading';
 import { State } from '../../ui/state';
+import { BillingTabs } from './billing-tabs';
 import { Billing, PanelApi } from './panel-api';
 
 export type Period = 'mes' | 'trimestre' | 'ano' | 'datas';
@@ -57,7 +58,7 @@ export function slices(values: number[]) {
 /** Faturamento (quadro D1): quanto há em cada situação e quanto veio de cada cliente. */
 @Component({
   selector: 'app-billing-page',
-  imports: [Loading, State],
+  imports: [BillingTabs, Loading, State],
   templateUrl: './billing-page.html',
   styleUrl: './billing-page.scss',
 })
