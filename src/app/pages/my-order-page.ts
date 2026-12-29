@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Api, Studio, bodyPartNames } from '../api';
+import { Api, Studio, bodyPartNames, whatsAppLink } from '../api';
 import { messages } from '../errors';
 import {
   Order,
@@ -21,6 +21,8 @@ import {
 } from '../orders';
 import { useFrame } from '../ui/frame';
 import { Loading } from '../ui/loading';
+import { MoveSheet } from '../ui/move-sheet';
+import { Sheet } from '../ui/sheet';
 import { SignIn } from '../ui/sign-in';
 import { State } from '../ui/state';
 import { UploadBox } from '../ui/upload-box';
@@ -28,7 +30,7 @@ import { UploadBox } from '../ui/upload-box';
 /** Um pedido do cliente, em cada situação (quadros G5, G6 e G8). */
 @Component({
   selector: 'app-my-order-page',
-  imports: [Loading, ReactiveFormsModule, RouterLink, SignIn, State, UploadBox],
+  imports: [Loading, MoveSheet, ReactiveFormsModule, RouterLink, Sheet, SignIn, State, UploadBox],
   templateUrl: './my-order-page.html',
   styleUrl: './my-order-page.scss',
 })
@@ -38,6 +40,7 @@ export class MyOrderPage {
   private readonly orders = inject(Orders);
   private readonly api = inject(Api);
 
+  protected readonly whatsAppLink = whatsAppLink;
   protected readonly names = orderStatusNames;
   protected readonly time = hoursText;
   protected readonly money = money;
@@ -71,7 +74,34 @@ export class MyOrderPage {
     if (!order || order.booking) return null;
     return order.history.filter((b) => b.status === 'Cancelada').at(-1) ?? null;
   });
-  /** Cuidados e contato, só com a sessão confirmada. */
+  /** A folha aberta: recusar o orçamento, cancelar ou remarcar a sessão. */
+  protected readonly asked = signal<'decline' | 'cancel' | 'move' | null>(null);
+  protected readonly reasons = [
+    'Preço',
+    'Prazo',
+    'Desisti da tatuagem',
+    'Vou fazer em outro estúdio',
+    'Outros',
+  ];
+  protected readonly reason = signal('');
+  protected readonly otherReason = new FormControl('', { nonNullable: true });
+  /** Só o que ainda não começou dá para cancelar; remarcar, até 48 horas antes. */
+  protected readonly upcoming = computed(() => {
+    const booking = this.order()?.booking;
+    return !!booking && Date.parse(booking.startsAt) > Date.now();
+  });
+  protected readonly movable = computed(() => {
+    const booking = this.order()?.booking;
+    return (
+      booking?.status === 'Confirmada' &&
+      Date.parse(booking.startsAt) - Date.now() >= 48 * 3600 * 1000
+    );
+  });
+  protected readonly canDecline = computed(
+    () => this.order()?.history.every((b) => !['Concluida', 'Falta'].includes(b.status)) ?? false,
+  );
+  protected readonly policies = computed(() => this.studio()?.policies?.join(' ') ?? '');
+  /** Cuidados e contato, com a sessão marcada. */
   protected readonly studio = signal<Studio | null>(null);
   /** O sinal de um pedido aprovado vem junto com a agenda. */
   protected readonly deposit = signal<number | null>(null);
@@ -85,6 +115,7 @@ export class MyOrderPage {
       InfoPedida: `${name} tem uma pergunta`,
       Aprovado: 'Seu orçamento foi aprovado',
       Recusado: `${name} não vai fazer este`,
+      Desistido: 'Você recusou o orçamento',
       EmAnalise: `Falta ${name} conferir`,
       ComprovanteRecusado: 'Envie o comprovante de novo',
       Confirmada: 'Sessão confirmada',
@@ -147,12 +178,17 @@ export class MyOrderPage {
         next: (availability) => this.deposit.set(availability.deposit.amount),
         error: () => {},
       });
-    } else if (order?.status === 'Confirmada') {
+    } else if (order?.booking || order?.status === 'Expirado') {
       this.api.studio(order.studioSlug).subscribe({
         next: (studio) => this.studio.set(studio),
         error: () => {},
       });
     }
+  }
+
+  protected retry() {
+    this.failed.set(false);
+    this.load(this.id());
   }
 
   private load(id: string) {
@@ -161,6 +197,28 @@ export class MyOrderPage {
       error: (error: HttpErrorResponse) =>
         (error.status === 401 ? this.signedOut : this.failed).set(true),
     });
+  }
+
+  protected confirm(action: 'decline' | 'cancel') {
+    if (this.sending()) return;
+    const reason = this.reason() === 'Outros' ? this.otherReason.value.trim() : this.reason();
+    this.asked.set(null);
+    this.sending.set(true);
+    this.problem.set('');
+    const request =
+      action === 'decline'
+        ? this.orders.decline(this.id(), reason)
+        : this.orders.cancelSession(this.id());
+    request.subscribe({
+      next: (order) => this.changed(order),
+      error: (error: HttpErrorResponse) => this.refused(error),
+    });
+  }
+
+  protected changed(order: Order) {
+    this.asked.set(null);
+    this.sending.set(false);
+    this.order.set(order);
   }
 
   protected answerNewTime(accept: boolean) {

@@ -67,6 +67,7 @@ export class StudioOrderPage {
     const order = this.order()!;
     const status = order.booking?.status;
     if (status === 'EmAnalise' || status === 'Recusada') return 'proof';
+    if (order.status === 'Desistido') return 'closed';
     if (order.status === 'Confirmada' || order.history.length) return 'project';
     if (order.status === 'Aprovado') return 'approved';
     if (order.status === 'Enviado' || order.status === 'InfoPedida') return 'request';

@@ -43,7 +43,7 @@ const filters: Filter[] = [
   },
   { name: 'Aprovados', statuses: ['Aprovado'] },
   { name: 'Confirmados', statuses: ['Confirmada'] },
-  { name: 'Encerrados', statuses: ['Recusado', 'Vencido', 'Expirado', 'Concluido', 'Falta'] },
+  { name: 'Encerrados', statuses: ['Recusado', 'Desistido', 'Vencido', 'Expirado', 'Concluido', 'Falta'] },
 ];
 
 /** Pedidos de orçamento que chegaram ao estúdio (quadro G10). */
@@ -102,6 +102,8 @@ export class OrdersPage {
           : 'Confirmado';
       case 'Recusado':
         return 'Recusado';
+      case 'Desistido':
+        return 'O cliente recusou';
       case 'Vencido':
         return 'Vencido';
       case 'Expirado':

@@ -91,7 +91,7 @@
         </section>
       }
 
-      @if (order.price && order.status !== 'Recusado' && order.status !== 'Vencido') {
+      @if (order.price && order.status !== 'Recusado' && order.status !== 'Desistido' && order.status !== 'Vencido') {
         <p>
           <a [routerLink]="['/meus-pedidos', order.id, 'saude']">
             {{ order.hasHealth ? 'Ver ou mudar a ficha de saúde' : 'Preencher a ficha de saúde' }}
@@ -150,7 +150,13 @@
             <p class="apagado">Valor</p>
             <p class="grande">{{ money(order.price!) }}</p>
             @if (canceled(); as canceled) {
-              <p role="status">O estúdio cancelou o horário: {{ canceled.rejectionNote }}</p>
+              <p role="status">
+                @if (canceled.rejectionNote === 'Cancelado pelo cliente.') {
+                  Você cancelou o horário. Dá para escolher outro.
+                } @else {
+                  O estúdio cancelou o horário: {{ canceled.rejectionNote }}
+                }
+              </p>
             }
             <dl class="pares">
               <div>
@@ -175,6 +181,11 @@
             <a class="botao cheio" [routerLink]="['/meus-pedidos', order.id, 'horario']"
               >Marcar horário</a
             >
+            @if (canDecline()) {
+              <button type="button" class="ligacao" (click)="asked.set('decline')">
+                Recusar o orçamento
+              </button>
+            }
           }
           @case ('EmAnalise') {
             <p class="apagado">Horário</p>
@@ -234,20 +245,36 @@
             @if (studio()?.careBefore; as care) {
               <p class="cuidado"><b>Antes de vir:</b> {{ care }}</p>
             }
-            <p class="apagado">
-              Para remarcar ou cancelar, fale com o estúdio{{
-                studio()?.whatsApp
-                  ? ' pelo WhatsApp ' + studio()!.whatsApp
-                  : studio()?.instagram
-                    ? ': ' + studio()!.instagram
-                    : ''
-              }}.
-            </p>
+            <a class="botao cheio" [routerLink]="['/meus-pedidos', order.id, 'cuidados']">Ver cuidados</a>
+            @if (movable()) {
+              <button type="button" class="secundario cheio segundo" (click)="asked.set('move')">
+                Remarcar
+              </button>
+            } @else {
+              <p class="apagado">
+                Para remarcar agora, fale com o estúdio{{
+                  studio()?.whatsApp
+                    ? ' pelo WhatsApp ' + studio()!.whatsApp
+                    : studio()?.instagram
+                      ? ': ' + studio()!.instagram
+                      : ''
+                }}.
+              </p>
+            }
           }
           @case ('Expirado') {
             <h2>O pedido expirou</h2>
             <p>{{ order.studioName }} não respondeu a tempo. Nada foi cobrado.</p>
             <a class="botao cheio" [routerLink]="['/pedir', order.studioSlug]">Pedir de novo</a>
+            @if (studio()?.whatsApp; as number) {
+              <a
+                class="botao secundario cheio segundo"
+                [href]="whatsAppLink(number)"
+                target="_blank"
+                rel="noopener"
+                >Falar pelo WhatsApp</a
+              >
+            }
           }
           @case ('Concluido') {
             <h2>Obrigado por usar o Nankora</h2>
@@ -265,13 +292,24 @@
             </p>
             <a class="botao cheio" [routerLink]="['/pedir', order.studioSlug]">Pedir de novo</a>
           }
+          @case ('Desistido') {
+            <h2>Nada foi cobrado</h2>
+            <p>{{ order.studioName }} foi avisado. Você pode mandar outra ideia quando quiser.</p>
+            <a class="botao secundario cheio" [routerLink]="['/pedir', order.studioSlug]"
+              >Fazer outro pedido</a
+            >
+          }
           @case ('Recusado') {
             <h2>Nada foi cobrado</h2>
             <p>Você pode mandar outra ideia quando quiser.</p>
             <a class="botao secundario cheio" [routerLink]="['/pedir', order.studioSlug]"
               >Fazer outro pedido</a
             >
+            <p><a [routerLink]="['/', order.studioSlug]">Voltar à página</a></p>
           }
+        }
+        @if (upcoming()) {
+          <button type="button" class="ligacao" (click)="asked.set('cancel')">Cancelar sessão</button>
         }
         @if (problem()) {
           <p class="caixa" role="alert">{{ problem() }}</p>
@@ -279,8 +317,48 @@
       </div>
     </div>
   </div>
+  @switch (asked()) {
+    @case ('decline') {
+      <app-sheet
+        heading="Recusar o orçamento?"
+        [text]="order.studioName + ' é avisado. Não dá para desfazer.'"
+        (closed)="asked.set(null)"
+      >
+        <p id="motivo">Motivo (se quiser dizer)</p>
+        <div class="chips" role="group" aria-labelledby="motivo">
+          @for (option of reasons; track option) {
+            <button type="button" [attr.aria-pressed]="reason() === option" (click)="reason.set(option)">
+              {{ option }}
+            </button>
+          }
+        </div>
+        @if (reason() === 'Outros') {
+          <label
+            >Escreva o motivo <textarea [formControl]="otherReason" rows="3" maxlength="500"></textarea>
+          </label>
+        }
+        <button type="button" class="cheio" (click)="confirm('decline')">Recusar</button>
+        <button type="button" class="secundario cheio" (click)="asked.set(null)">Voltar</button>
+      </app-sheet>
+    }
+    @case ('cancel') {
+      <app-sheet
+        heading="Cancelar a sessão?"
+        [text]="policies() + ' A devolução do sinal é combinada direto com o estúdio.'"
+        (closed)="asked.set(null)"
+      >
+        <button type="button" class="cheio" (click)="confirm('cancel')">Cancelar sessão</button>
+        <button type="button" class="secundario cheio" (click)="asked.set(null)">Manter</button>
+      </app-sheet>
+    }
+    @case ('move') {
+      <app-move-sheet [order]="order" (moved)="changed($event)" (closed)="asked.set(null)" />
+    }
+  }
 } @else if (failed()) {
-  <app-state kind="erro" heading="Não carregou" text="Este pedido não está disponível." />
+  <app-state kind="erro" heading="Não carregou" text="Este pedido não está disponível.">
+    <button type="button" class="secundario" (click)="retry()">Tentar de novo</button>
+  </app-state>
 } @else {
   <app-loading />
 }

@@ -115,7 +115,8 @@ describe('marcar o horário', () => {
     // Outro cliente ficou com o horário: o calendário é lido de novo.
     request.flush(null, { status: 409, statusText: 'Conflict' });
     page.http.expectOne('/v1/orders/1/availability').flush({ ...availability, days: [] });
-    expect(page.text()).toContain('Sem horário livre');
+    expect(page.text()).toContain('Agenda cheia');
+    page.http.match('/v1/public/corvo').forEach((request) => request.flush({ whatsApp: null }));
   });
 
   it('comprovante recusado mostra o motivo e aceita outro', async () => {
@@ -132,6 +133,23 @@ describe('marcar o horário', () => {
       booking: { ...booking, status: 'EmAnalise', rejectionNote: null },
     });
     expect(page.text()).toContain('Falta Estúdio Corvo conferir');
+    // Com horário marcado, a tela lê o estúdio para as regras de cancelamento.
+    page.http.match('/v1/public/corvo').forEach((request) => request.flush({ policies: [] }));
+  });
+
+  it('recusa o orçamento depois de confirmar', async () => {
+    const page = await open('/meus-pedidos/1');
+    page.http.expectOne('/v1/orders/1').flush(order);
+    page.text();
+    page.click('.ligacao');
+    expect(page.text()).toContain('Recusar o orçamento?');
+    page.click('app-sheet .chips button');
+    page.click('app-sheet button.cheio');
+    const request = page.http.expectOne('/v1/orders/1/decline');
+    expect(request.request.body).toEqual({ text: 'Preço' });
+    request.flush({ ...order, status: 'Desistido' });
+    expect(page.text()).toContain('Você recusou o orçamento');
+    page.http.match('/v1/orders/1/availability').forEach((request) => request.flush(availability));
   });
 
   it('o tatuador confirma o comprovante e o pedido é lido de novo', async () => {
