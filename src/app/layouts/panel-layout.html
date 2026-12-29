@@ -77,6 +77,7 @@
             }
           </a>
           <a routerLink="/painel/calendario" routerLinkActive="ativo">Calendário</a>
+          <a routerLink="/painel/faturamento" routerLinkActive="ativo">Faturamento</a>
           <a routerLink="/painel/assistente" routerLinkActive="ativo">Assistente</a>
           @if (address()) {
             <a [href]="pageUrl()">Minha página</a>
@@ -100,6 +101,7 @@
       <nav class="barra" aria-label="Menu do celular">
         @if (more()) {
           <div class="mais">
+            <a routerLink="/painel/faturamento">Faturamento</a>
             <a routerLink="/painel/assistente">Assistente</a>
             <a routerLink="/painel/precos">Configurações</a>
             @if (session.admin()) {

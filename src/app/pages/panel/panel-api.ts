@@ -63,6 +63,14 @@ export interface Health {
   acceptedAt: string;
 }
 
+export interface Billing {
+  from: string;
+  to: string;
+  total: number;
+  groups: { status: 'aguardando' | 'confirmado' | 'realizado'; sessions: number; value: number }[];
+  clients: { name: string; sessions: number; total: number; lastSession: string }[];
+}
+
 export const healthQuestions: { key: keyof Health; label: string; warning: string }[] = [
   { key: 'allergy', label: 'Alergia a tinta, látex ou metal', warning: 'alergia' },
   { key: 'diabetes', label: 'Diabetes', warning: 'diabetes' },
@@ -82,6 +90,10 @@ export class PanelApi {
 
   calendar(month: string) {
     return this.http.get<Calendar>('/v1/studio/calendar', { params: { month } });
+  }
+
+  billing(from: string, to: string) {
+    return this.http.get<Billing>('/v1/studio/billing', { params: { from, to } });
   }
 
   slots(date: string, minutes: number) {

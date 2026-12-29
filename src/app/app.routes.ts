@@ -86,6 +86,10 @@ export function routesFor(slug: string | null): Routes {
           path: 'orcamentos/:id',
           loadComponent: () => import('./pages/studio-order-page').then((m) => m.StudioOrderPage),
         },
+        {
+          path: 'faturamento',
+          loadComponent: () => import('./pages/panel/billing-page').then((m) => m.BillingPage),
+        },
         { path: 'precos', component: PricesPage },
         { path: 'assistente', component: AssistantPage },
       ],
