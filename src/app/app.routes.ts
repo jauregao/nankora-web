@@ -90,6 +90,10 @@ export function routesFor(slug: string | null): Routes {
           path: 'faturamento',
           loadComponent: () => import('./pages/panel/billing-page').then((m) => m.BillingPage),
         },
+        {
+          path: 'configuracoes',
+          loadComponent: () => import('./pages/panel/settings-page').then((m) => m.SettingsPage),
+        },
         { path: 'precos', component: PricesPage },
         { path: 'assistente', component: AssistantPage },
       ],

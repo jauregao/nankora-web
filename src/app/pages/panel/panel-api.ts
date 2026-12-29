@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import { OnboardingData } from '../../api';
 
 export interface Session {
   id: string;
@@ -71,6 +72,13 @@ export interface Billing {
   clients: { name: string; sessions: number; total: number; lastSession: string }[];
 }
 
+export interface Settings {
+  slug: string;
+  data: OnboardingData;
+}
+
+export type Section = 'profile' | 'deposit' | 'schedule' | 'rules';
+
 export const healthQuestions: { key: keyof Health; label: string; warning: string }[] = [
   { key: 'allergy', label: 'Alergia a tinta, látex ou metal', warning: 'alergia' },
   { key: 'diabetes', label: 'Diabetes', warning: 'diabetes' },
@@ -94,6 +102,14 @@ export class PanelApi {
 
   billing(from: string, to: string) {
     return this.http.get<Billing>('/v1/studio/billing', { params: { from, to } });
+  }
+
+  settings() {
+    return this.http.get<Settings>('/v1/studio/settings');
+  }
+
+  saveSettings(section: Section, data: OnboardingData) {
+    return this.http.put<Settings>(`/v1/studio/settings/${section}`, data);
   }
 
   slots(date: string, minutes: number) {

@@ -1,0 +1,178 @@
+<h1>Configurações</h1>
+
+@if (failed()) {
+  <app-state kind="erro" heading="Não carregou" text="Confira a internet e tente de novo.">
+    <button type="button" (click)="load()">Tentar de novo</button>
+  </app-state>
+} @else if (form(); as form) {
+  <div class="colunas">
+    <div>
+      <form class="cartao" aria-labelledby="perfil" (ngSubmit)="save('profile')">
+        <h2 id="perfil">Perfil</h2>
+        <label>Nome do estúdio <input name="displayName" [(ngModel)]="form.profile.displayName" /></label>
+        <label>Seu nome <input name="ownerName" [(ngModel)]="form.profile.ownerName" /></label>
+        <label>Cidade <input name="city" [(ngModel)]="form.profile.city" /></label>
+        <label>WhatsApp <input name="whatsApp" type="tel" [(ngModel)]="form.profile.whatsApp" /></label>
+        <label>Instagram <input name="instagram" [(ngModel)]="form.profile.instagram" /></label>
+        <label>Apresentação <textarea name="bio" rows="3" [(ngModel)]="form.profile.bio"></textarea></label>
+        <label>Endereço da página <input [value]="address()" readonly /></label>
+        <p class="ajuda">O endereço não muda depois de publicado.</p>
+      @if (cards().profile?.errors; as errors) {
+        <ul class="mensagem erro" role="alert">
+          @for (error of errors; track $index) {
+            <li>{{ error }}</li>
+          }
+        </ul>
+      } @else if (cards().profile?.saved) {
+        <p class="mensagem" role="status">Salvo.</p>
+      }
+        <button [disabled]="cards().profile?.saving">Salvar perfil</button>
+      </form>
+
+      <form class="cartao" aria-labelledby="pix" (ngSubmit)="save('deposit')">
+        <h2 id="pix">Pix e sinal</h2>
+        <label
+          >Tipo de chave
+          <select name="pixKeyType" [(ngModel)]="form.deposit.pixKeyType">
+            <option value="cpf">CPF</option>
+            <option value="phone">Telefone</option>
+            <option value="email">E-mail</option>
+            <option value="random">Aleatória</option>
+          </select>
+        </label>
+        <label>Chave Pix <input name="pixKey" [(ngModel)]="form.deposit.pixKey" /></label>
+        <label>Nome que aparece no banco <input name="pixName" [(ngModel)]="form.deposit.pixName" /></label>
+        <label
+          >Sinal
+          <select name="type" [(ngModel)]="form.deposit.type">
+            <option value="percent">Porcentagem do orçamento</option>
+            <option value="fixed">Valor fixo</option>
+          </select>
+        </label>
+        <label
+          >{{ form.deposit.type === 'percent' ? 'Porcentagem (%)' : 'Valor (R$)' }}
+          <input name="value" type="number" min="1" [(ngModel)]="form.deposit.value" />
+        </label>
+        <label
+          >Prazo para pagar
+          <select name="deadlineHours" [(ngModel)]="form.deposit.deadlineHours">
+            <option [ngValue]="24">24 horas</option>
+            <option [ngValue]="48">48 horas</option>
+            <option [ngValue]="72">72 horas</option>
+          </select>
+        </label>
+      @if (cards().deposit?.errors; as errors) {
+        <ul class="mensagem erro" role="alert">
+          @for (error of errors; track $index) {
+            <li>{{ error }}</li>
+          }
+        </ul>
+      } @else if (cards().deposit?.saved) {
+        <p class="mensagem" role="status">Salvo.</p>
+      }
+        <button [disabled]="cards().deposit?.saving">Salvar Pix</button>
+      </form>
+
+      <form class="cartao" aria-labelledby="horarios" (ngSubmit)="save('schedule')">
+        <h2 id="horarios">Horários</h2>
+        @if (editingHours()) {
+          @for (day of form.days; track day.day) {
+            <div class="dia">
+              <label class="marcar"
+                ><input type="checkbox" name="open{{ day.day }}" [(ngModel)]="day.open" />
+                {{ weekDays[day.day] }}</label
+              >
+              @if (day.open) {
+                <input type="time" name="from{{ day.day }}" [attr.aria-label]="'Início de ' + weekDays[day.day]" [(ngModel)]="day.from" />
+                <input type="time" name="to{{ day.day }}" [attr.aria-label]="'Fim de ' + weekDays[day.day]" [(ngModel)]="day.to" />
+              }
+            </div>
+          }
+          <div class="lado-a-lado">
+            <label>Almoço começa <input type="time" name="lunchFrom" [(ngModel)]="form.lunchFrom" /></label>
+            <label>Almoço termina <input type="time" name="lunchTo" [(ngModel)]="form.lunchTo" /></label>
+          </div>
+      @if (cards().schedule?.errors; as errors) {
+        <ul class="mensagem erro" role="alert">
+          @for (error of errors; track $index) {
+            <li>{{ error }}</li>
+          }
+        </ul>
+      } @else if (cards().schedule?.saved) {
+        <p class="mensagem" role="status">Salvo.</p>
+      }
+          <button [disabled]="cards().schedule?.saving">Salvar horários</button>
+        } @else {
+          <dl>
+            @for (line of hours(); track line[0]) {
+              <div>
+                <dt>{{ line[0] }}</dt>
+                <dd>{{ line[1] }}</dd>
+              </div>
+            }
+          </dl>
+          @if (cards().schedule?.saved) {
+            <p class="mensagem" role="status">Salvo.</p>
+          }
+          <button type="button" class="secundario" (click)="editingHours.set(true)">Editar horários</button>
+        }
+      </form>
+    </div>
+
+    <div>
+      <form class="cartao" aria-labelledby="regras" (ngSubmit)="save('rules')">
+        <h2 id="regras">Regras de agendamento</h2>
+        <label>Intervalo entre sessões (minutos) <input name="breakMinutes" type="number" min="0" [(ngModel)]="form.rules.breakMinutes" /></label>
+        <label>Antecedência mínima (dias) <input name="noticeDays" type="number" min="0" [(ngModel)]="form.rules.noticeDays" /></label>
+        <label>Prazo para responder pedidos (dias) <input name="replyDays" type="number" min="1" [(ngModel)]="form.rules.replyDays" /></label>
+        <label>Remarcação <textarea name="reschedule" rows="2" [(ngModel)]="form.rules.reschedule"></textarea></label>
+        <label>Cancelamento com devolução <textarea name="cancel" rows="2" [(ngModel)]="form.rules.cancel"></textarea></label>
+        <label>Atraso e falta <textarea name="noShow" rows="2" [(ngModel)]="form.rules.noShow"></textarea></label>
+        <label>Idade mínima <input name="minimumAge" type="number" min="18" [(ngModel)]="form.rules.minimumAge" /></label>
+      @if (cards().rules?.errors; as errors) {
+        <ul class="mensagem erro" role="alert">
+          @for (error of errors; track $index) {
+            <li>{{ error }}</li>
+          }
+        </ul>
+      } @else if (cards().rules?.saved) {
+        <p class="mensagem" role="status">Salvo.</p>
+      }
+        <button [disabled]="cards().rules?.saving">Salvar regras</button>
+      </form>
+
+      <section class="cartao" aria-labelledby="precos">
+        <h2 id="precos">Preços</h2>
+        <p class="apagado">A tabela que calcula a faixa de preço do orçamento.</p>
+        <a class="botao secundario" routerLink="/painel/precos">Editar preços</a>
+      </section>
+
+      <section class="cartao" aria-labelledby="assistente">
+        <h2 id="assistente">Assistente</h2>
+        <p class="apagado">Responde o cliente na sua página com o que você preencheu.</p>
+        <a class="botao secundario" routerLink="/painel/assistente">Testar meu assistente</a>
+      </section>
+
+      <section class="cartao" aria-labelledby="assinatura">
+        <h2 id="assinatura">Assinatura</h2>
+        <dl>
+          <div>
+            <dt>Plano do estúdio</dt>
+            <dd>R$ 49,90 por mês</dd>
+          </div>
+        </dl>
+        <p class="apagado">Demonstração: nada é cobrado.</p>
+      </section>
+
+      <section class="cartao" aria-labelledby="conta">
+        <h2 id="conta">Conta</h2>
+        @if (session.user()?.email; as email) {
+          <label>E-mail de acesso <input [value]="email" readonly /></label>
+        }
+        <a class="botao secundario" href="/bff/password?returnUrl=/painel/configuracoes">Trocar senha</a>
+      </section>
+    </div>
+  </div>
+} @else {
+  <app-loading />
+}
