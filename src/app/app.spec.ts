@@ -31,7 +31,12 @@ describe('pedido de orçamento', () => {
     TestBed.inject(HttpTestingController).expectOne('/v1/public/ana').flush(studio);
     await fixture.whenStable();
 
-    const link = (fixture.nativeElement as HTMLElement).querySelector('a')!;
+    TestBed.inject(HttpTestingController)
+      .expectOne('/v1/public/ana/showcase')
+      .flush({ flashes: [], gallery: [] });
+    await fixture.whenStable();
+
+    const link = (fixture.nativeElement as HTMLElement).querySelector('a.botao')!;
     expect(link.getAttribute('href')).toContain('/pedir/ana');
     expect(fixture.nativeElement.querySelector('form')).toBeNull();
   });

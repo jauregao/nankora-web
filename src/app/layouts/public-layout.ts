@@ -1,6 +1,8 @@
+import { DOCUMENT } from '@angular/common';
 import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { Api, User } from '../api';
+import { mainUrl } from '../tenant';
 import { Frame } from '../ui/frame';
 import { SiteHeader } from './site-header';
 
@@ -9,7 +11,8 @@ import { SiteHeader } from './site-header';
   selector: 'app-public-layout',
   imports: [RouterLink, RouterOutlet, SiteHeader],
   template: `
-    @if (frame.view()?.studio; as studio) {
+    @if (frame.view()?.bare) {
+    } @else if (frame.view()?.studio; as studio) {
       <header class="estudio">
         <b>{{ studio }}</b>
         @if (frame.view()?.link; as link) {
@@ -41,8 +44,13 @@ import { SiteHeader } from './site-header';
         }
       </app-site-header>
     }
-    <main [class.larga]="frame.view()?.wide"><router-outlet /></main>
-    <footer>Feito com Nankora</footer>
+    <main [class.larga]="frame.view()?.wide" [class.cheia]="frame.view()?.bare"><router-outlet /></main>
+    <footer>
+      Feito com Nankora
+      @if (slug()) {
+        · <a [href]="main('/privacidade')">Privacidade</a> · <a [href]="main('/termos')">Termos</a>
+      }
+    </footer>
   `,
   styles: `
     :host {
@@ -77,6 +85,10 @@ import { SiteHeader } from './site-header';
         padding-inline: 5rem;
       }
     }
+    main.cheia {
+      max-width: none;
+      padding: 0;
+    }
     footer {
       padding: 1.25rem;
       border-top: 1px solid var(--linha);
@@ -93,6 +105,12 @@ export class PublicLayout implements OnInit {
   private readonly api = inject(Api);
   protected readonly frame = inject(Frame);
   protected readonly user = signal<User | null>(null);
+
+  private readonly location = inject(DOCUMENT).location;
+
+  protected main(path: string) {
+    return mainUrl(this.location, path);
+  }
 
   ngOnInit() {
     // A conta só existe no site principal; sem sessão, o cabeçalho fica como estava.

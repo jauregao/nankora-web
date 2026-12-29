@@ -4,7 +4,6 @@ import { PanelLayout } from './layouts/panel-layout';
 import { AdminPage } from './pages/admin-page';
 import { AssistantPage } from './pages/assistant-page';
 import { PublicLayout } from './layouts/public-layout';
-import { BookingPage } from './pages/booking-page';
 import { ChatPage } from './pages/chat-page';
 import { HomePage } from './pages/home-page';
 import { LegalPage } from './pages/legal-page';
@@ -42,7 +41,12 @@ export function routesFor(slug: string | null): Routes {
         component: PublicLayout,
         data: { slug },
         children: [
-          { path: '', pathMatch: 'full', component: BookingPage, data: { slug } },
+          {
+            path: '',
+            pathMatch: 'full',
+            loadComponent: () => import('./pages/booking-page').then((m) => m.BookingPage),
+            data: { slug },
+          },
           { path: 'pedir', canActivate: [toMainHost(`/pedir/${slug}`)], children: [] },
           {
             path: 'login',
@@ -97,6 +101,10 @@ export function routesFor(slug: string | null): Routes {
         {
           path: 'flashes',
           loadComponent: () => import('./pages/panel/showcase-page').then((m) => m.ShowcasePage),
+        },
+        {
+          path: 'pagina',
+          loadComponent: () => import('./pages/panel/page-editor').then((m) => m.PageEditor),
         },
         { path: 'precos', component: PricesPage },
         { path: 'assistente', component: AssistantPage },

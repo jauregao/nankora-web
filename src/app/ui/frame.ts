@@ -6,6 +6,8 @@ export interface FrameView {
   /** `route` navega no site, `href` vai para outro endereço; sem os dois, `run` é a ação. */
   link?: { label: string; route?: string; href?: string; run?: () => void };
   wide?: boolean;
+  /** A tela desenha o próprio cabeçalho e ocupa a largura toda. */
+  bare?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
