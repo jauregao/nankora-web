@@ -1,0 +1,276 @@
+label,
+.rotulo,
+legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 1.25rem 0 0.375rem;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.opcional {
+  color: var(--apagado);
+  font-weight: 400;
+}
+
+input,
+textarea {
+  margin: 0;
+  min-height: 3.125rem;
+  padding: 0.75rem 0.875rem;
+}
+
+.cresce {
+  field-sizing: content;
+  resize: none;
+}
+
+.alta {
+  min-height: 6.75rem;
+  padding: 0.875rem;
+}
+
+.duas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 1.25rem;
+  align-items: start;
+}
+
+/* Campo com unidade: a moldura é da caixa, não do input. */
+.caixa {
+  display: flex;
+  align-items: center;
+  gap: 0.22em;
+  min-height: 3.125rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--borda-campo);
+
+  &:focus-within {
+    outline: 2px solid var(--sangue);
+    outline-offset: -2px;
+  }
+
+  input {
+    flex: 1;
+    min-width: 2ch;
+    min-height: 3rem;
+    padding: 0;
+    border: 0;
+    outline: 0;
+  }
+
+  .justo {
+    flex: none;
+    min-width: 1ch;
+    width: auto;
+    field-sizing: content;
+  }
+
+  .colado {
+    margin-left: -0.3em;
+  }
+}
+
+input[type='number'] {
+  appearance: textfield;
+
+  &::-webkit-inner-spin-button {
+    appearance: none;
+  }
+}
+
+.errada {
+  border-color: var(--aviso);
+}
+
+.endereco {
+  justify-content: space-between;
+
+  .junto {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+
+  input {
+    font-weight: 700;
+  }
+}
+
+.disponivel {
+  color: #8fcb8a;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.dica,
+.falta {
+  margin: 0.375rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--apagado);
+}
+
+.falta {
+  color: var(--aviso);
+}
+
+button.link {
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--osso);
+  font-size: 0.875rem;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &.forte {
+    font-weight: 700;
+  }
+
+  &.sugestao {
+    color: var(--aviso);
+    font-size: inherit;
+  }
+
+  &.discreto {
+    color: var(--apagado);
+    font-size: 0.8125rem;
+  }
+}
+
+.soltar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 1.75rem;
+  border: 2px dashed var(--borda-campo);
+  text-align: center;
+
+  img {
+    max-width: 100%;
+    max-height: 10rem;
+  }
+}
+
+.escolher {
+  display: inline;
+  margin: 0;
+  color: var(--osso);
+  font-size: inherit;
+  font-weight: 400;
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:focus-within {
+    outline: 2px solid var(--osso);
+  }
+}
+
+h2 {
+  margin: 2.25rem 0 0;
+  font-size: 1.75rem;
+
+  + p {
+    margin: 0;
+  }
+}
+
+.locais {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 1.25rem;
+  margin-top: 0.875rem;
+}
+
+.local {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: -1px;
+  padding: 0.5625rem 0.75rem;
+  border: 1px solid var(--linha);
+
+  label {
+    justify-content: flex-start;
+    align-items: center;
+    gap: 0.625rem;
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 400;
+  }
+
+  .acrescimo {
+    display: flex;
+    justify-content: flex-end;
+    min-width: 4.25rem;
+    padding: 0.125rem 0.625rem;
+    border: 1px solid var(--borda-campo);
+
+    input {
+      width: auto;
+      min-height: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      field-sizing: content;
+    }
+  }
+}
+
+input[type='checkbox']:not(.chave) {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--osso);
+  background: transparent;
+
+  &:checked {
+    background: var(--osso);
+
+    &::after {
+      content: '✓';
+      color: var(--preto);
+      font: 700 0.8125rem/1 sans-serif;
+    }
+  }
+}
+
+.teste {
+  margin-top: 1.75rem;
+  padding: 1.25rem;
+  background: var(--osso);
+  color: var(--preto);
+  box-shadow: 8px 8px 0 var(--vinho);
+
+  p {
+    margin: 0;
+    font-size: 0.875rem;
+  }
+
+  .valor {
+    margin-top: 0.5rem;
+    font: 400 3.25rem/1.05 var(--titulo);
+  }
+}
+
+@media (max-width: 48rem) {
+  .duas,
+  .locais {
+    grid-template-columns: 1fr;
+  }
+
+  .teste .valor {
+    font-size: 2.5rem;
+  }
+}

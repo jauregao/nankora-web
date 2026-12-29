@@ -95,6 +95,9 @@ describe('layout do painel', () => {
     harness.detectChanges();
     http.expectOne('/v1/studio/me').flush({ slug: 'rafa', displayName: 'Rafa', published: false });
     harness.detectChanges();
+    // O formulário é carregado sob demanda.
+    await harness.fixture.whenStable();
+    harness.detectChanges();
     http
       .expectOne('/v1/studio/onboarding')
       .flush({ submitted: false, step: 4, updatedAt: '2026-12-28T12:00:00Z', data: {} });

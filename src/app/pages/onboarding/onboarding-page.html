@@ -1,59 +1,63 @@
-<header class="topo">
-  <img src="/logo.svg" alt="Nankora" width="110" height="50" />
+<header class="topo" [class.so-logo]="view() !== 'form'">
+  <img src="/logo.svg" alt="Nankora" />
   @if (view() === 'form') {
     <div>
       @if (savedAt()) {
-        <span class="apagado">Salvo às {{ savedAt() }}</span>
+        <span class="apagado" role="status">
+          <span class="longo">Salvo automaticamente às {{ savedAt() }}</span>
+          <span class="curto">Salvo</span>
+        </span>
       }
-      <button type="button" class="link" (click)="later()">Continuar depois</button>
+      <button type="button" class="link forte" (click)="later()">Continuar depois</button>
     </div>
-  } @else {
-    <a [href]="user().logoutUrl">Sair</a>
   }
 </header>
 
 @switch (view()) {
   @case ('loading') {
-    <main class="coluna">
+    <main class="estado">
       <h1>Buscando o que você já fez</h1>
-      <app-loading />
+      <div role="status" aria-label="Carregando">
+        <div class="esqueleto"></div>
+        <div class="esqueleto"></div>
+        <div class="esqueleto"></div>
+        <div class="esqueleto curto"></div>
+      </div>
     </main>
   }
   @case ('failed') {
-    <main class="coluna">
+    <main class="estado">
       <app-state kind="erro" heading="Não foi possível carregar" text="Confira a internet e tente de novo.">
         <button type="button" (click)="load()">Tentar de novo</button>
       </app-state>
     </main>
   }
   @case ('blocked') {
-    <main class="coluna">
+    <main class="estado">
       <h1>Falta pouco para abrir sua agenda</h1>
       <p>O painel e a sua página liberam quando você enviar o formulário.</p>
-      <progress max="7" [value]="step()"></progress>
-      <p class="apagado">Próxima etapa: {{ title().title }}.</p>
+      <progress class="grossa" max="7" [value]="step() - 1" aria-label="Etapas feitas"></progress>
+      <p class="apagado">{{ step() - 1 }} de 7 etapas. Próxima: {{ title().title }}.</p>
       <button type="button" class="cheio" (click)="open()">Continuar de onde parei</button>
+      <a class="botao secundario cheio" [href]="user().logoutUrl">Sair</a>
     </main>
   }
   @case ('later') {
-    <main class="coluna">
-      <app-state
-        heading="Guardamos tudo"
-        [text]="'Entre de novo quando quiser. Você volta na etapa ' + title().title + ', do jeito que deixou.'"
-      >
-        <button type="button" (click)="open()">Voltar ao formulário</button>
-      </app-state>
+    <main class="estado centro">
+      <img class="pena" src="/simbolo.svg" alt="" />
+      <h1>Guardamos tudo</h1>
+      <p>Entre de novo quando quiser. Você volta na etapa {{ title().title }}, do jeito que deixou.</p>
+      <button type="button" class="cheio" (click)="open()">Voltar ao formulário</button>
+      <a class="botao secundario cheio" [href]="user().logoutUrl">Sair</a>
     </main>
   }
   @case ('done') {
-    <main class="coluna">
-      <app-state heading="Sua página está no ar" text="Coloque o link no perfil e os pedidos chegam por ele.">
-        <p>
-          <b>{{ address }}</b>
-        </p>
-        <button type="button" (click)="copy()">{{ copied() ? 'Link copiado' : 'Copiar link' }}</button>
-        <button type="button" class="secundario" (click)="finish()">Ir para o painel</button>
-      </app-state>
+    <main class="estado centro">
+      <img class="pena" src="/simbolo.svg" alt="" />
+      <h1>Sua página está no ar</h1>
+      <p><b>{{ address }}</b><br />Coloque o link no perfil e os pedidos chegam por ele.</p>
+      <button type="button" class="cheio" (click)="copy()">{{ copied() ? 'Link copiado' : 'Copiar link' }}</button>
+      <button type="button" class="secundario cheio" (click)="finish()">Ir para o painel</button>
     </main>
   }
   @case ('form') {
@@ -74,211 +78,353 @@
       <main>
         <p class="contador apagado">Etapa {{ step() }} de 7</p>
         <h1>{{ title().title }}</h1>
-        <p class="apagado">{{ title().lead }}</p>
+        <p class="chamada apagado">{{ title().lead }}{{ step() === 7 ? ' Dá para editar quando quiser.' : '' }}</p>
 
         @if (saveFailed()) {
-          <div class="mensagem erro" role="alert">
-            <b>Não deu para salvar.</b> Confira sua internet. O que você digitou continua nesta tela.
-            <button type="button" class="link" (click)="save()">Tentar de novo</button>
+          <div class="alerta" role="alert">
+            <b>Não deu para salvar.</b><br />
+            Confira sua internet. O que você digitou continua nesta tela.<br />
+            <button type="button" class="link claro" (click)="save()">Tentar de novo</button>
           </div>
         }
 
         <form (input)="changed()" (change)="changed()" (submit)="$event.preventDefault()" novalidate>
           @switch (step()) {
             @case (1) {
-              <label>Nome artístico ou do estúdio <input name="displayName" [(ngModel)]="data.displayName" maxlength="120" /></label>
-              @if (errors()['displayName']) { <p class="falta">{{ errors()['displayName'] }}</p> }
-              <label>Cidade <input name="city" [(ngModel)]="data.city" maxlength="80" /></label>
-              @if (errors()['city']) { <p class="falta">{{ errors()['city'] }}</p> }
-              <label>Endereço da sua página <input name="slug" [(ngModel)]="data.slug" maxlength="40" autocapitalize="none" spellcheck="false" /></label>
-              <p class="dica">{{ address }} · Só letras minúsculas, números e hífen. Depois que a página vai ao ar, não muda.</p>
+              <div class="duas">
+                <div>
+                  <label for="displayName">Nome artístico ou do estúdio</label>
+                  <input id="displayName" name="displayName" [(ngModel)]="data.displayName" maxlength="120" />
+                  @if (errors()['displayName']) { <p class="falta">{{ errors()['displayName'] }}</p> }
+                </div>
+                <div>
+                  <label for="city">Cidade</label>
+                  <input id="city" name="city" [(ngModel)]="data.city" maxlength="80" />
+                  @if (errors()['city']) { <p class="falta">{{ errors()['city'] }}</p> }
+                </div>
+              </div>
+
+              <label for="slug">Endereço da sua página</label>
+              <div class="caixa endereco" [class.errada]="errors()['slug'] || (slug() && !slug()!.available)">
+                <span class="junto">
+                  <input id="slug" class="justo" name="slug" [(ngModel)]="data.slug" maxlength="40" autocapitalize="none" spellcheck="false" />
+                  <span class="apagado">.{{ host }}</span>
+                </span>
+                @if (slug()?.available) { <span class="disponivel" role="status">Disponível</span> }
+              </div>
               @if (slug(); as check) {
-                <p role="status" [class.falta]="!check.available" class="dica">
-                  @if (check.available) { Disponível }
-                  @else if (check.reason === 'reserved') { Esse endereço é reservado. }
-                  @else if (check.reason === 'invalid') { Use de 3 a 40 letras minúsculas, números e hífen. }
-                  @else {
-                    Já está em uso.
-                    @for (suggestion of check.suggestions; track suggestion) {
-                      <button type="button" class="link" (click)="useSuggestion(suggestion)">{{ suggestion }}</button>
+                @if (!check.available) {
+                  <p class="falta" role="status">
+                    @if (check.reason === 'reserved') { Esse endereço é reservado. }
+                    @else if (check.reason === 'invalid') { Use de 3 a 40 letras minúsculas, números e hífen. }
+                    @else {
+                      Já está em uso.
+                      @if (check.suggestions.length) {
+                        Tente
+                        @for (suggestion of check.suggestions; track suggestion; let last = $last) {
+                          <button type="button" class="link sugestao" (click)="useSuggestion(suggestion)">{{ suggestion }}</button>{{ last ? '.' : ' ou' }}
+                        }
+                      }
                     }
-                  }
-                </p>
+                  </p>
+                }
               }
               @if (errors()['slug']) { <p class="falta">{{ errors()['slug'] }}</p> }
-              <label>Instagram (opcional) <input name="instagram" [(ngModel)]="data.instagram" maxlength="30" /></label>
-              <label>Idade mínima para tatuar <input name="minimumAge" type="number" min="18" [(ngModel)]="data.minimumAge" /></label>
-              <p class="dica">Menor de idade não pede orçamento.</p>
-              @if (errors()['minimumAge']) { <p class="falta">{{ errors()['minimumAge'] }}</p> }
-              <label>Sobre você (opcional) <textarea name="bio" rows="4" maxlength="500" [(ngModel)]="data.bio"></textarea></label>
+              <p class="dica">Só letras, números e hífen. Depois que a página vai ao ar, não muda.</p>
+
+              <div class="duas">
+                <div>
+                  <label for="instagram">Instagram <span class="opcional">opcional</span></label>
+                  <input id="instagram" name="instagram" [(ngModel)]="data.instagram" maxlength="30" placeholder="@seuperfil" />
+                </div>
+                <div>
+                  <label for="minimumAge">Idade mínima para tatuar</label>
+                  <div class="caixa">
+                    <input id="minimumAge" class="justo" name="minimumAge" type="number" min="18" [(ngModel)]="data.minimumAge" />
+                    <span aria-hidden="true">anos</span>
+                  </div>
+                  <p class="dica">Menor de idade não pede orçamento.</p>
+                  @if (errors()['minimumAge']) { <p class="falta">{{ errors()['minimumAge'] }}</p> }
+                </div>
+              </div>
+
+              <label for="bio">Sobre você <span class="opcional">opcional</span></label>
+              <textarea id="bio" class="cresce" name="bio" rows="1" maxlength="500" [(ngModel)]="data.bio"></textarea>
+              <p class="dica">Até 500 caracteres.</p>
+
+              <p class="rotulo">Foto ou logo <span class="opcional">opcional</span></p>
+              <div class="soltar apagado" (dragover)="$event.preventDefault()" (drop)="$event.preventDefault(); pickPhoto($event.dataTransfer?.files)">
+                @if (photo()) {
+                  <img [src]="photo()" alt="Foto ou logo do estúdio" />
+                }
+                <span>
+                  {{ photo() ? 'Arraste outra imagem ou' : 'Arraste uma imagem ou' }}
+                  <label class="escolher">
+                    escolha do aparelho
+                    <input type="file" class="so-leitor" name="photo" accept="image/jpeg,image/png" (change)="pickPhoto($any($event.target).files)" />
+                  </label>
+                </span>
+                @if (photo()) {
+                  <button type="button" class="link" (click)="removePhoto()">Remover</button>
+                }
+              </div>
+              @if (photoError()) { <p class="falta" role="alert">{{ photoError() }}</p> }
             }
             @case (2) {
-              <div class="lado-a-lado">
-                <label>Valor mínimo (R$) <input name="minimumPrice" type="number" step="0.01" [(ngModel)]="data.prices!.minimumPrice" /></label>
-                <label>Preço por cm² (R$) <input name="pricePerCm2" type="number" step="0.01" [(ngModel)]="data.prices!.pricePerCm2" /></label>
-                <label>Colorida cobra a mais (%) <input name="color" type="number" [(ngModel)]="data.prices!.colorExtraPercent" /></label>
-                <label>Sombreado cobra a mais (%) <input name="shading" type="number" [(ngModel)]="data.prices!.shadingExtraPercent" /></label>
-                <label>Quanto você tatua por hora (cm²) <input name="perHour" type="number" [(ngModel)]="data.prices!.cm2PerHour" /></label>
-                <label>Margem da sugestão (%) <input name="range" type="number" [(ngModel)]="data.prices!.rangePercent" /></label>
+              <div class="duas">
+                <div>
+                  <label for="minimumPrice">Valor mínimo</label>
+                  <div class="caixa"><span aria-hidden="true">R$</span><input id="minimumPrice" name="minimumPrice" type="number" step="0.01" [(ngModel)]="data.prices!.minimumPrice" /></div>
+                  <p class="dica">Nenhuma sessão sai por menos.</p>
+                </div>
+                <div>
+                  <label for="pricePerCm2">Preço por cm²</label>
+                  <div class="caixa"><span aria-hidden="true">R$</span><input id="pricePerCm2" appCents name="pricePerCm2" type="number" step="0.01" [(ngModel)]="data.prices!.pricePerCm2" /></div>
+                  <p class="dica">Traço preto, sem sombra.</p>
+                </div>
+                <div>
+                  <label for="color">Colorida cobra a mais</label>
+                  <div class="caixa"><span aria-hidden="true">+</span><input id="color" class="justo" name="color" type="number" [(ngModel)]="data.prices!.colorExtraPercent" /><span class="colado" aria-hidden="true">%</span></div>
+                </div>
+                <div>
+                  <label for="shading">Sombreado cobra a mais</label>
+                  <div class="caixa"><span aria-hidden="true">+</span><input id="shading" class="justo" name="shading" type="number" [(ngModel)]="data.prices!.shadingExtraPercent" /><span class="colado" aria-hidden="true">%</span></div>
+                </div>
+                <div>
+                  <label for="perHour">Quanto você tatua por hora</label>
+                  <div class="caixa"><input id="perHour" class="justo" name="perHour" type="number" [(ngModel)]="data.prices!.cm2PerHour" /><span aria-hidden="true">cm²</span></div>
+                  <p class="dica">Usado para estimar a duração.</p>
+                </div>
+                <div>
+                  <label for="range">Margem da sugestão</label>
+                  <div class="caixa"><input id="range" class="justo" name="range" type="number" [(ngModel)]="data.prices!.rangePercent" /><span class="colado" aria-hidden="true">% para mais ou para menos</span></div>
+                </div>
               </div>
               @for (item of missing(); track item.field) {
                 @if (item.step === 2) { <p class="falta">{{ item.message }}</p> }
               }
-              <fieldset>
-                <legend>Onde você tatua, com o acréscimo de cada local (%)</legend>
+              <h2>Onde você tatua</h2>
+              <p class="apagado">Desmarque o que você não faz. O percentual é o acréscimo do local.</p>
+              <div class="locais" role="group" aria-label="Onde você tatua">
                 @for (part of parts; track part) {
-                  <div class="parte">
-                    <label class="marcar">
+                  <div class="local">
+                    <label>
                       <input type="checkbox" [checked]="data.prices!.bodyParts![part] !== undefined" (change)="togglePart(part, $any($event.target).checked)" />
                       {{ partNames[part] }}
                     </label>
                     @if (data.prices!.bodyParts![part] !== undefined) {
-                      <input type="number" [attr.aria-label]="'Acréscimo de ' + partNames[part]" [value]="data.prices!.bodyParts![part]" (input)="setPart(part, $any($event.target).valueAsNumber || 0)" />
+                      <span class="acrescimo">
+                        <span aria-hidden="true">{{ data.prices!.bodyParts![part] ? '+' : '' }}</span>
+                        <input class="justo" type="number" [attr.aria-label]="'Acréscimo de ' + partNames[part] + ' (%)'" [value]="data.prices!.bodyParts![part]" (input)="setPart(part, $any($event.target).valueAsNumber || 0)" />
+                        <span aria-hidden="true">%</span>
+                      </span>
                     } @else {
-                      <span class="apagado">Não faço</span>
+                      <span class="acrescimo apagado">Não faço</span>
                     }
                   </div>
                 }
-              </fieldset>
+              </div>
               @if (preview(); as test) {
-                <p class="cartao" role="status">
-                  Teste da sua tabela: {{ partNames[test.bodyPart] }}, {{ test.widthCm }} × {{ test.heightCm }} cm, preto, sem sombra dá
-                  <b>R$ {{ test.minPrice }} a R$ {{ test.maxPrice }}</b>, cerca de {{ duration(test.estimatedMinutes) }}.
-                </p>
+                <div class="teste" role="status">
+                  <b>Teste da sua tabela</b>
+                  <p>{{ partNames[test.bodyPart] }}, {{ test.widthCm }} × {{ test.heightCm }} cm, preto, sem sombra</p>
+                  <p class="valor">R$ {{ test.minPrice }} a R$ {{ test.maxPrice }}</p>
+                  <p>cerca de {{ duration(test.estimatedMinutes) }} de sessão</p>
+                </div>
               }
             }
             @case (3) {
-              <label>Tipo de chave Pix
-                <select name="pixKeyType" [(ngModel)]="data.deposit!.pixKeyType">
-                  <option value="cpf">CPF</option>
-                  <option value="phone">Celular</option>
-                  <option value="email">E-mail</option>
-                  <option value="random">Aleatória</option>
-                </select>
-              </label>
-              <label>Chave Pix <input name="pixKey" [(ngModel)]="data.deposit!.pixKey" maxlength="77" [attr.aria-invalid]="!!errors()['deposit.pixKey']" /></label>
-              @if (errors()['deposit.pixKey']) { <p class="falta">{{ errors()['deposit.pixKey'] }}</p> }
-              <label>Nome que aparece no Pix <input name="pixName" [(ngModel)]="data.deposit!.pixName" maxlength="120" /></label>
-              <p class="dica">O cliente confere antes de pagar.</p>
-              @if (errors()['deposit.pixName']) { <p class="falta">{{ errors()['deposit.pixName'] }}</p> }
+              <fieldset class="fichas">
+                <legend>Tipo de chave Pix</legend>
+                @for (option of keyTypes; track option.value) {
+                  <label><input type="radio" class="so-leitor" name="pixKeyType" [value]="option.value" [(ngModel)]="data.deposit!.pixKeyType" /><span>{{ option.label }}</span></label>
+                }
+              </fieldset>
+              <div class="duas">
+                <div>
+                  <label for="pixKey">Chave Pix</label>
+                  <input id="pixKey" name="pixKey" [(ngModel)]="data.deposit!.pixKey" maxlength="77" [attr.aria-invalid]="!!errors()['deposit.pixKey']" />
+                  @if (errors()['deposit.pixKey']) { <p class="falta">{{ errors()['deposit.pixKey'] }}</p> }
+                </div>
+                <div>
+                  <label for="pixName">Nome que aparece no Pix</label>
+                  <input id="pixName" name="pixName" [(ngModel)]="data.deposit!.pixName" maxlength="120" />
+                  <p class="dica">O cliente confere antes de pagar.</p>
+                  @if (errors()['deposit.pixName']) { <p class="falta">{{ errors()['deposit.pixName'] }}</p> }
+                </div>
+              </div>
               <h2>Sinal</h2>
-              <label>Como calcular
-                <select name="depositType" [(ngModel)]="data.deposit!.type">
-                  <option value="fixed">Valor fixo</option>
-                  <option value="percent">Parte do orçamento</option>
-                </select>
-              </label>
-              <label>{{ data.deposit!.type === 'fixed' ? 'Valor do sinal (R$)' : 'Percentual do orçamento (%)' }}
-                <input name="depositValue" type="number" step="0.01" [(ngModel)]="data.deposit!.value" />
-              </label>
-              @if (depositExample(); as example) { <p class="dica">Num orçamento de R$ 600, o sinal é R$ {{ example }}.</p> }
-              @if (errors()['deposit.value']) { <p class="falta">{{ errors()['deposit.value'] }}</p> }
-              <label>Prazo para pagar
-                <select name="deadline" [(ngModel)]="data.deposit!.deadlineHours">
-                  <option [ngValue]="24">24 h</option>
-                  <option [ngValue]="48">48 h</option>
-                  <option [ngValue]="72">72 h</option>
-                </select>
-              </label>
-              <p class="dica">Passou o prazo, o horário volta a ficar livre.</p>
+              <fieldset class="fichas">
+                <legend>Como calcular</legend>
+                <label><input type="radio" class="so-leitor" name="depositType" value="fixed" [(ngModel)]="data.deposit!.type" /><span>Valor fixo</span></label>
+                <label><input type="radio" class="so-leitor" name="depositType" value="percent" [(ngModel)]="data.deposit!.type" /><span>Parte do orçamento</span></label>
+              </fieldset>
+              <div class="duas">
+                <div>
+                  <label for="depositValue">{{ data.deposit!.type === 'fixed' ? 'Valor do sinal' : 'Percentual do orçamento' }}</label>
+                  <div class="caixa">
+                    @if (data.deposit!.type === 'fixed') { <span aria-hidden="true">R$</span> }
+                    <input id="depositValue" class="justo" name="depositValue" type="number" step="0.01" [(ngModel)]="data.deposit!.value" />
+                    @if (data.deposit!.type !== 'fixed') { <span class="colado" aria-hidden="true">%</span> }
+                  </div>
+                  @if (depositExample(); as example) { <p class="dica">Num orçamento de R$ 600, o sinal é R$ {{ example }}.</p> }
+                  @if (errors()['deposit.value']) { <p class="falta">{{ errors()['deposit.value'] }}</p> }
+                </div>
+                <div>
+                  <fieldset class="fichas">
+                    <legend>Prazo para pagar</legend>
+                    @for (hours of deadlines; track hours) {
+                      <label><input type="radio" class="so-leitor" name="deadline" [value]="hours" [(ngModel)]="data.deposit!.deadlineHours" /><span>{{ hours }} h</span></label>
+                    }
+                  </fieldset>
+                  <p class="dica">Passou o prazo, o horário volta a ficar livre.</p>
+                </div>
+              </div>
             }
             @case (4) {
               @if (errors()['schedule.days']) { <p class="falta">{{ errors()['schedule.days'] }}</p> }
-              @for (name of days; track name; let i = $index) {
-                <div class="dia">
-                  <label class="marcar">
-                    <input type="checkbox" [checked]="!!day(i)" (change)="toggleDay(i, $any($event.target).checked)" />
-                    {{ name }}
-                  </label>
-                  @if (day(i); as open) {
-                    <input type="time" [name]="'from' + i" [attr.aria-label]="'Início de ' + name" [(ngModel)]="open.from" />
-                    <input type="time" [name]="'to' + i" [attr.aria-label]="'Fim de ' + name" [(ngModel)]="open.to" />
-                  } @else {
-                    <span class="apagado">Folga</span>
-                  }
-                </div>
-              }
-              <div class="lado-a-lado">
-                <label>Almoço começa <input name="lunchFrom" type="time" [(ngModel)]="data.schedule!.lunchFrom" /></label>
-                <label>Almoço termina <input name="lunchTo" type="time" [(ngModel)]="data.schedule!.lunchTo" /></label>
-                <label>Folga entre sessões (minutos) <input name="break" type="number" [(ngModel)]="data.schedule!.breakMinutes" /></label>
-                <label>Antecedência mínima (dias) <input name="notice" type="number" [(ngModel)]="data.schedule!.noticeDays" /></label>
-                <label>Prazo para responder pedidos (dias) <input name="reply" type="number" [(ngModel)]="data.schedule!.replyDays" /></label>
+              <div class="dias">
+                @for (name of days; track name; let i = $index) {
+                  <div class="dia">
+                    <input type="checkbox" role="switch" class="chave" [id]="'day' + i" [checked]="!!day(i)" (change)="toggleDay(i, $any($event.target).checked)" />
+                    <label [for]="'day' + i">{{ name }}</label>
+                    @if (day(i); as open) {
+                      <input type="time" [name]="'from' + i" [attr.aria-label]="'Início de ' + name" [(ngModel)]="open.from" />
+                      <span class="apagado">até</span>
+                      <input type="time" [name]="'to' + i" [attr.aria-label]="'Fim de ' + name" [(ngModel)]="open.to" />
+                    } @else {
+                      <span class="apagado">Folga</span>
+                    }
+                  </div>
+                }
               </div>
-              <p class="dica">Sem resposta, o pedido expira e o cliente é avisado.</p>
+              <div class="duas">
+                <div>
+                  <p class="rotulo">Intervalo do almoço</p>
+                  <div class="caixa">
+                    <input class="justo" name="lunchFrom" type="time" aria-label="Almoço começa" [(ngModel)]="data.schedule!.lunchFrom" />
+                    <span aria-hidden="true">até</span>
+                    <input class="justo" name="lunchTo" type="time" aria-label="Almoço termina" [(ngModel)]="data.schedule!.lunchTo" />
+                  </div>
+                </div>
+                <div>
+                  <label for="break">Folga entre uma sessão e outra</label>
+                  <div class="caixa"><input id="break" class="justo" name="break" type="number" [(ngModel)]="data.schedule!.breakMinutes" /><span aria-hidden="true">minutos</span></div>
+                </div>
+                <div>
+                  <label for="notice">Antecedência mínima para marcar</label>
+                  <div class="caixa"><input id="notice" class="justo" name="notice" type="number" [(ngModel)]="data.schedule!.noticeDays" /><span aria-hidden="true">dias</span></div>
+                </div>
+                <div>
+                  <label for="reply">Prazo para responder pedidos</label>
+                  <div class="caixa"><input id="reply" class="justo" name="reply" type="number" [(ngModel)]="data.schedule!.replyDays" /><span aria-hidden="true">dias</span></div>
+                  <p class="dica">Sem resposta, o pedido expira e o cliente é avisado.</p>
+                </div>
+              </div>
               @for (item of missing(); track item.field) {
                 @if (item.step === 4 && item.field !== 'schedule.days') { <p class="falta">{{ item.message }}</p> }
               }
             }
             @case (5) {
-              <label>Antes da sessão <textarea name="before" rows="4" maxlength="2000" [(ngModel)]="data.care!.before"></textarea></label>
-              <button type="button" class="link" (click)="useTemplate('before')">Usar texto modelo para antes</button>
-              <label>Depois da sessão <textarea name="after" rows="4" maxlength="2000" [(ngModel)]="data.care!.after"></textarea></label>
-              <button type="button" class="link" (click)="useTemplate('after')">Usar texto modelo para depois</button>
-              <label>Avisos importantes <textarea name="warnings" rows="4" maxlength="2000" [(ngModel)]="data.care!.warnings"></textarea></label>
-              <button type="button" class="link" (click)="useTemplate('warnings')">Usar texto modelo de avisos</button>
-              <p class="dica">O assistente não dá orientação médica: ele mostra seus avisos e manda procurar um médico.</p>
+              @for (text of careFields; track text.field) {
+                <div class="titulo-campo">
+                  <label [for]="text.field">{{ text.label }}</label>
+                  <button type="button" class="link" [attr.aria-label]="'Usar texto modelo ' + text.about" (click)="useTemplate(text.field)">Usar texto modelo</button>
+                </div>
+                <textarea [id]="text.field" class="cresce alta" [name]="text.field" maxlength="2000" [(ngModel)]="data.care![text.field]"></textarea>
+              }
+              <p class="aviso-medico">O assistente não dá orientação médica. Se o cliente perguntar sobre saúde, ele mostra seus avisos e manda procurar um médico.</p>
             }
             @case (6) {
-              <label>Remarcar <textarea name="reschedule" rows="3" maxlength="2000" [(ngModel)]="data.policies!.reschedule"></textarea></label>
-              <label>Cancelar <textarea name="cancel" rows="3" maxlength="2000" [(ngModel)]="data.policies!.cancel"></textarea></label>
-              <label>Atraso e falta <textarea name="noShow" rows="3" maxlength="2000" [(ngModel)]="data.policies!.noShow"></textarea></label>
+              <label for="reschedule">Remarcar</label>
+              <textarea id="reschedule" class="cresce" name="reschedule" rows="1" maxlength="2000" [(ngModel)]="data.policies!.reschedule"></textarea>
+              <label for="cancel">Cancelar</label>
+              <textarea id="cancel" class="cresce" name="cancel" rows="1" maxlength="2000" [(ngModel)]="data.policies!.cancel"></textarea>
+              <label for="noShow">Atraso e falta</label>
+              <textarea id="noShow" class="cresce" name="noShow" rows="1" maxlength="2000" [(ngModel)]="data.policies!.noShow"></textarea>
               <h2>Perguntas frequentes</h2>
               @if (errors()['policies.faq']) { <p class="falta">{{ errors()['policies.faq'] }}</p> }
               @for (item of data.policies!.faq; track $index; let i = $index) {
-                <div class="cartao">
-                  <label>Pergunta {{ i + 1 }} <input [name]="'question' + i" maxlength="200" [(ngModel)]="item.question" /></label>
-                  <label>Resposta {{ i + 1 }} <textarea [name]="'answer' + i" rows="2" maxlength="1000" [(ngModel)]="item.answer"></textarea></label>
-                  <button type="button" class="link" (click)="removeQuestion(i)">Remover</button>
+                <div class="pergunta">
+                  @if (editing() === i) {
+                    <label [for]="'question' + i">Pergunta {{ i + 1 }}</label>
+                    <input [id]="'question' + i" [name]="'question' + i" maxlength="200" [(ngModel)]="item.question" />
+                    <label [for]="'answer' + i">Resposta {{ i + 1 }}</label>
+                    <textarea [id]="'answer' + i" class="cresce" [name]="'answer' + i" rows="2" maxlength="1000" [(ngModel)]="item.answer"></textarea>
+                    <button type="button" class="link" (click)="editing.set(null)">Pronto</button>
+                    <button type="button" class="link" (click)="removeQuestion(i)">Remover</button>
+                  } @else {
+                    <div>
+                      <b>{{ item.question || 'Pergunta sem texto' }}</b>
+                      <button type="button" class="link discreto" [attr.aria-label]="'Editar pergunta ' + (i + 1)" (click)="editing.set(i)">Editar</button>
+                    </div>
+                    <p>{{ item.answer }}</p>
+                  }
                 </div>
-              } @empty {
-                <p class="apagado">Nenhuma pergunta ainda.</p>
               }
-              <button type="button" class="secundario" (click)="addQuestion()">Adicionar pergunta</button>
+              <button type="button" class="adicionar" (click)="addQuestion()">+ Adicionar pergunta</button>
             }
             @case (7) {
               @if (checking()) {
-                <app-loading />
-              } @else {
-                @if (missing().length) {
-                  <div class="mensagem erro" role="alert">
-                    <p>Falta corrigir antes de enviar:</p>
-                    @for (item of missing(); track item.field) {
-                      <p>
-                        <b>{{ steps[item.step - 1].title }}.</b> {{ item.message }}
-                        <button type="button" class="link" (click)="go(item.step)">Preencher agora</button>
-                      </p>
-                    }
-                  </div>
+                <div role="status" aria-label="Conferindo">
+                  <div class="esqueleto"></div>
+                  <div class="esqueleto"></div>
+                </div>
+              } @else if (missing().length) {
+                <div class="alerta" role="alert">
+                  Falta {{ missing().length }} {{ missing().length === 1 ? 'item obrigatório' : 'itens obrigatórios' }} para enviar.
+                </div>
+                @for (item of pending(); track item.step) {
+                  @if (item.messages.length) {
+                    <div class="linha errada">
+                      <b>{{ item.title }}</b>
+                      @for (message of item.messages; track $index) { <p class="falta">{{ message }}</p> }
+                      <button type="button" class="link" (click)="go(item.step)">Preencher agora</button>
+                    </div>
+                  }
                 }
+                @for (item of pending(); track item.step) {
+                  @if (!item.messages.length) {
+                    <div class="linha">{{ item.title }} <span class="apagado">completo</span></div>
+                  }
+                }
+              } @else if (sending()) {
+                @for (item of pending(); track item.step) {
+                  <div class="linha">{{ item.title }} <span class="apagado">completo</span></div>
+                }
+              } @else {
                 @for (summary of summaries(); track summary.step) {
                   <div class="resumo">
-                    <h2>{{ summary.title }}</h2>
-                    <button type="button" class="link" [attr.aria-label]="'Editar ' + summary.title" (click)="go(summary.step)">Editar</button>
+                    <div>
+                      <h2>{{ summary.title }}</h2>
+                      <button type="button" class="link" [attr.aria-label]="'Editar ' + summary.title" (click)="go(summary.step)">Editar</button>
+                    </div>
                     <p class="apagado">{{ summary.text }}</p>
                   </div>
                 }
-                <label class="marcar">
+                <label class="conferi">
                   <input type="checkbox" name="confirmed" [(ngModel)]="confirmed" />
                   Conferi minha chave Pix e meus preços.
                 </label>
-                @if (sendFailed()) {
-                  <p class="mensagem erro" role="alert">Não deu para enviar. Tente de novo.</p>
-                }
+              }
+              @if (sendFailed()) {
+                <p class="alerta" role="alert">Não deu para enviar. Tente de novo.</p>
               }
             }
           }
         </form>
 
-        <div class="navegar">
-          @if (step() > 1) {
-            <button type="button" class="secundario" (click)="go(step() - 1)">Voltar</button>
-          }
+        <div class="navegar" [class.publicando]="sending()">
+          <button type="button" class="secundario" [class.escondido]="step() === 1" (click)="go(step() - 1)">Voltar</button>
           @if (step() < 7) {
             <button type="button" class="avancar" (click)="go(step() + 1)">{{ step() === 6 ? 'Revisar' : 'Continuar' }}</button>
           } @else {
-            <button type="button" class="avancar" [disabled]="!confirmed || checking() || sending() || missing().length > 0" (click)="send()">
-              {{ sending() ? 'Publicando sua página' : 'Enviar e abrir minha página' }}
+            <button type="button" class="avancar" [class.enviando]="sending()" [disabled]="!sending() && (!confirmed || checking() || missing().length > 0)" [attr.aria-busy]="sending()" (click)="send()">
+              @if (sending()) {
+                <span class="giro" aria-hidden="true"></span> Publicando sua página
+              } @else {
+                <span class="longo">Enviar e abrir minha página</span><span class="curto">Enviar</span>
+              }
             </button>
           }
         </div>

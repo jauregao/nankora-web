@@ -6,9 +6,10 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Api, MyStudio, OnboardingData, PricePreview, SlugCheck, User, bodyPartNames } from '../../api';
 import { Session } from '../../session';
-import { Loading } from '../../ui/loading';
 import { State } from '../../ui/state';
+import { Cents } from './cents';
 import { careTemplates, weekDays } from './onboarding-texts';
+import { money, scheduleSummary } from './onboarding-summary';
 
 export const steps = [
   { title: 'Seu estúdio', lead: 'É o que o cliente vê primeiro na sua página.' },
@@ -47,9 +48,9 @@ type View = 'loading' | 'failed' | 'blocked' | 'form' | 'later' | 'done';
  */
 @Component({
   selector: 'app-onboarding-page',
-  imports: [FormsModule, Loading, State],
+  imports: [Cents, FormsModule, State],
   templateUrl: './onboarding-page.html',
-  styleUrl: './onboarding-page.scss',
+  styleUrls: ['./onboarding-page.scss', './onboarding-page.fields.scss', './onboarding-page.controls.scss', './onboarding-page.states.scss'],
 })
 export class OnboardingPage {
   readonly user = input.required<User>();
@@ -62,8 +63,23 @@ export class OnboardingPage {
 
   protected readonly steps = steps;
   protected readonly partNames = bodyPartNames;
-  protected readonly parts = Object.keys(bodyPartNames);
+  /** Na ordem do desenho. */
+  protected readonly parts = [
+    'antebraco', 'braco', 'perna', 'coxa', 'peito', 'costas', 'costela', 'pescoco', 'mao', 'pe',
+  ];
   protected readonly days = weekDays;
+  protected readonly keyTypes = [
+    { value: 'cpf', label: 'CPF' },
+    { value: 'phone', label: 'Celular' },
+    { value: 'email', label: 'E-mail' },
+    { value: 'random', label: 'Aleatória' },
+  ];
+  protected readonly deadlines = [24, 48, 72];
+  protected readonly careFields = [
+    { field: 'before', label: 'Antes da sessão', about: 'para antes' },
+    { field: 'after', label: 'Depois da sessão', about: 'para depois' },
+    { field: 'warnings', label: 'Avisos importantes', about: 'de avisos' },
+  ] as const;
 
   protected readonly view = signal<View>('loading');
   protected readonly step = signal(1);
@@ -78,6 +94,11 @@ export class OnboardingPage {
   protected readonly preview = signal<PricePreview | null>(null);
   protected readonly copied = signal(false);
   protected confirmed = false;
+  protected readonly photo = signal('');
+  protected readonly photoError = signal('');
+  /** Pergunta aberta para edição na etapa 6. */
+  protected readonly editing = signal<number | null>(null);
+  private photoAsked = false;
 
   /** Preenchido ao carregar; a tela só aparece depois. */
   protected data!: OnboardingData;
@@ -88,14 +109,19 @@ export class OnboardingPage {
   private saveTimer?: ReturnType<typeof setTimeout>;
   private checkTimer?: ReturnType<typeof setTimeout>;
 
+  protected get host(): string {
+    return this.document.location.host;
+  }
+
   protected get address(): string {
-    return `${this.data.slug}.${this.document.location.host}`;
+    return `${this.data.slug}.${this.host}`;
   }
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.saveTimer);
       clearTimeout(this.checkTimer);
+      this.showPhoto(null);
     });
     this.load();
   }
@@ -140,6 +166,7 @@ export class OnboardingPage {
   }
 
   protected async go(step: number) {
+    this.editing.set(null);
     this.step.set(step);
     this.dirty = true;
     this.enterStep();
@@ -271,12 +298,59 @@ export class OnboardingPage {
   }
 
   protected addQuestion() {
-    this.data.policies!.faq!.push({ question: '', answer: '' });
+    const faq = this.data.policies!.faq!;
+    faq.push({ question: '', answer: '' });
+    this.editing.set(faq.length - 1);
   }
 
   protected removeQuestion(index: number) {
     this.data.policies!.faq!.splice(index, 1);
+    this.editing.set(null);
     this.changed();
+  }
+
+  protected pickPhoto(files: FileList | null | undefined) {
+    const file = files?.[0];
+    if (!file) return;
+    this.photoError.set('');
+    this.api.uploadStudioPhoto(file).subscribe({
+      next: () => this.showPhoto(file),
+      error: (error: HttpErrorResponse) =>
+        this.fail(error, () =>
+          this.photoError.set(error.error?.errors?.photo?.[0] ?? 'Não deu para enviar a imagem.'),
+        ),
+    });
+  }
+
+  protected removePhoto() {
+    this.photoError.set('');
+    this.api.deleteStudioPhoto().subscribe({
+      next: () => this.showPhoto(null),
+      error: (error: HttpErrorResponse) =>
+        this.fail(error, () => this.photoError.set('Não deu para remover a imagem.')),
+    });
+  }
+
+  private showPhoto(blob: Blob | null) {
+    if (this.photo()) URL.revokeObjectURL(this.photo());
+    this.photo.set(blob ? URL.createObjectURL(blob) : '');
+  }
+
+  /** Sem foto a API responde 404: o campo só fica vazio. */
+  private loadPhoto() {
+    if (this.photoAsked) return;
+    this.photoAsked = true;
+    this.api.studioPhoto().subscribe({ next: (blob) => this.showPhoto(blob), error: () => {} });
+  }
+
+  /** Etapas com algo faltando, cada uma com suas mensagens. */
+  protected pending() {
+    const missing = this.missing();
+    return steps.slice(0, 6).map((item, index) => ({
+      step: index + 1,
+      title: item.title,
+      messages: missing.filter((m) => m.step === index + 1).map((m) => m.message),
+    }));
   }
 
   /** 150 → "2h30". */
@@ -293,23 +367,31 @@ export class OnboardingPage {
 
   protected summaries() {
     const { displayName, city, prices, deposit, schedule, care, policies } = this.data;
-    const money = (value?: number | null) =>
-      value == null ? '—' : value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     const sign =
       deposit!.type === 'fixed' ? money(deposit!.value) : `${deposit!.value ?? '—'}% do orçamento`;
     const written = [care!.before, care!.after, care!.warnings].filter(Boolean).length;
+    const rules = [
+      policies!.reschedule && 'remarcação',
+      policies!.cancel && 'cancelamento',
+      policies!.noShow && 'atraso',
+    ].filter(Boolean);
+    const questions = policies!.faq!.length === 1 ? '1 pergunta' : `${policies!.faq!.length} perguntas`;
+    const policy = rules.length ? `${rules.join(', ')} e ${questions}` : questions;
     return [
       `${displayName || '—'}, ${city || '—'}. ${this.address}`,
-      `Mínimo ${money(prices!.minimumPrice)}, ${money(prices!.pricePerCm2)} por cm². Atende ${Object.keys(prices!.bodyParts!).length} locais do corpo.`,
+      `Mínimo ${money(prices!.minimumPrice)}, ${money(prices!.pricePerCm2, true)} por cm². Atende ${Object.keys(prices!.bodyParts!).length} locais do corpo.`,
       `${sign}, em até ${deposit!.deadlineHours ?? '—'} h. Chave ${deposit!.pixKey || '—'}`,
-      schedule!.days!.map((d) => `${weekDays[d.day]} ${d.from} às ${d.to}`).join('; ') || '—',
-      `${written} de 3 textos preenchidos.`,
-      policies!.faq!.length === 1 ? '1 pergunta frequente.' : `${policies!.faq!.length} perguntas frequentes.`,
+      scheduleSummary(schedule!.days!),
+      written === 3 ? 'Antes, depois e avisos preenchidos.' : `${written} de 3 textos preenchidos.`,
+      `${policy.charAt(0).toUpperCase()}${policy.slice(1)}.`,
     ].map((text, index) => ({ step: index + 1, title: steps[index].title, text }));
   }
 
   private enterStep() {
-    if (this.step() === 1) this.checkSlug();
+    if (this.step() === 1) {
+      this.checkSlug();
+      this.loadPhoto();
+    }
     if (this.step() === 2) this.loadPreview();
   }
 
