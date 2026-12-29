@@ -225,6 +225,20 @@ export class Api {
   }
 
   /** Sem a confirmação, a API só diz o que falta. */
+  studioPhoto() {
+    return this.http.get('/v1/studio/onboarding/photo', { responseType: 'blob' });
+  }
+
+  uploadStudioPhoto(file: File) {
+    const form = new FormData();
+    form.append('photo', file);
+    return this.http.put<void>('/v1/studio/onboarding/photo', form);
+  }
+
+  deleteStudioPhoto() {
+    return this.http.delete<void>('/v1/studio/onboarding/photo');
+  }
+
   submitOnboarding(confirmed: boolean) {
     return this.http.post<MyStudio>('/v1/studio/onboarding/submit', { confirmed });
   }

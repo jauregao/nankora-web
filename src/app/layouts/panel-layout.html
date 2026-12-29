@@ -48,7 +48,12 @@
       </app-state>
     </app-signed-layout>
   } @else if (session.studio()?.published === false) {
-    <app-onboarding-page [user]="user" (published)="session.studio.set($event)" />
+    <!-- Só quem ainda não publicou baixa o formulário. -->
+    @defer (on immediate) {
+      <app-onboarding-page [user]="user" (published)="session.studio.set($event)" />
+    } @placeholder {
+      <app-loading />
+    }
   } @else {
     <div class="painel">
       <header class="topo">

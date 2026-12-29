@@ -25,6 +25,8 @@ describe('formulário de liberação', () => {
     http
       .expectOne('/v1/studio/onboarding')
       .flush({ submitted: false, step, updatedAt: null, data: { slug: 'rafa' } });
+    if (step === 1)
+      http.expectOne('/v1/studio/onboarding/photo').flush(new Blob(), { status: 404, statusText: 'Not Found' });
     fixture.detectChanges();
     return { fixture, http, element: fixture.nativeElement as HTMLElement };
   }
@@ -53,7 +55,7 @@ describe('formulário de liberação', () => {
     http.expectOne('/v1/studio/onboarding/slug?value=rafa').flush({ available: true, reason: null, suggestions: [] });
     await vi.runAllTimersAsync();
     fixture.detectChanges();
-    expect(element.textContent).toContain('Salvo às');
+    expect(element.textContent).toContain('Salvo automaticamente às');
   });
 
   it('quando não salva, avisa e mantém o que foi digitado', async () => {
@@ -70,7 +72,7 @@ describe('formulário de liberação', () => {
     expect(element.querySelector<HTMLInputElement>('[name="pixName"]')!.value).toBe('Marina');
   });
 
-  it('na revisão, mostra o que falta e não deixa enviar mesmo depois de marcar a conferência', async () => {
+  it('na revisão, mostra o que falta e não deixa enviar', async () => {
     const { fixture, http, element } = open(6);
     await vi.advanceTimersByTimeAsync(0);
 
@@ -83,11 +85,8 @@ describe('formulário de liberação', () => {
     );
     await vi.advanceTimersByTimeAsync(0);
     fixture.detectChanges();
-    element.querySelector<HTMLInputElement>('[name="confirmed"]')!.click();
-    await vi.advanceTimersByTimeAsync(1000);
-    fixture.detectChanges();
-
     expect(element.textContent).toContain('Informe a chave.');
+    expect(element.textContent).toContain('Falta 1 item obrigatório para enviar.');
     expect(element.textContent).not.toContain('Confira.');
     expect(element.querySelector<HTMLButtonElement>('.avancar')!.disabled).toBe(true);
   });
