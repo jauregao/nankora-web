@@ -94,6 +94,10 @@ export class PanelApi {
     return this.http.put<Settings>(`/v1/studio/settings/${section}`, data);
   }
 
+  deleteStudio(confirm: string) {
+    return this.http.post('/v1/studio/data/delete', { confirm });
+  }
+
   showcase() {
     return this.http.get<Showcase>('/v1/studio/showcase');
   }

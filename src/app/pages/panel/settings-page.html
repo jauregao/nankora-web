@@ -170,9 +170,32 @@
           <label>E-mail de acesso <input [value]="email" readonly /></label>
         }
         <a class="botao secundario" href="/bff/password?returnUrl=/painel/configuracoes">Trocar senha</a>
+        <a class="botao secundario" href="/v1/studio/data" download>Exportar meus dados</a>
+        <p><button type="button" class="ligacao" (click)="askDelete()">Excluir meu estúdio</button></p>
       </section>
     </div>
   </div>
+  @if (deleting(); as deleting) {
+    <app-sheet
+      heading="Excluir seu estúdio?"
+      text="A página sai do ar e os dados do estúdio são apagados, com os pedidos e os comprovantes. Cancele antes as sessões confirmadas, para os clientes serem avisados. Não dá para desfazer."
+      (closed)="closeDelete()"
+    >
+      <form (ngSubmit)="deleteStudio()">
+        <label>
+          Digite {{ studioName() }} para confirmar
+          <input name="confirmar" autocomplete="off" [(ngModel)]="confirmation" />
+        </label>
+        @for (error of deleting.errors; track error) {
+          <p class="campo-erro" role="alert">{{ error }}</p>
+        }
+        <button type="submit" class="cheio" [disabled]="!confirmed() || deleting.sending">
+          Excluir meu estúdio
+        </button>
+        <button type="button" class="secundario cheio" (click)="closeDelete()">Voltar</button>
+      </form>
+    </app-sheet>
+  }
 } @else {
   <app-loading />
 }

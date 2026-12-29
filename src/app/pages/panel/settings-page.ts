@@ -4,9 +4,10 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { OnboardingData } from '../../api';
-import { messages } from '../../errors';
+import { messages, refusal } from '../../errors';
 import { Session } from '../../session';
 import { Loading } from '../../ui/loading';
+import { Sheet } from '../../ui/sheet';
 import { State } from '../../ui/state';
 import { weekDays } from '../onboarding/onboarding-texts';
 import { PanelApi, Section, Settings } from './panel-api';
@@ -58,7 +59,7 @@ function draft(data: OnboardingData) {
 /** Configurações (quadro D2): o que foi respondido na liberação, um cartão por assunto. */
 @Component({
   selector: 'app-settings-page',
-  imports: [FormsModule, Loading, RouterLink, State],
+  imports: [FormsModule, Loading, RouterLink, Sheet, State],
   templateUrl: './settings-page.html',
   styleUrl: './settings-page.scss',
 })
@@ -73,6 +74,9 @@ export class SettingsPage {
   protected readonly editingHours = signal(false);
   protected readonly cards = signal<Partial<Record<Section, Card>>>({});
   private readonly saved = signal<Settings | null>(null);
+  protected readonly studioName = computed(() => this.saved()?.data.displayName ?? '');
+  protected readonly deleting = signal<{ sending?: boolean; errors?: string[] } | null>(null);
+  protected confirmation = '';
 
   protected readonly address = computed(() => `${this.saved()?.slug}.${this.location.host}`);
   protected readonly hours = computed(() => {
@@ -114,6 +118,32 @@ export class SettingsPage {
       error: (error: HttpErrorResponse) =>
         this.card(section, {
           errors: messages(error, 'Não salvou. Confira a internet e tente de novo.'),
+        }),
+    });
+  }
+
+  protected askDelete() {
+    this.confirmation = '';
+    this.deleting.set({});
+  }
+
+  protected closeDelete() {
+    this.deleting.set(null);
+  }
+
+  protected confirmed() {
+    return this.confirmation.trim().toLowerCase() === this.studioName().trim().toLowerCase();
+  }
+
+  protected deleteStudio() {
+    if (!this.confirmed() || this.deleting()?.sending) return;
+    this.deleting.set({ sending: true });
+    this.api.deleteStudio(this.confirmation.trim()).subscribe({
+      // Carrega de novo: o painel não tem mais estúdio.
+      next: () => this.location.assign('/'),
+      error: (error: HttpErrorResponse) =>
+        this.deleting.set({
+          errors: refusal(error, 'Não excluiu. Confira a internet e tente de novo.'),
         }),
     });
   }
