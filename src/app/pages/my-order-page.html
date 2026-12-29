@@ -129,7 +129,7 @@
           @case ('InfoPedida') {
             <form (submit)="$event.preventDefault(); send()">
               <label>Sua resposta <textarea [formControl]="answer" rows="3"></textarea></label>
-              <p class="apagado nota">Não escreva informações de saúde.</p>
+              <p class="apagado">Não escreva informações de saúde.</p>
               @if (order.photos < max) {
                 <app-upload-box
                   heading="+ Anexar foto"

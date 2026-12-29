@@ -51,7 +51,7 @@
           >Nome social (opcional)
           <input formControlName="socialName" maxlength="120" />
         </label>
-        <p class="apagado nota">
+        <p class="apagado">
           Se preencher, é só ele que aparece. O nome civil serve para conferir o comprovante.
         </p>
         <div class="lado-a-lado">
@@ -88,7 +88,7 @@
             [attr.aria-invalid]="!!fields().idea"
           ></textarea>
         </label>
-        <p class="apagado nota">
+        <p class="apagado">
           Não escreva informações de saúde. A ficha é em papel, no dia da sessão.
         </p>
         @if (fields().idea) {
