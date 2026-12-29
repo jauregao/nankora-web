@@ -141,17 +141,46 @@
         <button [disabled]="cards().rules?.saving">Salvar regras</button>
       </form>
 
-      <section class="cartao" aria-labelledby="precos">
-        <h2 id="precos">Preços</h2>
-        <p class="apagado">A tabela que calcula a faixa de preço do orçamento.</p>
-        <a class="botao secundario" routerLink="/painel/precos">Editar preços</a>
-      </section>
+      @if (preferences(); as preferences) {
+        <section class="cartao" aria-labelledby="notificacoes">
+          <h2 id="notificacoes">Notificações</h2>
+          <p class="apagado">Por e-mail{{ session.user()?.email ? ', para ' + session.user()!.email : '' }}</p>
+          @for (item of emailNames; track item[0]) {
+            <label class="interruptor">
+              <span>{{ item[1] }}</span>
+              <input
+                type="checkbox"
+                role="switch"
+                [checked]="preferences.emails[item[0]]"
+                [disabled]="switching()"
+                (change)="switchEmail(item[0], $any($event.target).checked)"
+              />
+            </label>
+          }
+          @if (notSwitched() === 'emails') {
+            <p class="mensagem erro" role="alert">Não salvou. Confira a internet e tente de novo.</p>
+          }
+        </section>
 
-      <section class="cartao" aria-labelledby="assistente">
-        <h2 id="assistente">Assistente</h2>
-        <p class="apagado">Responde o cliente na sua página com o que você preencheu.</p>
-        <a class="botao secundario" routerLink="/painel/assistente">Testar meu assistente</a>
-      </section>
+        <section class="cartao" aria-labelledby="assistente">
+          <h2 id="assistente">Assistente</h2>
+          <label class="interruptor">
+            <span>Chat na minha página</span>
+            <input
+              type="checkbox"
+              role="switch"
+              [checked]="preferences.chatEnabled"
+              [disabled]="switching()"
+              (change)="switchChat($any($event.target).checked)"
+            />
+          </label>
+          <p class="apagado nota">Desligado, o cliente usa o formulário.</p>
+          @if (notSwitched() === 'chat') {
+            <p class="mensagem erro" role="alert">Não salvou. Confira a internet e tente de novo.</p>
+          }
+          <a class="botao secundario" routerLink="/painel/assistente">Testar meu assistente</a>
+        </section>
+      }
 
       <section class="cartao" aria-labelledby="assinatura">
         <h2 id="assinatura">Assinatura</h2>
@@ -172,6 +201,12 @@
         <a class="botao secundario" href="/bff/password?returnUrl=/painel/configuracoes">Trocar senha</a>
         <a class="botao secundario" href="/v1/studio/data" download>Exportar meus dados</a>
         <p><button type="button" class="ligacao" (click)="askDelete()">Excluir meu estúdio</button></p>
+      </section>
+
+      <section class="cartao" aria-labelledby="precos">
+        <h2 id="precos">Preços</h2>
+        <p class="apagado">A tabela que calcula a faixa de preço do orçamento.</p>
+        <a class="botao secundario" routerLink="/painel/precos">Editar preços</a>
       </section>
     </div>
   </div>
