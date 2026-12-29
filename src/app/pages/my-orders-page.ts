@@ -1,8 +1,17 @@
-import { CurrencyPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Order, OrderStatus, Orders, orderStatusNames, studioDay } from '../orders';
+import {
+  Order,
+  OrderStatus,
+  Orders,
+  money,
+  orderStatusNames,
+  orderTitle,
+  shortDate,
+  studioTime,
+} from '../orders';
+import { useFrame } from '../ui/frame';
 import { Loading } from '../ui/loading';
 import { SignIn } from '../ui/sign-in';
 import { State } from '../ui/state';
@@ -10,32 +19,32 @@ import { State } from '../ui/state';
 /** Os pedidos de quem está logado, de todos os estúdios (quadro G4). */
 @Component({
   selector: 'app-my-orders-page',
-  imports: [CurrencyPipe, Loading, RouterLink, SignIn, State],
+  imports: [Loading, RouterLink, SignIn, State],
   template: `
     <h1>Meus pedidos</h1>
     @if (signedOut()) {
       <p>Entre para ver os seus pedidos.</p>
       <app-sign-in returnUrl="/meus-pedidos" />
     } @else if (orders(); as orders) {
+      @if (orders.length) {
+        <p class="apagado">De todos os estúdios. Os que esperam você aparecem primeiro.</p>
+      }
       @for (order of orders; track order.id) {
-        <a class="cartao pedido" [routerLink]="['/meus-pedidos', order.id]">
-          <span class="situacao" [class.espera]="waiting.includes(order.status)">{{
-            names[order.status]
-          }}</span>
-          <b>{{ order.idea }}</b>
-          <span class="apagado">
-            {{ order.studioName }}
-            @if (order.booking) {
-              · {{ day(order.booking.startsAt) }}
-            } @else if (order.status === 'Aprovado') {
-              · {{ order.price | currency: 'BRL' }}
-              @if (order.bookBy) {
-                · marque até {{ day(order.bookBy) }}
-              }
-            } @else if (order.status === 'InfoPedida') {
-              · tem uma pergunta para você
-            }
+        <a class="pedido" [routerLink]="['/meus-pedidos', order.id]">
+          <span class="nome">
+            <b>{{ title(order.idea) }}</b>
+            <span class="apagado">{{ order.studioName }}</span>
           </span>
+          <span>
+            <span
+              class="tag"
+              [class.forte]="waiting.includes(order.status)"
+              [class.ok]="order.status === 'Confirmada'"
+              >{{ names[order.status] }}</span
+            >
+          </span>
+          <span class="apagado">{{ detail(order) }}</span>
+          <span class="acao">{{ actions[order.status] ?? 'Ver' }}</span>
         </a>
       } @empty {
         <app-state
@@ -49,46 +58,49 @@ import { State } from '../ui/state';
       <app-loading />
     }
   `,
-  styles: `
-    .pedido {
-      display: grid;
-      gap: 0.375rem;
-      text-decoration: none;
-
-      b {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-    }
-    .situacao {
-      width: fit-content;
-      font-size: 0.75rem;
-      font-weight: 700;
-      border: 1px solid var(--borda-campo);
-      padding: 0 0.5rem;
-    }
-    .espera {
-      background: var(--sangue);
-      border-color: var(--sangue);
-      color: var(--preto);
-    }
-  `,
+  styleUrl: './my-orders-page.scss',
 })
 export class MyOrdersPage {
   protected readonly names = orderStatusNames;
-  protected readonly day = studioDay;
+  protected readonly title = orderTitle;
+  protected readonly actions: Partial<Record<OrderStatus, string>> = {
+    Aprovado: 'Marcar horário',
+    InfoPedida: 'Responder',
+    ComprovanteRecusado: 'Reenviar',
+  };
   /** O que depende do cliente, em destaque. */
   protected readonly waiting: OrderStatus[] = ['InfoPedida', 'Aprovado', 'ComprovanteRecusado'];
   protected readonly orders = signal<Order[] | null>(null);
   protected readonly signedOut = signal(false);
   protected readonly failed = signal(false);
 
+  /** A frase do meio: o que está acontecendo ou o que falta fazer. */
+  protected detail(order: Order) {
+    const booking = order.booking;
+    switch (order.status) {
+      case 'Aprovado':
+        return `${money(order.price!)}${order.bookBy ? ` · marque até ${shortDate(order.bookBy)}` : ''}`;
+      case 'InfoPedida':
+        return `${order.studioName} fez uma pergunta`;
+      case 'ComprovanteRecusado':
+        return booking ? `Envie outro até ${shortDate(booking.proofDeadline)}` : '';
+      case 'Enviado':
+        return 'Esperando o estúdio';
+      case 'Recusado':
+        return 'Ver o motivo';
+      case 'Vencido':
+        return 'Passou o prazo para marcar';
+      default:
+        return booking ? `${shortDate(booking.startsAt)} às ${studioTime(booking.startsAt)}` : '';
+    }
+  }
+
   private waits(order: Order) {
     return this.waiting.includes(order.status);
   }
 
   constructor() {
+    useFrame(() => ({ wide: true }));
     inject(Orders)
       .mine()
       .subscribe({

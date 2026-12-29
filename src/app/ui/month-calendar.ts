@@ -38,12 +38,12 @@ const longName = (date: string) => {
     @if (month(); as month) {
       <div class="mes">
         <button type="button" class="troca" [disabled]="!previous()" (click)="show(previous())">
-          ‹ {{ previous() ? nameOf(previous()!) : '' }}
+          ‹ {{ nameOf(previous() ?? shift(month, -1)) }}
           <span class="leitor">mês anterior</span>
         </button>
         <strong aria-live="polite">{{ nameOf(month) }} de {{ month.slice(0, 4) }}</strong>
         <button type="button" class="troca" [disabled]="!next()" (click)="show(next())">
-          {{ next() ? nameOf(next()!) : '' }} ›
+          {{ nameOf(next() ?? shift(month, 1)) }} ›
           <span class="leitor">próximo mês</span>
         </button>
       </div>
@@ -116,7 +116,7 @@ const longName = (date: string) => {
       justify-content: flex-end;
     }
     .troca:disabled {
-      visibility: hidden;
+      text-decoration: none;
     }
     .leitor {
       position: absolute;
@@ -141,6 +141,12 @@ const longName = (date: string) => {
       align-items: center;
       justify-content: center;
       height: 3rem;
+    }
+    @media (min-width: 48rem) {
+      .grade span,
+      .grade button {
+        height: 4rem;
+      }
     }
     .grade span {
       color: #5c5663;
@@ -244,6 +250,13 @@ export class MonthCalendar {
 
   protected nameOf(month: string) {
     return months[Number(month.slice(5, 7)) - 1];
+  }
+
+  /** O mês ao lado, mesmo sem vaga: aparece apagado. */
+  protected shift(month: string, step: number) {
+    const date = toDate(`${month}-01`);
+    date.setUTCMonth(date.getUTCMonth() + step);
+    return date.toISOString().slice(0, 7);
   }
 
   protected show(month: string | null) {

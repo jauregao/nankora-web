@@ -1,6 +1,16 @@
-import { CurrencyPipe } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -8,7 +18,9 @@ import { Subscription, debounceTime } from 'rxjs';
 import { Api, Quote, Studio, User, bodyPartNames } from '../api';
 import { Drafts } from '../draft';
 import { messages } from '../errors';
-import { Orders, duration, maxPhotos, photoProblem } from '../orders';
+import { Orders, duration, maxPhotos, money, orderTitle, photoProblem } from '../orders';
+import { studioUrl } from '../tenant';
+import { useFrame } from '../ui/frame';
 import { Loading } from '../ui/loading';
 import { SignIn } from '../ui/sign-in';
 import { State } from '../ui/state';
@@ -19,126 +31,9 @@ import { State } from '../ui/state';
  */
 @Component({
   selector: 'app-order-page',
-  imports: [CurrencyPipe, Loading, ReactiveFormsModule, RouterLink, SignIn, State],
-  template: `
-    @if (missing()) {
-      <app-state heading="Página não encontrada" text="Tatuador não encontrado." />
-    } @else if (studio(); as studio) {
-      @if (restored() && user(); as user) {
-        <div class="cartao">
-          <b>Você entrou como {{ user.name }}.</b>
-          <p>O que você tinha digitado continua aqui. Confira e envie.</p>
-        </div>
-      }
-      <h1>Pedir orçamento</h1>
-      <p class="apagado">
-        Conte sua ideia para {{ studio.displayName }}. O horário vem depois da aprovação.
-      </p>
-      <p><a [routerLink]="['chat']">Prefiro conversar sobre a ideia</a></p>
-
-      <form [formGroup]="form" (ngSubmit)="submit()">
-        <label>Seu nome <input formControlName="clientName" autocomplete="name" /></label>
-        @if (user(); as user) {
-          <p class="apagado">A resposta chega no e-mail da sua conta: {{ user.name }}</p>
-        }
-        <label
-          >O que você quer tatuar?
-          <textarea formControlName="idea" rows="3" maxlength="1000"></textarea>
-        </label>
-        <label>
-          Local do corpo
-          <select formControlName="bodyPart">
-            <option value="">Escolha</option>
-            @for (part of studio.bodyParts; track part) {
-              <option [value]="part">{{ names[part] ?? part }}</option>
-            }
-          </select>
-        </label>
-        <div class="lado-a-lado">
-          <label
-            >Largura (cm) <input formControlName="widthCm" type="number" min="1" max="100"
-          /></label>
-          <label
-            >Altura (cm) <input formControlName="heightCm" type="number" min="1" max="100"
-          /></label>
-        </div>
-        <label class="marcar"><input formControlName="color" type="checkbox" /> Colorida</label>
-        <label class="marcar"><input formControlName="shading" type="checkbox" /> Com sombra</label>
-
-        <label
-          >Fotos de referência (até 3, JPG ou PNG, 5 MB cada)
-          <input type="file" accept="image/jpeg,image/png" multiple (change)="add($event)" />
-        </label>
-        @for (photo of photos(); track $index) {
-          <p class="foto">
-            {{ photo.name }}
-            <button type="button" class="secundario" (click)="remove($index)">Tirar</button>
-          </p>
-        }
-        @if (photoError()) {
-          <p class="mensagem erro" role="alert">{{ photoError() }}</p>
-        }
-
-        <label class="marcar"
-          ><input formControlName="adultConfirmed" type="checkbox" /> Tenho 18 anos ou mais.</label
-        >
-        <label class="marcar"
-          ><input formControlName="privacy" type="checkbox" /> Li a política de privacidade. Meus
-          dados e fotos vão para {{ studio.displayName }}.</label
-        >
-        <p><a href="/privacidade" target="_blank" rel="noopener">Ler a política</a></p>
-
-        @if (quote(); as quote) {
-          <div class="cartao destaque" role="status">
-            <p class="apagado">Faixa de preço estimada</p>
-            <p class="preco">
-              {{ quote.minPrice | currency: 'BRL' }} a {{ quote.maxPrice | currency: 'BRL' }}
-            </p>
-            <p>Cerca de {{ time(quote.estimatedMinutes) }} de sessão.</p>
-            <p class="apagado">O valor exato vem na aprovação, dentro desta faixa.</p>
-          </div>
-        }
-
-        @if (errors().length) {
-          <ul class="mensagem erro" role="alert">
-            @for (error of errors(); track error) {
-              <li>{{ error }}</li>
-            }
-          </ul>
-        }
-
-        @if (askToSignIn()) {
-          <div class="cartao" role="status">
-            <h2>Entre para enviar</h2>
-            <p>A resposta fica na sua conta. O que você escreveu está guardado.</p>
-            <app-sign-in [returnUrl]="'/pedir/' + slug()" />
-          </div>
-        } @else {
-          <button class="cheio" [disabled]="sending()">
-            {{ sending() ? 'Enviando pedido e fotos…' : 'Enviar pedido' }}
-          </button>
-        }
-      </form>
-    } @else if (failed()) {
-      <app-state kind="erro" heading="Não carregou" text="Confira sua internet e tente de novo." />
-    } @else {
-      <app-loading />
-    }
-  `,
-  styles: `
-    .preco {
-      font-family: 'Pirata One', serif;
-      font-size: 2.2rem;
-      line-height: 1.1;
-      margin: 0;
-    }
-    .foto {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      overflow-wrap: anywhere;
-    }
-  `,
+  imports: [Loading, NgTemplateOutlet, ReactiveFormsModule, RouterLink, SignIn, State],
+  templateUrl: './order-page.html',
+  styleUrl: './order-page.scss',
 })
 export class OrderPage {
   readonly slug = input.required<string>();
@@ -147,9 +42,16 @@ export class OrderPage {
   private readonly orders = inject(Orders);
   private readonly drafts = inject(Drafts);
   private readonly router = inject(Router);
+  private readonly location = inject(DOCUMENT).location;
 
   protected readonly names = bodyPartNames;
   protected readonly time = duration;
+  protected readonly money = money;
+  protected readonly no = [
+    { label: 'Não', value: false },
+    { label: 'Sim', value: true },
+  ];
+  protected readonly yes = [...this.no].reverse();
   protected readonly form = new FormGroup({
     clientName: new FormControl('', { nonNullable: true }),
     idea: new FormControl('', { nonNullable: true }),
@@ -166,21 +68,36 @@ export class OrderPage {
   protected readonly missing = signal(false);
   protected readonly failed = signal(false);
   protected readonly photos = signal<File[]>([]);
-  protected readonly photoError = signal('');
+  protected readonly photoErrors = signal<string[]>([]);
   protected readonly quote = signal<Quote | null>(null);
   protected readonly errors = signal<string[]>([]);
   protected readonly sending = signal(false);
   protected readonly askToSignIn = signal(false);
   /** O formulário voltou de um rascunho, em geral depois do login. */
   protected readonly restored = signal(false);
+  protected readonly quoting = signal(false);
+  /** O que falta, por campo, depois de tentar enviar. */
+  protected readonly fields = signal<Problems>({});
+  private readonly editing = signal(false);
+  /** De volta do login, o formulário aparece resumido: é só conferir. */
+  protected readonly review = computed(() => this.restored() && !!this.user() && !this.editing());
+  protected readonly summary = computed(() => Object.values(this.fields()).join(' '));
+  protected readonly previews = computed(() =>
+    this.photos().map((photo) => ({ name: photo.name, url: URL.createObjectURL?.(photo) ?? '' })),
+  );
 
-  private quoting?: Subscription;
+  private quoteRequest?: Subscription;
   private quoted = '';
   /** A mesma chave enquanto o pedido não muda: reenviar depois de uma falha não duplica. */
   private key = crypto.randomUUID();
   private sent = false;
 
   constructor() {
+    useFrame(() => this.frameView());
+    effect((onCleanup) => {
+      const previews = this.previews();
+      onCleanup(() => previews.forEach((photo) => URL.revokeObjectURL?.(photo.url)));
+    });
     this.api.user().subscribe({
       next: (user) => this.user.set(user),
       error: () => {},
@@ -189,11 +106,40 @@ export class OrderPage {
       const slug = this.slug();
       untracked(() => this.load(slug));
     });
+    // O erro some assim que o campo é corrigido; a faixa e o rascunho esperam a digitação parar.
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      if (this.summary()) this.fields.set(this.check());
+    });
     this.form.valueChanges.pipe(debounceTime(400), takeUntilDestroyed()).subscribe(() => {
       this.changed();
     });
     // Sair da tela (para ler a política, por exemplo) não perde o que foi digitado.
     inject(DestroyRef).onDestroy(() => void this.keep());
+  }
+
+  private frameView() {
+    const studio = this.studio();
+    if (!studio) return {};
+    const link = this.askToSignIn()
+      ? { label: 'Voltar ao pedido', run: () => this.askToSignIn.set(false) }
+      : this.restored() && this.user()
+        ? { label: 'Meus pedidos', route: '/meus-pedidos' }
+        : { label: 'Voltar à página', href: studioUrl(studio.slug, this.location) ?? '/' };
+    return { studio: studio.displayName, wide: true, link };
+  }
+
+  protected title() {
+    return orderTitle(this.form.controls.idea.value);
+  }
+
+  protected choose(field: 'bodyPart' | 'color' | 'shading', value: string | boolean) {
+    this.form.markAsDirty();
+    this.form.patchValue({ [field]: value });
+  }
+
+  protected correct() {
+    this.askToSignIn.set(false);
+    this.editing.set(true);
   }
 
   private load(slug: string) {
@@ -231,13 +177,21 @@ export class OrderPage {
     const same = JSON.stringify(request);
     if (same === this.quoted) return;
     this.quoted = same;
-    this.quoting?.unsubscribe();
+    this.quoteRequest?.unsubscribe();
     this.quote.set(null);
+    this.quoting.set(false);
     if (!bodyPart || !inRange(widthCm) || !inRange(heightCm)) return;
-    this.quoting = this.api.quote(this.slug(), request).subscribe({
-      next: (quote) => this.quote.set(quote),
+    this.quoting.set(true);
+    this.quoteRequest = this.api.quote(this.slug(), request).subscribe({
+      next: (quote) => {
+        this.quoting.set(false);
+        this.quote.set(quote);
+      },
       // Sem faixa, o envio ainda é conferido pela API.
-      error: () => (this.quoted = ''),
+      error: () => {
+        this.quoting.set(false);
+        this.quoted = '';
+      },
     });
   }
 
@@ -249,14 +203,14 @@ export class OrderPage {
     const good = chosen.filter((file) => !photoProblem(file));
     const all = [...this.photos(), ...good];
     if (all.length > maxPhotos) problems.push(`São até ${maxPhotos} fotos.`);
-    this.photoError.set(problems.join(' '));
+    this.photoErrors.set(problems);
     this.photos.set(all.slice(0, maxPhotos));
     this.changed();
   }
 
   protected remove(index: number) {
     this.photos.update((photos) => photos.filter((_, i) => i !== index));
-    this.photoError.set('');
+    this.photoErrors.set([]);
     this.changed();
   }
 
@@ -264,16 +218,11 @@ export class OrderPage {
     if (this.sending()) return;
     const value = this.form.getRawValue();
     this.errors.set([]);
-    const problems = [
-      !value.clientName.trim() && 'Informe seu nome.',
-      !value.idea.trim() && 'Conte a ideia.',
-      !value.bodyPart && 'Escolha a parte do corpo.',
-      (!inRange(value.widthCm) || !inRange(value.heightCm)) && 'Use um tamanho entre 1 e 100 cm.',
-      !value.adultConfirmed && 'Marque que você tem 18 anos ou mais.',
-      !value.privacy && 'Marque que leu a política de privacidade.',
-    ].filter((problem) => typeof problem === 'string');
-    if (problems.length) {
-      this.errors.set(problems);
+    const problems = this.check();
+    this.fields.set(problems);
+    if (Object.keys(problems).length) {
+      // O erro pode estar num campo escondido pelo resumo.
+      this.editing.set(true);
       return;
     }
     if (!this.user()) {
@@ -313,7 +262,24 @@ export class OrderPage {
         },
       });
   }
+
+  private check(): Problems {
+    const value = this.form.getRawValue();
+    const problems: Problems = {};
+    if (!value.clientName.trim()) problems.clientName = 'Informe seu nome.';
+    if (!value.idea.trim()) problems.idea = 'Conte a ideia em uma frase.';
+    if (!value.bodyPart) problems.bodyPart = 'Escolha a parte do corpo.';
+    if (!inRange(value.widthCm) || !inRange(value.heightCm))
+      problems.size = 'Use um tamanho entre 1 e 100 cm.';
+    if (!value.adultConfirmed) problems.adult = 'Marque que você tem 18 anos ou mais.';
+    if (!value.privacy) problems.privacy = 'Marque que leu a política de privacidade.';
+    return problems;
+  }
 }
+
+type Problems = Partial<
+  Record<'clientName' | 'idea' | 'bodyPart' | 'size' | 'adult' | 'privacy', string>
+>;
 
 function inRange(value: number | null) {
   return value !== null && value >= 1 && value <= 100;

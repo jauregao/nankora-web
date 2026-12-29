@@ -1,0 +1,286 @@
+@if (missing()) {
+  <app-state heading="Página não encontrada" text="Tatuador não encontrado." />
+} @else if (studio(); as studio) {
+  @if (askToSignIn()) {
+    <div class="duas">
+      <div>
+        <h1>Entre para enviar</h1>
+        <p class="apagado">A resposta, o horário e o comprovante ficam na sua conta.</p>
+        <app-sign-in [returnUrl]="'/pedir/' + slug()" />
+      </div>
+      <div class="cartao">
+        <ng-container [ngTemplateOutlet]="saved" />
+      </div>
+    </div>
+  } @else {
+    @if (restored() && user(); as user) {
+      <div class="entrou">
+        <b>Você entrou como {{ user.name }}.</b>
+        <span>O que você tinha digitado continua aqui. Confira e envie.</span>
+      </div>
+    }
+    <form class="duas" [formGroup]="form" (ngSubmit)="submit()">
+      <div>
+        <h1>Pedir orçamento</h1>
+        @if (!review()) {
+          <p class="apagado">
+            Conte sua ideia. O horário você escolhe depois que {{ studio.displayName }} aprovar.
+            <a [routerLink]="['chat']">Prefiro conversar</a>
+          </p>
+        }
+        <div class="lado-a-lado">
+          <label
+            >Seu nome
+            <input
+              formControlName="clientName"
+              autocomplete="name"
+              [attr.aria-invalid]="!!fields().clientName"
+          /></label>
+          <label
+            >E-mail{{ user() ? ' (da sua conta)' : '' }}
+            <input
+              readonly
+              [value]="user()?.name ?? ''"
+              placeholder="Preenchido quando você entrar"
+          /></label>
+        </div>
+        @if (fields().clientName) {
+          <p class="campo-erro">{{ fields().clientName }}</p>
+        }
+        <label
+          >O que você quer tatuar?
+          <textarea
+            formControlName="idea"
+            rows="2"
+            maxlength="1000"
+            [attr.aria-invalid]="!!fields().idea"
+          ></textarea>
+        </label>
+        @if (fields().idea) {
+          <p class="campo-erro">{{ fields().idea }}</p>
+        }
+
+        @if (review()) {
+          <p class="apagado">Local, tamanho, cor, sombra, fotos e maioridade: como você deixou.</p>
+        } @else {
+          <fieldset>
+            <legend>Local do corpo</legend>
+            <div class="chips">
+              @for (part of studio.bodyParts; track part) {
+                <button
+                  type="button"
+                  [attr.aria-pressed]="form.controls.bodyPart.value === part"
+                  (click)="choose('bodyPart', part)"
+                >
+                  {{ names[part] ?? part }}
+                </button>
+              }
+            </div>
+          </fieldset>
+          @if (fields().bodyPart) {
+            <p class="campo-erro">{{ fields().bodyPart }}</p>
+          }
+          <div class="lado-a-lado">
+            <label
+              >Largura (cm)
+              <input
+                formControlName="widthCm"
+                type="number"
+                min="1"
+                max="100"
+                [attr.aria-invalid]="!!fields().size"
+            /></label>
+            <label
+              >Altura (cm)
+              <input
+                formControlName="heightCm"
+                type="number"
+                min="1"
+                max="100"
+                [attr.aria-invalid]="!!fields().size"
+            /></label>
+          </div>
+          @if (fields().size) {
+            <p class="campo-erro">{{ fields().size }}</p>
+          }
+          <div class="lado-a-lado">
+            <fieldset>
+              <legend>Colorida?</legend>
+              <div class="chips">
+                @for (option of no; track option.label) {
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="form.controls.color.value === option.value"
+                    (click)="choose('color', option.value)"
+                  >
+                    {{ option.label }}
+                  </button>
+                }
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Sombra?</legend>
+              <div class="chips">
+                @for (option of yes; track option.label) {
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="form.controls.shading.value === option.value"
+                    (click)="choose('shading', option.value)"
+                  >
+                    {{ option.label }}
+                  </button>
+                }
+              </div>
+            </fieldset>
+          </div>
+
+          <p class="titulo">
+            Fotos de referência <span class="apagado">(até 3, JPG ou PNG, 5 MB cada)</span>
+          </p>
+          <div class="fotos">
+            @for (photo of previews(); track photo.url) {
+              <figure>
+                <img [src]="photo.url" [alt]="photo.name" />
+                <button type="button" class="ligacao" (click)="remove($index)">Tirar</button>
+              </figure>
+            }
+            @if (photos().length < 3) {
+              <label class="mais">
+                <span>+ Adicionar<br />foto</span>
+                <input
+                  #file
+                  class="so-leitor"
+                  type="file"
+                  accept="image/jpeg,image/png"
+                  multiple
+                  aria-label="Fotos de referência"
+                  (change)="add($event)"
+                />
+              </label>
+            }
+          </div>
+          @if (photoErrors().length) {
+            <div role="alert">
+              @for (problem of photoErrors(); track problem) {
+                <p class="caixa"><b>A imagem não subiu</b>{{ problem }}</p>
+              }
+            </div>
+            <p>
+              <button type="button" class="secundario" (click)="photoErrors.set([])">
+                Seguir sem essa foto
+              </button>
+            </p>
+          }
+
+          <label class="marcar"
+            ><input formControlName="adultConfirmed" type="checkbox" /> Tenho 18 anos ou mais.</label
+          >
+          @if (fields().adult) {
+            <p class="campo-erro">{{ fields().adult }}</p>
+          }
+          <label class="marcar"
+            ><input formControlName="privacy" type="checkbox" />
+            <span
+              >Li a
+              <a href="/privacidade" target="_blank" rel="noopener">política de privacidade</a>.
+              Meus dados e fotos vão para {{ studio.displayName }}.</span
+            ></label
+          >
+          @if (fields().privacy) {
+            <p class="campo-erro">{{ fields().privacy }}</p>
+          }
+        }
+      </div>
+
+      <div>
+        @if (review()) {
+          <div class="cartao">
+            <ng-container [ngTemplateOutlet]="saved" />
+          </div>
+        }
+        <div [class.cartao]="!review()" [class.destaque]="!review()">
+          @if (!review()) {
+            @if (quote(); as quote) {
+              <div role="status">
+                <p class="apagado">Faixa de preço estimada</p>
+                <p class="preco">{{ money(quote.minPrice) }} a {{ money(quote.maxPrice) }}</p>
+                <p class="apagado">cerca de {{ time(quote.estimatedMinutes) }} de sessão</p>
+                <p>
+                  É uma estimativa. {{ studio.displayName }} confirma o valor exato ao aprovar,
+                  dentro desta faixa.
+                </p>
+              </div>
+            } @else {
+              <p class="apagado">Faixa de preço estimada</p>
+              @if (quoting()) {
+                <div class="calculando" aria-hidden="true"></div>
+                <p class="apagado">Calculando com a tabela do estúdio…</p>
+              } @else {
+                <p>Escolha o local e o tamanho para ver a faixa.</p>
+              }
+            }
+          }
+          @if (errors().length) {
+            <div class="caixa" role="alert">
+              <b>Não deu para enviar</b>
+              @for (error of errors(); track error) {
+                <span>{{ error }} </span>
+              }
+            </div>
+          }
+          <button class="cheio" [disabled]="sending()">
+            {{
+              sending()
+                ? 'Enviando pedido e fotos…'
+                : errors().length
+                  ? 'Tentar de novo'
+                  : 'Enviar pedido'
+            }}
+          </button>
+          @if (!user()) {
+            <p class="apagado nota">
+              No próximo passo você entra ou cria sua conta. Nada do que escreveu se perde.
+            </p>
+          }
+          <p class="so-leitor" role="alert">{{ summary() }}</p>
+        </div>
+      </div>
+    </form>
+  }
+
+  <ng-template #saved>
+    <p class="apagado">Seu pedido está guardado</p>
+    <dl class="pares">
+      <div>
+        <dt>Ideia</dt>
+        <dd>{{ title() }}</dd>
+      </div>
+      <div>
+        <dt>Tamanho</dt>
+        <dd>{{ form.controls.widthCm.value }} × {{ form.controls.heightCm.value }} cm</dd>
+      </div>
+      <div>
+        <dt>Cor e sombra</dt>
+        <dd>
+          {{ form.controls.color.value ? 'Colorida' : 'Preto' }},
+          {{ form.controls.shading.value ? 'com sombra' : 'sem sombra' }}
+        </dd>
+      </div>
+      <div>
+        <dt>Fotos</dt>
+        <dd>{{ photos().length === 1 ? '1 imagem' : photos().length + ' imagens' }}</dd>
+      </div>
+      @if (quote(); as quote) {
+        <div>
+          <dt>Faixa</dt>
+          <dd>{{ money(quote.minPrice) }} a {{ money(quote.maxPrice) }}</dd>
+        </div>
+      }
+    </dl>
+    <p><button type="button" class="ligacao" (click)="correct()">Voltar e corrigir</button></p>
+  </ng-template>
+} @else if (failed()) {
+  <app-state kind="erro" heading="Não carregou" text="Confira sua internet e tente de novo." />
+} @else {
+  <app-loading />
+}

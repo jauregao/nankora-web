@@ -24,6 +24,10 @@ export interface Studio {
   bio: string | null;
   timeZone: string;
   bodyParts: string[];
+  city?: string | null;
+  instagram?: string | null;
+  /** O que o estúdio pede antes da sessão. */
+  careBefore?: string | null;
 }
 
 export interface QuoteRequest {

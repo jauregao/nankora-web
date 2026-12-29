@@ -1,0 +1,52 @@
+.pedido {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.125rem 0.25rem;
+  border-bottom: 1px solid var(--linha);
+  text-decoration: none;
+}
+.nome {
+  display: grid;
+  min-width: 0;
+
+  b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.tag.ok {
+  border-color: #8fd18f;
+  color: #8fd18f;
+}
+.acao {
+  min-width: 7rem;
+  text-align: right;
+  font-weight: 700;
+  text-decoration: underline;
+}
+@media (max-width: 48rem) {
+  .pedido {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    margin-bottom: 0.625rem;
+    padding: 0.875rem;
+    background: var(--superficie);
+    border: 1px solid var(--linha);
+  }
+  /* No celular a situação vem em cima e a ação é o próprio cartão. */
+  .pedido > :nth-child(2) {
+    order: -1;
+    margin-bottom: 0.25rem;
+  }
+  .nome {
+    max-width: 100%;
+  }
+  .acao {
+    display: none;
+  }
+}

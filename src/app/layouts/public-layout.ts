@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { Api, User } from '../api';
+import { Frame } from '../ui/frame';
 import { SiteHeader } from './site-header';
 
 /** Telas com o cabeçalho simples: entrada, página do tatuador e pedidos do cliente. */
@@ -8,21 +9,39 @@ import { SiteHeader } from './site-header';
   selector: 'app-public-layout',
   imports: [RouterLink, RouterOutlet, SiteHeader],
   template: `
-    <app-site-header>
-      @if (slug()) {
-        <a routerLink="/login">Entrar</a>
-      } @else {
-        @if (user()) {
-          <a routerLink="/meus-pedidos">Meus pedidos</a>
+    @if (frame.view()?.studio; as studio) {
+      <header class="estudio">
+        <b>{{ studio }}</b>
+        @if (frame.view()?.link; as link) {
+          @if (link.route) {
+            <a [routerLink]="link.route">{{ link.label }}</a>
+          } @else if (link.href) {
+            <a [href]="link.href">{{ link.label }}</a>
+          } @else {
+            <button type="button" class="ligacao" (click)="link.run?.()">{{ link.label }}</button>
+          }
         }
-        <a routerLink="/painel">Área do tatuador</a>
-        @if (user(); as user) {
-          <span>{{ user.name }}</span>
-          <a [href]="user.logoutUrl">Sair</a>
+      </header>
+    } @else {
+      <app-site-header>
+        @if (slug()) {
+          <a routerLink="/login">Entrar</a>
+        } @else {
+          <!-- Na lista de pedidos o desenho deixa só a conta e a saída. -->
+          @if (!frame.view()?.wide) {
+            @if (user()) {
+              <a routerLink="/meus-pedidos">Meus pedidos</a>
+            }
+            <a routerLink="/painel">Área do tatuador</a>
+          }
+          @if (user(); as user) {
+            <span>{{ user.name }}</span>
+            <a [href]="user.logoutUrl">Sair</a>
+          }
         }
-      }
-    </app-site-header>
-    <main><router-outlet /></main>
+      </app-site-header>
+    }
+    <main [class.larga]="frame.view()?.wide"><router-outlet /></main>
     <footer>Feito com Nankora</footer>
   `,
   styles: `
@@ -38,6 +57,26 @@ import { SiteHeader } from './site-header';
       margin: 0 auto;
       padding: 2rem 1.25rem 3rem;
     }
+    main.larga {
+      max-width: 80rem;
+    }
+    .estudio {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem 1.25rem;
+      padding: 1.125rem 1.25rem;
+      border-bottom: 1px solid var(--linha);
+    }
+    @media (min-width: 48rem) {
+      main.larga {
+        padding: 2.5rem 5rem 3.5rem;
+      }
+      .estudio {
+        padding-inline: 5rem;
+      }
+    }
     footer {
       padding: 1.25rem;
       border-top: 1px solid var(--linha);
@@ -52,6 +91,7 @@ export class PublicLayout implements OnInit {
   readonly slug = input<string>();
 
   private readonly api = inject(Api);
+  protected readonly frame = inject(Frame);
   protected readonly user = signal<User | null>(null);
 
   ngOnInit() {

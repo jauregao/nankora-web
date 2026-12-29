@@ -172,6 +172,12 @@ export function orderTitle(idea: string) {
   return first.length <= 48 ? first : `${first.slice(0, 47).replace(/\s+\S*$/, '')}…`;
 }
 
+/** "3 horas", para o texto que o cliente lê. */
+export function hoursText(minutes: number) {
+  if (minutes % 60) return duration(minutes);
+  return minutes === 60 ? '1 hora' : `${minutes / 60} horas`;
+}
+
 export function duration(minutes: number) {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;

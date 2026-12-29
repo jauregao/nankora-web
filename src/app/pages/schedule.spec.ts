@@ -31,6 +31,7 @@ const order = {
   photos: 0,
   messages: [],
   bookBy: '2027-01-05T10:00:00-03:00',
+  createdAt: '2026-12-28T10:00:00Z',
   updatedAt: '2026-12-29T10:00:00Z',
   booking: null,
   sessions: 1,
@@ -94,11 +95,12 @@ describe('marcar o horário', () => {
   it('escolhe o dia e a hora, vê o sinal e manda o comprovante junto', async () => {
     const page = await open('/meus-pedidos/1/horario');
     page.http.expectOne('/v1/orders/1/availability').flush(availability);
+    page.http.expectOne('/v1/orders/1').flush(order);
     page.text();
 
     page.click('[data-date="2027-01-12"]');
     page.click('.horarios button');
-    expect(page.text()).toContain('Ter, 12/01 · 14:00 às 17:00');
+    expect(page.text()).toContain('12/01, 14:00 às 17:00');
     expect(page.text()).toContain('pix@exemplo.test');
 
     page.submit();

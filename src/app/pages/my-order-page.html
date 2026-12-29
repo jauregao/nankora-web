@@ -1,0 +1,282 @@
+@if (signedOut()) {
+  <p>Entre para ver o pedido.</p>
+  <app-sign-in [returnUrl]="'/meus-pedidos/' + id()" />
+} @else if (order(); as order) {
+  <div class="duas">
+    <div>
+      <span class="tag" [class.ok]="order.status === 'Confirmada'">{{ names[order.status] }}</span>
+      <h1>{{ heading() }}</h1>
+      <p class="apagado">{{ title() }} · enviado em {{ short(order.createdAt) }}</p>
+
+      @if (quoted(); as quoted) {
+        <blockquote [class.recusa]="order.status === 'ComprovanteRecusado'">
+          “{{ quoted.text }}”
+          <small>{{ order.studioName }}{{ quoted.at ? ' · ' + short(quoted.at) : '' }}</small>
+        </blockquote>
+      }
+
+      <h2>Seu pedido</h2>
+      <dl class="pares">
+        @if (asking()) {
+          <div>
+            <dt>Ideia</dt>
+            <dd>{{ order.idea }}</dd>
+          </div>
+        }
+        <div>
+          <dt>Local</dt>
+          <dd>{{ parts[order.bodyPart] ?? order.bodyPart }}</dd>
+        </div>
+        <div>
+          <dt>Tamanho</dt>
+          <dd>{{ order.widthCm }} × {{ order.heightCm }} cm</dd>
+        </div>
+        <div>
+          <dt>Cor e sombra</dt>
+          <dd>
+            {{ order.color ? 'Colorida' : 'Preto' }},
+            {{ order.shading ? 'com sombra' : 'sem sombra' }}
+          </dd>
+        </div>
+        @if (order.booking; as booking) {
+          <div>
+            <dt>Valor</dt>
+            <dd>{{ money(order.price!) }}</dd>
+          </div>
+          <div>
+            <dt>Sinal</dt>
+            <dd>{{ money(booking.deposit ?? 0) }}</dd>
+          </div>
+          <div>
+            <dt>No dia</dt>
+            <dd>{{ money(order.price! / order.sessions - (booking.deposit ?? 0)) }}</dd>
+          </div>
+        } @else {
+          <div>
+            <dt>Faixa estimada</dt>
+            <dd>{{ money(order.minPrice) }} a {{ money(order.maxPrice) }}</dd>
+          </div>
+        }
+      </dl>
+
+      @if (order.photos) {
+        <details>
+          <summary>
+            {{ order.photos === 1 ? '1 imagem enviada' : order.photos + ' imagens enviadas' }}
+          </summary>
+          @for (index of indexes(); track index) {
+            <a [href]="'/v1/orders/' + order.id + '/photos/' + index" target="_blank" rel="noopener">
+              <img
+                [src]="'/v1/orders/' + order.id + '/photos/' + index"
+                [alt]="'Foto de referência ' + (index + 1)"
+                width="104"
+                height="104"
+              />
+            </a>
+          }
+        </details>
+      }
+
+      @if (order.sessions > 1 && order.history.length) {
+        <section>
+          <h2>Sessões</h2>
+          <dl class="pares">
+            @for (session of order.history; track session.id) {
+              <div>
+                <dt>{{ session.sessionNumber }} · {{ day(session.startsAt) }}</dt>
+                <dd>{{ sessionNames[session.status] ?? session.status }}</dd>
+              </div>
+            }
+          </dl>
+        </section>
+      }
+
+      @if (order.price && order.status !== 'Recusado' && order.status !== 'Vencido') {
+        <p>
+          <a [routerLink]="['/meus-pedidos', order.id, 'saude']">
+            {{ order.hasHealth ? 'Ver ou mudar a ficha de saúde' : 'Preencher a ficha de saúde' }}
+          </a>
+        </p>
+      }
+    </div>
+
+    <div>
+      @if (proposal(); as proposal) {
+        <div class="cartao destaque">
+          <h2>{{ order.studioName }} propõe outro horário</h2>
+          <p>
+            De {{ day(proposal.startsAt) }} · {{ hour(proposal.startsAt) }} para
+            <b>{{ day(proposal.proposedStartsAt!) }} · {{ hour(proposal.proposedStartsAt!) }}</b>.
+          </p>
+          <button type="button" class="cheio" [disabled]="sending()" (click)="answerNewTime(true)">
+            Aceitar novo horário
+          </button>
+          <button
+            type="button"
+            class="secundario cheio segundo"
+            [disabled]="sending()"
+            (click)="answerNewTime(false)"
+          >
+            Manter o horário atual
+          </button>
+        </div>
+      }
+
+      <div class="cartao destaque">
+        @switch (order.status) {
+          @case ('Enviado') {
+            <h2>Agora é com {{ order.studioName }}</h2>
+            <p>Você recebe um e-mail quando houver resposta.</p>
+            <p class="apagado">O horário você escolhe depois da aprovação.</p>
+          }
+          @case ('InfoPedida') {
+            <form (submit)="$event.preventDefault(); send()">
+              <label>Sua resposta <textarea [formControl]="answer" rows="3"></textarea></label>
+              @if (order.photos < max) {
+                <app-upload-box
+                  heading="+ Anexar foto"
+                  [hint]="'Se ainda couber: até ' + max + ' no total'"
+                  label="Anexar foto"
+                  accept="image/jpeg,image/png"
+                  [multiple]="true"
+                  (picked)="add($event)"
+                  (removed)="dropPhotos()"
+                />
+              }
+              <button class="cheio" [disabled]="sending()">Responder</button>
+            </form>
+          }
+          @case ('Aprovado') {
+            <p class="apagado">Valor</p>
+            <p class="grande">{{ money(order.price!) }}</p>
+            @if (canceled(); as canceled) {
+              <p role="status">O estúdio cancelou o horário: {{ canceled.rejectionNote }}</p>
+            }
+            <dl class="pares">
+              <div>
+                <dt>{{ order.sessions > 1 ? order.sessions + ' sessões' : 'Sessão' }}</dt>
+                <dd>cerca de {{ time(order.minutes!) }}{{ order.sessions > 1 ? ' cada' : '' }}</dd>
+              </div>
+              @if (deposit(); as deposit) {
+                <div>
+                  <dt>Sinal para marcar</dt>
+                  <dd>{{ money(deposit) }}</dd>
+                </div>
+                <div>
+                  <dt>No dia</dt>
+                  <dd>{{ money(order.price! / order.sessions - deposit) }}</dd>
+                </div>
+              }
+              <div>
+                <dt>Marque até</dt>
+                <dd>{{ long(order.bookBy!) }}</dd>
+              </div>
+            </dl>
+            <a class="botao cheio" [routerLink]="['/meus-pedidos', order.id, 'horario']"
+              >Marcar horário</a
+            >
+          }
+          @case ('EmAnalise') {
+            <p class="apagado">Horário</p>
+            <p class="grande">
+              {{ day(order.booking!.startsAt) }} · {{ hour(order.booking!.startsAt) }}
+            </p>
+            <p>
+              O horário está guardado para você enquanto o comprovante é conferido. Você recebe um
+              e-mail com a resposta.
+            </p>
+            <p>
+              <a [href]="'/v1/orders/' + order.id + '/proof'" download>Ver o comprovante enviado</a>
+            </p>
+          }
+          @case ('ComprovanteRecusado') {
+            <p class="apagado">Horário</p>
+            <p class="grande">
+              {{ day(order.booking!.startsAt) }} · {{ hour(order.booking!.startsAt) }}
+            </p>
+            <p>
+              O horário fica guardado até
+              <b
+                >{{ day(order.booking!.proofDeadline) }} às
+                {{ hour(order.booking!.proofDeadline) }}</b
+              >. Depois disso ele é liberado, e você escolhe outro.
+            </p>
+            <form (submit)="$event.preventDefault(); resend()">
+              <app-upload-box
+                heading="Escolher novo arquivo"
+                hint="JPG, PNG ou PDF, até 5 MB"
+                label="Novo comprovante"
+                (picked)="choose($event)"
+                (removed)="dropProof()"
+              />
+              <button class="cheio" [disabled]="sending()">Enviar de novo</button>
+            </form>
+          }
+          @case ('Confirmada') {
+            <p class="apagado">Horário</p>
+            <p class="grande">
+              {{ day(order.booking!.startsAt) }} · {{ hour(order.booking!.startsAt) }}
+            </p>
+            <dl class="pares">
+              <div>
+                <dt>Duração</dt>
+                <dd>cerca de {{ time(order.minutes!) }}</dd>
+              </div>
+              <div>
+                <dt>Sinal pago</dt>
+                <dd>{{ money(order.booking!.deposit ?? 0) }}</dd>
+              </div>
+              <div>
+                <dt>Falta no dia</dt>
+                <dd>{{ money(order.price! / order.sessions - (order.booking!.deposit ?? 0)) }}</dd>
+              </div>
+            </dl>
+            @if (studio()?.careBefore; as care) {
+              <p class="cuidado"><b>Antes de vir:</b> {{ care }}</p>
+            }
+            <p class="apagado">
+              Para remarcar ou cancelar, fale com o estúdio{{
+                studio()?.instagram ? ': ' + studio()!.instagram : ''
+              }}.
+            </p>
+          }
+          @case ('Expirado') {
+            <h2>O pedido expirou</h2>
+            <p>{{ order.studioName }} não respondeu a tempo. Nada foi cobrado.</p>
+            <a class="botao cheio" [routerLink]="['/pedir', order.studioSlug]">Pedir de novo</a>
+          }
+          @case ('Concluido') {
+            <h2>Obrigado por usar o Nankora</h2>
+            <p>Siga os cuidados que o estúdio indicou.</p>
+          }
+          @case ('Falta') {
+            <h2>Você não veio</h2>
+            <p>O estúdio registrou a falta. Fale com o estúdio se houve engano.</p>
+          }
+          @case ('Vencido') {
+            <h2>Este orçamento venceu</h2>
+            <p>
+              A aprovação de {{ money(order.price!) }} valia até {{ long(order.updatedAt) }}. Para
+              marcar, peça um novo orçamento.
+            </p>
+            <a class="botao cheio" [routerLink]="['/pedir', order.studioSlug]">Pedir de novo</a>
+          }
+          @case ('Recusado') {
+            <h2>Nada foi cobrado</h2>
+            <p>Você pode mandar outra ideia quando quiser.</p>
+            <a class="botao secundario cheio" [routerLink]="['/pedir', order.studioSlug]"
+              >Fazer outro pedido</a
+            >
+          }
+        }
+        @if (problem()) {
+          <p class="caixa" role="alert">{{ problem() }}</p>
+        }
+      </div>
+    </div>
+  </div>
+} @else if (failed()) {
+  <app-state kind="erro" heading="Não carregou" text="Este pedido não está disponível." />
+} @else {
+  <app-loading />
+}

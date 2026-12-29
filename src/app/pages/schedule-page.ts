@@ -1,107 +1,29 @@
-import { CurrencyPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { messages } from '../errors';
-import { Availability, Orders, duration, proofProblem, studioDay, studioTime } from '../orders';
+import {
+  Availability,
+  Orders,
+  hoursText,
+  money,
+  proofProblem,
+  shortDate,
+  studioTime,
+} from '../orders';
+import { useFrame } from '../ui/frame';
 import { Loading } from '../ui/loading';
 import { MonthCalendar } from '../ui/month-calendar';
 import { SignIn } from '../ui/sign-in';
 import { State } from '../ui/state';
+import { UploadBox } from '../ui/upload-box';
 
 /** Escolher o dia e a hora e mandar o comprovante do sinal no mesmo passo (quadro G7). */
 @Component({
   selector: 'app-schedule-page',
-  imports: [CurrencyPipe, Loading, MonthCalendar, RouterLink, SignIn, State],
-  template: `
-    <p><a [routerLink]="['/meus-pedidos', id()]">Voltar ao pedido</a></p>
-    @if (signedOut()) {
-      <p>Entre para marcar o horário.</p>
-      <app-sign-in [returnUrl]="'/meus-pedidos/' + id() + '/horario'" />
-    } @else if (availability(); as availability) {
-      @if (availability.days.length) {
-        <h1>Escolha o dia</h1>
-        <p class="apagado">
-          Sessão de cerca de {{ time(availability.minutes) }}. Os dias claros têm horário livre.
-        </p>
-        <app-month-calendar [days]="availability.days" [(selected)]="selected" />
-      } @else {
-        <app-state
-          heading="Sem horário livre"
-          text="Não há vaga para essa sessão nos próximos 90 dias. Fale com o estúdio."
-        />
-      }
-
-      @if (problem()) {
-        <p class="mensagem erro" role="alert">{{ problem() }}</p>
-      }
-
-      @if (selected(); as start) {
-        <form class="cartao destaque" (submit)="$event.preventDefault(); send()">
-          <h2>Pague o sinal</h2>
-          <dl>
-            <dt>Seu horário</dt>
-            <dd>{{ day(start) }} · {{ hour(start) }} às {{ end() }}</dd>
-            <dt>Sinal por Pix</dt>
-            <dd>{{ availability.deposit.amount | currency: 'BRL' }}</dd>
-            <dt>Chave</dt>
-            <dd>{{ availability.deposit.pixKey }}</dd>
-            <dt>Recebedor</dt>
-            <dd>{{ availability.deposit.pixName }}</dd>
-          </dl>
-          <p>
-            <button type="button" class="secundario" (click)="copy(availability.deposit.pixKey)">
-              {{ copied() ? 'Chave copiada' : 'Copiar chave' }}
-            </button>
-          </p>
-          <label
-            >Comprovante (JPG, PNG ou PDF, até 5 MB)
-            <input
-              type="file"
-              accept="image/jpeg,image/png,application/pdf"
-              (change)="choose($event)"
-          /></label>
-          <button class="cheio" [disabled]="sending()">Marcar e enviar comprovante</button>
-          <p class="apagado">
-            O horário só fica seguro quando você envia o comprovante. O pagamento vai direto ao
-            estúdio; o Nankora não recebe dinheiro.
-          </p>
-        </form>
-      }
-    } @else if (failed()) {
-      <app-state kind="erro" heading="Não carregou" [text]="failed()" />
-    } @else {
-      <app-loading />
-    }
-  `,
-  styles: `
-    app-month-calendar {
-      margin-top: 1.5rem;
-    }
-    form {
-      margin-top: 2rem;
-    }
-    dl {
-      display: grid;
-      grid-template-columns: auto 1fr;
-      margin: 0;
-    }
-    dt,
-    dd {
-      margin: 0;
-      padding: 0.625rem 0;
-      border-bottom: 1px solid var(--linha);
-    }
-    dt {
-      color: var(--apagado);
-    }
-    dd {
-      padding-left: 1rem;
-      text-align: right;
-      font-weight: 700;
-      overflow-wrap: anywhere;
-    }
-  `,
+  imports: [Loading, MonthCalendar, SignIn, State, UploadBox],
+  templateUrl: './schedule-page.html',
+  styleUrl: './schedule-page.scss',
 })
 export class SchedulePage {
   readonly id = input.required<string>();
@@ -109,8 +31,9 @@ export class SchedulePage {
   private readonly orders = inject(Orders);
   private readonly router = inject(Router);
 
-  protected readonly time = duration;
-  protected readonly day = studioDay;
+  protected readonly time = hoursText;
+  protected readonly money = money;
+  protected readonly short = shortDate;
   protected readonly hour = studioTime;
   protected readonly availability = signal<Availability | null>(null);
   protected readonly selected = signal<string | null>(null);
@@ -119,6 +42,8 @@ export class SchedulePage {
   protected readonly sending = signal(false);
   protected readonly problem = signal('');
   protected readonly copied = signal(false);
+  /** Só o nome, para o cabeçalho; sem ele a tela funciona. */
+  private readonly studioName = signal('');
   private file: File | null = null;
 
   /** A hora em que a sessão escolhida termina, no fuso do estúdio. */
@@ -140,9 +65,20 @@ export class SchedulePage {
   });
 
   constructor() {
+    useFrame(() => ({
+      studio: this.studioName() || 'Nankora',
+      wide: true,
+      link: { label: 'Voltar ao pedido', route: `/meus-pedidos/${this.id()}` },
+    }));
     effect(() => {
-      this.id();
-      untracked(() => this.load());
+      const id = this.id();
+      untracked(() => {
+        this.load();
+        this.orders.one(id).subscribe({
+          next: (order) => this.studioName.set(order.studioName),
+          error: () => {},
+        });
+      });
     });
   }
 
@@ -168,6 +104,11 @@ export class SchedulePage {
     const problem = file && proofProblem(file);
     this.problem.set(problem ?? '');
     this.file = problem ? null : file;
+    this.attempt.update((n) => n + 1);
+  }
+
+  protected drop() {
+    this.file = null;
     this.attempt.update((n) => n + 1);
   }
 
