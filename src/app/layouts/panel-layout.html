@@ -78,6 +78,7 @@
           </a>
           <a routerLink="/painel/calendario" routerLinkActive="ativo">Calendário</a>
           <a routerLink="/painel/faturamento" routerLinkActive="ativo">Faturamento</a>
+          <a routerLink="/painel/flashes" routerLinkActive="ativo">Flashes e galeria</a>
           <a routerLink="/painel/assistente" routerLinkActive="ativo">Assistente</a>
           @if (address()) {
             <a [href]="pageUrl()">Minha página</a>
@@ -102,6 +103,7 @@
         @if (more()) {
           <div class="mais">
             <a routerLink="/painel/faturamento">Faturamento</a>
+            <a routerLink="/painel/flashes">Flashes e galeria</a>
             <a routerLink="/painel/assistente">Assistente</a>
             <a routerLink="/painel/configuracoes">Configurações</a>
             @if (session.admin()) {
