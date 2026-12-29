@@ -127,9 +127,9 @@ button,
   padding: 0 1.5rem;
   background: var(--sangue);
   border: 2px solid var(--sangue);
-  color: var(--preto);
+  color: var(--sobre-sangue, var(--preto));
   font: inherit;
-  font-size: 1rem;
+  font-size: var(--botao-fonte, 1rem);
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
@@ -288,7 +288,8 @@ th {
 }
 
 button.ligacao {
-  min-height: 0;
+  /* Alvo de toque de 24px (WCAG 2.5.8). */
+  min-height: 1.5rem;
   padding: 0;
   background: none;
   border: 0;
@@ -332,7 +333,8 @@ button.ligacao:active:not(:disabled) {
   &.forte {
     background: var(--sangue);
     border-color: var(--sangue);
-    color: var(--preto);
+    /* Letra de 12px: branco dá 4,96:1 sobre o vermelho; preto, 3,98:1. */
+    color: var(--sobre-sangue, #fff);
   }
 }
 

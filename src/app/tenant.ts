@@ -1,3 +1,12 @@
+import { PlatformLocation } from '@angular/common';
+import { InjectionToken, inject } from '@angular/core';
+
+/** O endereço que decide o site: no navegador, o da barra; no servidor, o do pedido. */
+export const SITE_HOSTNAME = new InjectionToken<string>('SITE_HOSTNAME', {
+  providedIn: 'root',
+  factory: () => inject(PlatformLocation).hostname,
+});
+
 /** Domínios do produto: `<slug>.` na frente é a página de um tatuador; sem nada, a home e a área dele. */
 const domains = ['localhost', 'nankora.app'];
 
@@ -9,7 +18,10 @@ export function slugOf(hostname: string): string | null {
 }
 
 /** Caminho no site principal a partir da página de um tatuador: `ana.<domínio>` vira `<domínio>`. */
-export function mainUrl({ protocol, hostname, port }: Location, path: string): string {
+export function mainUrl(
+  { protocol, hostname, port }: Pick<Location, 'protocol' | 'hostname' | 'port'>,
+  path: string,
+): string {
   const slug = slugOf(hostname);
   const main = slug ? hostname.slice(slug.length + 1) : hostname;
   return `${protocol}//${main}${port ? `:${port}` : ''}${path}`;
