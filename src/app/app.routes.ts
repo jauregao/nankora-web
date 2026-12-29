@@ -5,6 +5,7 @@ import { AdminPage } from './pages/admin-page';
 import { AssistantPage } from './pages/assistant-page';
 import { PublicLayout } from './layouts/public-layout';
 import { BookingPage } from './pages/booking-page';
+import { ChatPage } from './pages/chat-page';
 import { ClientAccountPage } from './pages/client-account-page';
 import { HomePage } from './pages/home-page';
 import { LegalPage } from './pages/legal-page';
@@ -36,6 +37,7 @@ export function routesFor(slug: string | null): Routes {
         data: { slug },
         children: [
           { path: '', pathMatch: 'full', component: BookingPage, data: { slug } },
+          { path: 'pedir', component: ChatPage, data: { slug } },
           { path: 'login', component: ClientAccountPage, data: { heading: 'Entrar' } },
           { path: 'register', component: ClientAccountPage, data: { heading: 'Criar conta' } },
           proof,

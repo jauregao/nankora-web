@@ -73,7 +73,7 @@ export const terms = [
   },
   {
     title: 'Assinatura',
-    html: '<p>O preço mostrado, R$ 99,90 por mês, com 15 dias grátis, é de demonstração. Nada é cobrado.</p>',
+    html: '<p>O preço mostrado, R$ 49,90 por mês, com 15 dias grátis, é de demonstração. Nada é cobrado.</p>',
   },
   {
     title: 'Encerrar a conta',
