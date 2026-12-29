@@ -67,6 +67,20 @@ export interface Settings {
   data: OnboardingData;
 }
 
+/** Os e-mails que o tatuador escolhe receber. */
+export interface EmailChoices {
+  newOrder: boolean;
+  proofSubmitted: boolean;
+  proofReminder: boolean;
+  changes: boolean;
+  agendaSummary: boolean;
+}
+
+export interface Preferences {
+  chatEnabled: boolean;
+  emails: EmailChoices;
+}
+
 export type Section = 'profile' | 'deposit' | 'schedule' | 'rules';
 
 /** As rotas do painel que só o tatuador usa. */
@@ -92,6 +106,14 @@ export class PanelApi {
 
   saveSettings(section: Section, data: OnboardingData) {
     return this.http.put<Settings>(`/v1/studio/settings/${section}`, data);
+  }
+
+  preferences() {
+    return this.http.get<Preferences>('/v1/studio/preferences');
+  }
+
+  savePreferences(preferences: Preferences) {
+    return this.http.put<Preferences>('/v1/studio/preferences', preferences);
   }
 
   deleteStudio(confirm: string) {
