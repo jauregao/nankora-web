@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { OnboardingData, PageConfig, PageState, Showcase, ShowcaseItem } from '../../api';
+import { HomeFee } from './fee-api';
 
 export interface Session {
   id: string;
@@ -52,6 +53,8 @@ export interface Home {
   }[];
   today: Session[];
   week: { total: number; confirmed: number; awaitingDeposit: number; expected: number };
+  /** Só com a taxa do estúdio ligada. */
+  fee?: HomeFee | null;
 }
 
 export interface Billing {

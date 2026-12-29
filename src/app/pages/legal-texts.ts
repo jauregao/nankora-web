@@ -22,7 +22,7 @@ export const privacy = [
   },
   {
     title: 'Por quanto tempo',
-    html: '<ul><li><b>Comprovante:</b> 90 dias depois da sessão, do cancelamento ou da expiração.</li><li><b>Pedido que não virou tatuagem</b> (ideia, fotos e mensagens): 90 dias depois de encerrado.</li><li><b>Pedido com sessão feita</b> (ideia, fotos e mensagens): 1 ano depois da última sessão.</li><li><b>Cadastro do cliente:</b> 2 anos depois do último movimento; depois fica sem identificação, só com valores e datas.</li><li><b>Pedido de acesso ao piloto não aprovado:</b> 6 meses.</li><li><b>Conversas do assistente e cópias de segurança:</b> 30 dias.</li></ul>',
+    html: '<ul><li><b>Comprovante:</b> 90 dias depois da sessão, do cancelamento ou da expiração.</li><li><b>Pedido que não virou tatuagem</b> (ideia, fotos e mensagens): 90 dias depois de encerrado.</li><li><b>Pedido com sessão feita</b> (ideia, fotos e mensagens): 1 ano depois da última sessão.</li><li><b>Cadastro do cliente:</b> 2 anos depois do último movimento; depois fica sem identificação, só com valores e datas.</li><li><b>Anotações da taxa do estúdio</b> (só o tatuador vê): até o estúdio ser excluído.</li><li><b>Pedido de acesso ao piloto não aprovado:</b> 6 meses.</li><li><b>Conversas do assistente e cópias de segurança:</b> 30 dias.</li></ul>',
   },
   {
     title: 'Seus direitos',
