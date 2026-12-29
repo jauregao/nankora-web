@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { OnboardingData, Showcase, ShowcaseItem } from '../../api';
+import { OnboardingData, PageConfig, PageState, Showcase, ShowcaseItem } from '../../api';
 
 export interface Session {
   id: string;
@@ -126,6 +126,18 @@ export class PanelApi {
 
   removeShowcase(id: string) {
     return this.http.delete<void>(`/v1/studio/showcase/${id}`);
+  }
+
+  page() {
+    return this.http.get<PageState>('/v1/studio/page');
+  }
+
+  savePage(config: PageConfig) {
+    return this.http.put<PageState>('/v1/studio/page', config);
+  }
+
+  publishPage() {
+    return this.http.post<PageState>('/v1/studio/page/publish', null);
   }
 
   slots(date: string, minutes: number) {

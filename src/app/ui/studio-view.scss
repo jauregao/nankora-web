@@ -1,0 +1,153 @@
+:host {
+  display: block;
+  container-type: inline-size;
+  --linha: color-mix(in srgb, var(--osso) 20%, var(--preto));
+  --apagado: color-mix(in srgb, var(--osso) 68%, var(--preto));
+  background: var(--preto);
+  color: var(--osso);
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  padding: 1.125rem var(--margem, 1.25rem);
+  border-bottom: 1px solid var(--linha);
+
+  b {
+    margin-right: auto;
+  }
+  nav {
+    display: none;
+    gap: 1.25rem;
+  }
+  nav a {
+    text-decoration: none;
+  }
+}
+.secoes {
+  display: flex;
+  flex-wrap: wrap;
+}
+section {
+  flex: 1 0 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 2rem var(--margem, 1.25rem);
+  border: 0;
+  border-bottom: 1px solid var(--linha);
+  background: none;
+}
+.meia {
+  flex: 1 1 24rem;
+}
+.capa {
+  padding: 0;
+  border-bottom: 3px solid var(--sangue);
+}
+.chamada {
+  padding: 3rem var(--margem, 1.25rem);
+
+  h1 {
+    margin: 0;
+    font-size: clamp(2.75rem, 11cqi, 5rem);
+    color: var(--osso);
+  }
+}
+.chamada.foto {
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--preto) 62%, transparent),
+      color-mix(in srgb, var(--preto) 88%, transparent)
+    ),
+    var(--imagem) center / cover;
+}
+.chamada.dividida {
+  display: grid;
+  gap: 1.5rem;
+
+  img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+}
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+h2 {
+  margin: 0 0 1rem;
+  color: var(--osso);
+}
+p {
+  max-width: 40rem;
+  margin: 0 0 0.5rem;
+  white-space: pre-line;
+}
+.acoes + p {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+}
+.colunas {
+  display: grid;
+  gap: 1.5rem;
+}
+.grade {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-direction: column;
+  }
+  img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    background: var(--osso);
+  }
+  .fora img {
+    filter: brightness(0.5);
+  }
+  small {
+    color: var(--apagado);
+  }
+}
+details {
+  border-bottom: 1px solid var(--linha);
+
+  summary {
+    padding: 0.875rem 0;
+    cursor: pointer;
+  }
+}
+@container (min-width: 44rem) {
+  :host > * {
+    --margem: 4.5rem;
+  }
+  header nav {
+    display: flex;
+  }
+  .chamada {
+    padding-block: 5rem;
+  }
+  .chamada.dividida {
+    grid-template-columns: 3fr 2fr;
+    align-items: center;
+  }
+  .colunas {
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+  }
+  .grade {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+  }
+}

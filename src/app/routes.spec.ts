@@ -121,6 +121,9 @@ describe('endereços da página de um tatuador', () => {
   it('a raiz pede os dados do tatuador do subdomínio', async () => {
     const harness = await RouterTestingHarness.create('/');
     TestBed.inject(HttpTestingController).expectOne('/v1/public/ana').flush(studio);
+    TestBed.inject(HttpTestingController)
+      .expectOne('/v1/public/ana/showcase')
+      .flush({ flashes: [], gallery: [] });
     await harness.fixture.whenStable();
 
     expect(harness.fixture.nativeElement.textContent).toContain('Ana Tattoo');
@@ -129,6 +132,9 @@ describe('endereços da página de um tatuador', () => {
   it('o painel não existe aqui: volta à página', async () => {
     await RouterTestingHarness.create('/painel');
     TestBed.inject(HttpTestingController).expectOne('/v1/public/ana').flush(studio);
+    TestBed.inject(HttpTestingController)
+      .expectOne('/v1/public/ana/showcase')
+      .flush({ flashes: [], gallery: [] });
 
     expect(TestBed.inject(Router).url).toBe('/');
   });

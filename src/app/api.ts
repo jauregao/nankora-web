@@ -27,6 +27,10 @@ export interface Studio {
   city?: string | null;
   instagram?: string | null;
   whatsApp?: string | null;
+  minimumAge?: number | null;
+  faq?: { question: string; answer: string }[] | null;
+  policies?: string[] | null;
+  page?: PageConfig | null;
   /** O que o estúdio pede antes da sessão. */
   careBefore?: string | null;
 }
@@ -62,6 +66,33 @@ export interface Profile {
   displayName: string;
   bio: string | null;
 }
+
+export type SectionId =
+  'capa' | 'sobre' | 'flashes' | 'galeria' | 'perguntas' | 'politicas' | 'contato';
+
+/** Como a página pública é montada. */
+export interface PageConfig {
+  sections: { id: SectionId; visible: boolean }[];
+  cover: 'texto' | 'foto' | 'dividida';
+  font: 'gotica' | 'classica' | 'limpa';
+  colors: { background: string; text: string; accent: string };
+}
+
+export interface PageState {
+  draft: PageConfig;
+  published: PageConfig;
+  publishedAt: string | null;
+  savedAt: string | null;
+}
+
+export const defaultPage: PageConfig = {
+  sections: (
+    ['capa', 'sobre', 'flashes', 'galeria', 'perguntas', 'politicas', 'contato'] as SectionId[]
+  ).map((id) => ({ id, visible: true })),
+  cover: 'texto',
+  font: 'gotica',
+  colors: { background: '#0b0a0a', text: '#e8e1d3', accent: '#e10600' },
+};
 
 export type FlashStatus = 'Disponivel' | 'Reservado' | 'Vendido';
 
@@ -212,6 +243,10 @@ export class Api {
 
   studio(slug: string) {
     return this.http.get<Studio>(`/v1/public/${encodeURIComponent(slug)}`);
+  }
+
+  showcase(slug: string) {
+    return this.http.get<Showcase>(`/v1/public/${encodeURIComponent(slug)}/showcase`);
   }
 
   quote(slug: string, request: QuoteRequest) {

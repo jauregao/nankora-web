@@ -1,0 +1,106 @@
+@if (failed()) {
+  <h1>Minha página</h1>
+  <app-state kind="erro" heading="Não carregou" text="Confira a internet e tente de novo.">
+    <button type="button" (click)="load()">Tentar de novo</button>
+  </app-state>
+} @else if (draft() && studio()) {
+  <div class="topo">
+    <div>
+      <h1>Minha página</h1>
+      <p class="apagado" role="status">
+        {{ saving() ? 'Salvando' : unpublished() ? 'Rascunho salvo, ainda não publicado' : 'Tudo publicado' }}
+        @if (state()?.publishedAt; as at) {
+          · no ar: versão de {{ at | date: 'dd/MM' }}
+        }
+      </p>
+    </div>
+    <div class="botoes">
+      @if (pageUrl(); as url) {
+        <a class="botao secundario" [href]="url" target="_blank" rel="noopener">Ver no ar</a>
+      }
+      <button type="button" class="secundario" (click)="full.set(true)">Abrir prévia</button>
+      <button type="button" [disabled]="!unpublished() || saving() > 0" (click)="confirming.set(true)">Publicar</button>
+    </div>
+  </div>
+
+  @if (errors().length) {
+    <div class="mensagem erro" role="alert">
+      @for (error of errors(); track $index) {
+        <p>{{ error }}</p>
+      }
+      <button type="button" class="ligacao" (click)="save()">Tentar de novo</button>
+    </div>
+  }
+
+  <div class="editor">
+    <div class="controles">
+      <h2>Seções</h2>
+      <ol>
+        @for (section of draft()!.sections; track section.id; let i = $index, first = $first, last = $last) {
+          <li>
+            <label
+              ><input type="checkbox" role="switch" [checked]="section.visible" (change)="toggle(section.id)" />
+              {{ names[section.id] }}</label
+            >
+            <button type="button" [disabled]="first" [attr.aria-label]="'Subir ' + names[section.id]" (click)="move(i, -1)">↑</button>
+            <button type="button" [disabled]="last" [attr.aria-label]="'Descer ' + names[section.id]" (click)="move(i, 1)">↓</button>
+          </li>
+        }
+      </ol>
+
+      <h2>Capa: estilo</h2>
+      <div class="chips" role="group" aria-label="Estilo da capa">
+        @for (cover of covers; track cover.id) {
+          <button type="button" [attr.aria-pressed]="draft()!.cover === cover.id" (click)="change({ cover: cover.id })">{{ cover.name }}</button>
+        }
+      </div>
+      <p class="apagado">A foto da capa é a mais nova da galeria.</p>
+
+      <h2>Fontes</h2>
+      <div class="chips" role="group" aria-label="Fonte dos títulos">
+        @for (font of fonts; track font.id) {
+          <button type="button" [attr.aria-pressed]="draft()!.font === font.id" (click)="change({ font: font.id })">{{ font.name }}</button>
+        }
+      </div>
+
+      <h2>Cores</h2>
+      <div class="cores">
+        @for (item of colors; track item.id) {
+          <label><input type="color" [value]="draft()!.colors[item.id]" (change)="color(item.id, $event)" />{{ item.name }}</label>
+        }
+      </div>
+      @if (warning(); as text) {
+        <p class="mensagem" role="alert"><b>Atenção ao contraste.</b> {{ text }}</p>
+      }
+      @if (unpublished()) {
+        <button type="button" class="ligacao" (click)="discard()">Descartar mudanças</button>
+      }
+    </div>
+
+    <div class="previa">
+      <div class="chips" role="group" aria-label="Tamanho da prévia">
+        <button type="button" [attr.aria-pressed]="!phone()" (click)="phone.set(false)">Computador</button>
+        <button type="button" [attr.aria-pressed]="phone()" (click)="phone.set(true)">Celular</button>
+      </div>
+      <div class="moldura" [class.celular]="phone()" aria-label="Prévia do rascunho" role="region" tabindex="0">
+        <app-studio-view [studio]="studio()!" [config]="draft()!" [showcase]="showcase()" orderUrl="" photos="/v1/studio/showcase" [preview]="true" />
+      </div>
+    </div>
+  </div>
+
+  @if (full()) {
+    <div class="tela" role="dialog" aria-modal="true" aria-label="Prévia da página" (keydown.escape)="full.set(false)">
+      <button type="button" class="fechar" (click)="full.set(false)">Fechar prévia</button>
+      <app-studio-view [studio]="studio()!" [config]="draft()!" [showcase]="showcase()" orderUrl="" photos="/v1/studio/showcase" [preview]="true" />
+    </div>
+  }
+  @if (confirming()) {
+    <app-sheet heading="Publicar a página?" text="Quem abrir o seu endereço passa a ver esta versão." (closed)="confirming.set(false)">
+      <button type="button" class="cheio" (click)="publish()">Publicar</button>
+      <button type="button" class="secundario cheio" (click)="confirming.set(false)">Voltar</button>
+    </app-sheet>
+  }
+} @else {
+  <h1>Minha página</h1>
+  <app-loading />
+}

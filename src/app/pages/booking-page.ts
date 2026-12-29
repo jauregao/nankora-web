@@ -1,9 +1,11 @@
 import { DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
-import { Api, Studio } from '../api';
+import { Api, Showcase, Studio, defaultPage } from '../api';
 import { mainUrl } from '../tenant';
 import { useFrame } from '../ui/frame';
+import { Loading } from '../ui/loading';
+import { StudioView } from '../ui/studio-view';
 
 /**
  * Página pública do tatuador (quadro G1). Pedir e conversar acontecem no endereço principal, onde está a
@@ -13,42 +15,26 @@ import { useFrame } from '../ui/frame';
   selector: 'app-booking-page',
   template: `
     @if (missing()) {
-      <h1>Página não encontrada</h1>
-      <p class="mensagem erro" role="alert">Tatuador não encontrado.</p>
+      <div class="coluna">
+        <h1>Página não encontrada</h1>
+        <p class="mensagem erro" role="alert">Tatuador não encontrado.</p>
+      </div>
+    } @else if (studio(); as studio) {
+      <app-studio-view
+        [studio]="studio"
+        [config]="studio.page ?? defaultPage"
+        [showcase]="showcase()"
+        [orderUrl]="orderUrl()"
+        [photos]="'/v1/public/' + slug() + '/showcase'"
+      />
     } @else {
-      <h1>{{ headline() }}</h1>
-      @if (studio()?.bio; as bio) {
-        <p class="bio">{{ bio }}</p>
-      }
-      @if (studio()?.bodyParts?.length) {
-        <div class="acoes">
-          <a class="botao" [href]="orderUrl()">Pedir orçamento</a>
-          <a class="botao secundario" [href]="orderUrl() + '/chat'">Conversar sobre a ideia</a>
-        </div>
-        <p class="apagado">Para enviar o pedido ou conversar, você entra ou cria sua conta.</p>
-      } @else if (studio()) {
-        <p>Este estúdio ainda não está recebendo pedidos pelo site.</p>
-      }
+      <app-loading />
     }
   `,
+  imports: [Loading, StudioView],
   styles: `
-    h1 {
-      font-size: clamp(2.75rem, 7vw, 4.5rem);
-    }
-    .bio {
-      max-width: 36rem;
-      white-space: pre-line;
-    }
-    .acoes {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      margin-top: 1.5rem;
-    }
-    @media (max-width: 48rem) {
-      .acoes {
-        flex-direction: column;
-      }
+    .coluna {
+      padding-top: 2rem;
     }
   `,
 })
@@ -59,29 +45,34 @@ export class BookingPage {
   private readonly location = inject(DOCUMENT).location;
 
   protected readonly studio = signal<Studio | null>(null);
+  protected readonly showcase = signal<Showcase | null>(null);
+  protected readonly defaultPage = defaultPage;
   protected readonly missing = signal(false);
   protected readonly orderUrl = computed(() => mainUrl(this.location, `/pedir/${this.slug()}`));
-
-  protected readonly headline = computed(() => {
-    const studio = this.studio();
-    if (studio?.city) return `Tatuagem em ${studio.city}`;
-    return studio?.displayName ?? this.slug();
-  });
 
   constructor() {
     useFrame(() => {
       const studio = this.studio();
-      return studio ? { studio: studio.displayName, wide: true } : {};
+      return studio ? { studio: studio.displayName, bare: true } : {};
     });
     effect((onCleanup) => {
       const slug = this.slug();
       this.studio.set(null);
+      this.showcase.set(null);
       this.missing.set(false);
       const request = this.api.studio(slug).subscribe({
         next: (studio) => this.studio.set(studio),
         error: (error: HttpErrorResponse) => this.missing.set(error.status === 404),
       });
-      onCleanup(() => request.unsubscribe());
+      // Sem as fotos, a página continua valendo.
+      const photos = this.api.showcase(slug).subscribe({
+        next: (showcase) => this.showcase.set(showcase),
+        error: () => {},
+      });
+      onCleanup(() => {
+        request.unsubscribe();
+        photos.unsubscribe();
+      });
     });
   }
 }

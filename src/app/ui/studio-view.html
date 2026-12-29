@@ -1,0 +1,122 @@
+<header>
+  <b>{{ studio().displayName }}</b>
+  <nav aria-label="Seções da página">
+    @for (item of menu(); track item.id) {
+      <a [attr.href]="preview() ? null : '#' + item.id">{{ item.title }}</a>
+    }
+  </nav>
+  @if (!preview()) {
+    <a routerLink="/login">Entrar</a>
+  }
+</header>
+
+<div class="secoes">
+  @for (id of sections(); track id) {
+    <section [id]="preview() ? null : id" [class]="id" [class.meia]="id === 'perguntas' || id === 'politicas'">
+      @switch (id) {
+        @case ('capa') {
+          <div
+            class="chamada"
+            [class.foto]="config().cover === 'foto' && cover()"
+            [class.dividida]="config().cover === 'dividida' && cover()"
+            [style.--imagem]="cover() ? 'url(' + cover() + ')' : null"
+          >
+            <div>
+              <h1>{{ headline() }}</h1>
+              @if (orders()) {
+                <div class="acoes">
+                  <a class="botao" [attr.href]="preview() ? null : orderUrl()">Pedir orçamento</a>
+                  <a class="botao secundario" [attr.href]="preview() ? null : orderUrl() + '/chat'">Conversar sobre a ideia</a>
+                  @if (menu()[0]?.id === 'flashes') {
+                    <a class="botao secundario" [attr.href]="preview() ? null : '#flashes'">Ver flashes</a>
+                  }
+                </div>
+                <p class="apagado">Para enviar o pedido ou conversar, você entra ou cria sua conta.</p>
+              } @else {
+                <p>Este estúdio ainda não está recebendo pedidos pelo site.</p>
+              }
+            </div>
+            @if (config().cover === 'dividida' && cover(); as image) {
+              <img [src]="image" alt="" />
+            }
+          </div>
+        }
+        @case ('sobre') {
+          <div class="colunas">
+            @if (studio().bio; as bio) {
+              <div>
+                <h2>Sobre</h2>
+                <p>{{ bio }}</p>
+              </div>
+            }
+            @if (studio().careBefore; as care) {
+              <div>
+                <h2>Antes de vir</h2>
+                <p>{{ care }}</p>
+                @if (studio().minimumAge; as age) {
+                  <p>Só para maiores de {{ age }} anos.</p>
+                }
+              </div>
+            }
+          </div>
+        }
+        @case ('flashes') {
+          <h2>Flashes</h2>
+          <ul class="grade">
+            @for (item of flashes(); track item.id) {
+              <li [class.fora]="item.status !== 'Disponivel'">
+                <img [src]="photo(item)" [alt]="'Desenho ' + item.name" loading="lazy" />
+                <b>{{ item.name }}</b>
+                <small>
+                  @if (item.status === 'Disponivel') {
+                    {{ item.price | currency: 'BRL' : 'symbol' : '1.0-2' }} · {{ item.sizeCm }} cm
+                  } @else {
+                    {{ statuses[item.status!] }}
+                  }
+                </small>
+              </li>
+            }
+          </ul>
+        }
+        @case ('galeria') {
+          <h2>Galeria</h2>
+          <ul class="grade">
+            @for (item of gallery(); track item.id; let i = $index) {
+              <li><img [src]="photo(item)" [alt]="'Tatuagem ' + (i + 1) + ' de ' + studio().displayName" loading="lazy" /></li>
+            }
+          </ul>
+        }
+        @case ('perguntas') {
+          <h2>Perguntas</h2>
+          @for (item of studio().faq; track $index) {
+            <details>
+              <summary>{{ item.question }}</summary>
+              <p>{{ item.answer }}</p>
+            </details>
+          }
+        }
+        @case ('politicas') {
+          <h2>Políticas</h2>
+          @for (line of studio().policies; track $index) {
+            <p>{{ line }}</p>
+          }
+        }
+        @case ('contato') {
+          <h2>Contato</h2>
+          @if (studio().city; as city) {
+            <p>{{ city }}</p>
+          }
+          @if (studio().whatsApp; as phone) {
+            <p>WhatsApp {{ phone }}</p>
+          }
+          @if (studio().instagram; as instagram) {
+            <p>Instagram &#64;{{ instagram }}</p>
+          }
+          @if (orders()) {
+            <a class="botao" [attr.href]="preview() ? null : orderUrl()">Pedir orçamento</a>
+          }
+        }
+      }
+    </section>
+  }
+</div>
