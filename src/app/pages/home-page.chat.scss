@@ -1,0 +1,44 @@
+/* A conversa de exemplo com o assistente. */
+.conversa {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 520px;
+  flex: none;
+  padding: 24px;
+  font-size: 16px;
+
+  .quem {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--linha);
+
+    img {
+      width: 44px;
+    }
+  }
+
+  .fala {
+    max-width: 85%;
+    padding: 12px 16px;
+    background: #2a2624;
+  }
+
+  .minha {
+    align-self: flex-end;
+    background: var(--osso);
+    color: var(--preto);
+  }
+
+  .opcoes {
+    display: flex;
+    gap: 8px;
+
+    span {
+      padding: 6px 14px;
+      border: 1px solid var(--osso);
+    }
+  }
+}
