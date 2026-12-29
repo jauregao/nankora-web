@@ -11,6 +11,9 @@ export class Session {
   readonly studio = signal<MyStudio | null>(null);
   readonly signedOut = signal(false);
   readonly failed = signal(false);
+  /** O e-mail ainda não foi convidado, ou o convite foi revogado. */
+  readonly pilotClosed = signal(false);
+  readonly admin = computed(() => this.user()?.roles?.includes('admin') === true);
   /** Só esconde o painel quando a API diz os papéis e o de tatuador não está entre eles. */
   readonly denied = computed(() => this.user()?.roles?.includes('tatuador') === false);
 
@@ -37,7 +40,16 @@ export class Session {
       error: (error: HttpErrorResponse) => {
         // Sem estúdio ainda: é o primeiro acesso.
         if (error.status === 403)
-          this.api.createStudio().subscribe({ next: ready, error: () => this.failed.set(true) });
+          this.api.createStudio().subscribe({
+            next: ready,
+            error: (refused: HttpErrorResponse) => {
+              if (refused.error?.type !== 'pilot_closed') this.failed.set(true);
+              else {
+                this.pilotClosed.set(true);
+                this.user.set(user);
+              }
+            },
+          });
         // O estúdio só enfeita o menu: com outra falha, o painel continua funcionando.
         else ready(null);
       },

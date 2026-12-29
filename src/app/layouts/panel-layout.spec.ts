@@ -47,6 +47,20 @@ describe('layout do painel', () => {
     expect(element.querySelector('tbody')?.textContent).toContain('Nenhuma reserva.');
   });
 
+  it('sem convite, avisa que o piloto é fechado e não pede mais nada', async () => {
+    const { harness, http } = await open('/painel');
+    http.expectOne('/bff/user').flush(user(['tatuador']));
+    harness.detectChanges();
+    http.expectOne('/v1/studio/me').flush(null, { status: 403, statusText: 'Forbidden' });
+    harness.detectChanges();
+    http
+      .expectOne('/v1/studio/me')
+      .flush({ type: 'pilot_closed' }, { status: 403, statusText: 'Forbidden' });
+    harness.detectChanges();
+
+    expect((harness.fixture.nativeElement as HTMLElement).textContent).toContain('Piloto fechado');
+  });
+
   it('no primeiro acesso cria o estúdio antes de pedir qualquer outro dado', async () => {
     const { harness, http } = await open('/painel');
     http.expectOne('/bff/user').flush(user(['tatuador']));

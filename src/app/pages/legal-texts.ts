@@ -6,7 +6,7 @@ export const privacy = [
   },
   {
     title: 'O que coletamos',
-    html: '<ul><li><b>Tatuador:</b> nome, e-mail, dados do estúdio, preços, horários e chave Pix.</li><li><b>Cliente:</b> nome, e-mail, pedido, imagens de referência, horários e comprovante do Pix.</li><li><b>Ficha de saúde:</b> alergias, diabetes, queloide, anticoagulante, gravidez e observações.</li><li><b>Uso:</b> registros de acesso e de erro, sem dados pessoais.</li></ul>',
+    html: '<ul><li><b>Tatuador:</b> nome, e-mail, dados do estúdio, preços, horários e chave Pix.</li><li><b>Pedido de acesso ao piloto:</b> o e-mail de quem tentou entrar sem convite.</li><li><b>Cliente:</b> nome, e-mail, pedido, imagens de referência, horários e comprovante do Pix.</li><li><b>Ficha de saúde:</b> alergias, diabetes, queloide, anticoagulante, gravidez e observações.</li><li><b>Uso:</b> registros de acesso e de erro, sem dados pessoais.</li></ul>',
   },
   {
     title: 'Para que usamos',
