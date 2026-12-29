@@ -98,25 +98,70 @@ describe('marcar o horário', () => {
     page.http.expectOne('/v1/orders/1').flush(order);
     page.text();
 
+    page.http.expectOne('/v1/public/corvo').flush({ whatsApp: null, careBefore: 'Durma bem.' });
     page.click('[data-date="2027-01-12"]');
     page.click('.horarios button');
     expect(page.text()).toContain('12/01, 14:00 às 17:00');
+    expect(page.text()).toContain('Durma bem.');
     expect(page.text()).toContain('pix@exemplo.test');
 
+    page.submit();
+    expect(page.text()).toContain('Responda a ficha de saúde');
+    page.click('[name="allergy"]');
+    page.click('[name="none"]');
+    page.submit();
+    expect(page.text()).toContain('Aceite o termo');
+    page.click('[name="accepted"]');
     page.submit();
     expect(page.text()).toContain('Escolha o arquivo');
 
     page.attach();
     page.submit();
+    const health = page.http.expectOne('/v1/orders/1/health');
+    expect(health.request.body).toMatchObject({ allergy: false, accepted: true });
+    expect(health.request.body.none).toBeUndefined();
+    health.flush(null);
     const request = page.http.expectOne('/v1/orders/1/booking');
     expect((request.request.body as FormData).get('startsAt')).toBe(start);
     expect(request.request.headers.has('Idempotency-Key')).toBe(true);
 
     // Outro cliente ficou com o horário: o calendário é lido de novo.
     request.flush(null, { status: 409, statusText: 'Conflict' });
-    page.http.expectOne('/v1/orders/1/availability').flush({ ...availability, days: [] });
-    expect(page.text()).toContain('Agenda cheia');
-    page.http.match('/v1/public/corvo').forEach((request) => request.flush({ whatsApp: null }));
+    page.http.expectOne('/v1/orders/1/availability').flush(availability);
+    expect(page.text()).toContain('Alguém marcou antes');
+    expect(page.text()).toContain('O comprovante continua anexado');
+    // O dia continua aberto, com os horários que sobraram.
+    expect(page.element.querySelector('.horarios button')).not.toBeNull();
+  });
+
+  it('mês sem dia livre avisa e leva ao mês seguinte', async () => {
+    const page = await open('/meus-pedidos/1/horario');
+    page.http.expectOne('/v1/orders/1/availability').flush({
+      ...availability,
+      days: [{ date: '2027-03-02', starts: ['2027-03-02T14:00:00-03:00'] }],
+    });
+    page.http.expectOne('/v1/orders/1').flush({ ...order, hasHealth: true });
+    page.http.expectOne('/v1/public/corvo').flush({ whatsApp: null });
+    page.text();
+    // Março abre primeiro, porque é onde há vaga; voltando, fevereiro está cheio.
+    page.click('.mes .troca');
+    expect(page.text()).toContain('Fevereiro está cheio');
+    expect(page.text()).toContain('Não há 3 horas livres neste mês.');
+    page.click('.cheio-mes .ver');
+    expect(page.text()).not.toContain('está cheio');
+    expect(page.text()).not.toContain('Ficha de saúde');
+  });
+
+  it('prazo do comprovante vencido explica que o horário foi liberado', async () => {
+    const page = await open('/meus-pedidos/1');
+    page.http.expectOne('/v1/orders/1').flush({ ...order, released: true });
+    page.text();
+    page.http.expectOne('/v1/public/corvo').flush({ whatsApp: '11999990000' });
+    page.http.expectOne('/v1/orders/1/availability').flush(availability);
+    expect(page.text()).toContain('O horário foi liberado');
+    expect(page.text()).toContain('continua valendo até 5 de janeiro');
+    expect(page.text()).toContain('Escolher outro horário');
+    expect(page.text()).toContain('Falar pelo WhatsApp');
   });
 
   it('comprovante recusado mostra o motivo e aceita outro', async () => {

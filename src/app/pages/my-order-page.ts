@@ -110,6 +110,7 @@ export class MyOrderPage {
     const order = this.order();
     if (!order) return '';
     const name = order.studioName;
+    if (order.released) return 'O horário foi liberado';
     return {
       Enviado: 'Pedido enviado',
       InfoPedida: `${name} tem uma pergunta`,
@@ -173,6 +174,12 @@ export class MyOrderPage {
 
   /** O que a situação pede a mais; sem resposta, a tela continua. */
   private details(order: Order | null) {
+    if (order?.released) {
+      this.api.studio(order.studioSlug).subscribe({
+        next: (studio) => this.studio.set(studio),
+        error: () => {},
+      });
+    }
     if (order?.status === 'Aprovado') {
       this.orders.availability(order.id).subscribe({
         next: (availability) => this.deposit.set(availability.deposit.amount),

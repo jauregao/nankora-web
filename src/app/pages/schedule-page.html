@@ -9,10 +9,16 @@
         <p class="apagado">
           Sessão de cerca de {{ time(availability.minutes) }}. Os dias claros têm horário livre.
         </p>
-        <app-month-calendar [days]="availability.days" [(selected)]="selected" />
-        <p class="apagado nota">
-          Só aparecem os horários em que a sessão de {{ time(availability.minutes) }} cabe.
-        </p>
+        <app-month-calendar
+          [days]="availability.days"
+          [minutes]="availability.minutes"
+          [(selected)]="selected"
+        />
+        @if (selected() || lost()) {
+          <p class="apagado nota">
+            Só aparecem os horários em que a sessão de {{ time(availability.minutes) }} cabe.
+          </p>
+        }
       } @else {
         <app-state
           heading="Agenda cheia"
@@ -35,13 +41,69 @@
       @if (problem()) {
         <p class="caixa" role="alert">{{ problem() }}</p>
       }
-      @if (selected(); as start) {
+      @if (selected() || lost()) {
+        @if (!selected()) {
+          <div class="caixa" role="alert">
+            <b>Alguém marcou antes</b><br />
+            {{ hour(lost()!) }} de {{ short(lost()!) }} não está mais livre. O comprovante continua
+            anexado. Se você já pagou o sinal, escolha outro horário: o mesmo comprovante serve.
+          </div>
+        }
         <form class="cartao destaque" (submit)="$event.preventDefault(); send()">
+          @if (needsHealth()) {
+            <fieldset [formGroup]="health">
+              <legend><h2>Ficha de saúde</h2></legend>
+              <p class="apagado">Só o estúdio vê. Não passa pelo assistente.</p>
+              @for (question of questions; track question.key) {
+                <label class="marcar">
+                  <input
+                    type="checkbox"
+                    [formControlName]="question.key"
+                    [attr.name]="question.key"
+                    (change)="answered()"
+                  />
+                  {{ question.label }}
+                </label>
+              }
+              <label class="marcar">
+                <input type="checkbox" formControlName="none" name="none" (change)="nothing()" />
+                Nenhuma das opções
+              </label>
+              <label
+                >Remédios ou algo mais (opcional)
+                <textarea formControlName="notes" rows="2" maxlength="500"></textarea>
+              </label>
+              <h2>Termo</h2>
+              <p>
+                A tatuagem é permanente. Declaro que as informações são verdadeiras e que li os
+                cuidados antes e depois.
+              </p>
+              @if (studio(); as studio) {
+                @if (studio.careBefore || studio.careAfter) {
+                  <details>
+                    <summary>Ler os cuidados</summary>
+                    <p><b>Antes:</b> {{ studio.careBefore }}</p>
+                    <p><b>Depois:</b> {{ studio.careAfter }}</p>
+                  </details>
+                }
+              }
+              <label class="marcar">
+                <input type="checkbox" formControlName="accepted" name="accepted" />
+                Aceito o termo e autorizo guardar a ficha para esta sessão
+              </label>
+            </fieldset>
+          }
           <h2>Pague o sinal</h2>
           <dl class="pares">
             <div>
               <dt>Seu horário</dt>
-              <dd>{{ short(start) }}, {{ hour(start) }} às {{ end() }}</dd>
+              <dd>
+                @if (selected(); as start) {
+                  {{ short(start) }}, {{ hour(start) }} às {{ end() }}
+                } @else {
+                  Escolha outro horário
+                }
+              </dd>
             </div>
             <div>
               <dt>Sinal por Pix</dt>
@@ -69,7 +131,7 @@
             (picked)="choose($event)"
             (removed)="drop()"
           />
-          <button class="cheio" [disabled]="sending()">
+          <button class="cheio" [disabled]="sending() || !selected()">
             {{ sending() ? 'Marcando seu horário…' : 'Marcar e enviar comprovante' }}
           </button>
           <p class="apagado nota">
