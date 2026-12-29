@@ -25,7 +25,9 @@
         @if (!review()) {
           <p class="apagado">
             Conte sua ideia. O horário você escolhe depois que {{ studio.displayName }} aprovar.
-            <a [routerLink]="['chat']">Prefiro conversar</a>
+            @if (studio.chat !== false) {
+              <a [routerLink]="['chat']">Prefiro conversar</a>
+            }
           </p>
         }
         <div class="lado-a-lado">

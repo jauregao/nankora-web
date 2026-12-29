@@ -40,6 +40,8 @@ export interface Studio {
   careAfter?: string | null;
   /** O que o estúdio pede antes da sessão. */
   careBefore?: string | null;
+  /** Falso quando o estúdio desligou o chat: a página só oferece o formulário. */
+  chat?: boolean;
 }
 
 export interface QuoteRequest {

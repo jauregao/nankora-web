@@ -26,12 +26,14 @@
               @if (orders()) {
                 <div class="acoes">
                   <a class="botao" [attr.href]="preview() ? null : orderUrl()">Pedir orçamento</a>
-                  <a class="botao secundario" [attr.href]="preview() ? null : orderUrl() + '/chat'">Conversar sobre a ideia</a>
+                  @if (studio().chat !== false) {
+                    <a class="botao secundario" [attr.href]="preview() ? null : orderUrl() + '/chat'">Conversar sobre a ideia</a>
+                  }
                   @if (menu()[0]?.id === 'flashes') {
                     <a class="botao secundario" [attr.href]="preview() ? null : '#flashes'">Ver flashes</a>
                   }
                 </div>
-                <p class="apagado">Para enviar o pedido ou conversar, você entra ou cria sua conta.</p>
+                <p class="apagado">Para enviar o pedido{{ studio().chat === false ? '' : ' ou conversar' }}, você entra ou cria sua conta.</p>
               } @else {
                 <p>Este estúdio ainda não está recebendo pedidos pelo site.</p>
               }
