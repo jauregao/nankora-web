@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Api, MyStudio, User } from './api';
 
-/** Quem está logado na área do tatuador. Fornecida pelo layout do painel e usada pelas telas dele. */
+/** Quem está logado na área do tatuador. Tatuador é quem tem estúdio (ADR 0025). Fornecida pelo layout do painel e usada pelas telas dele. */
 @Injectable()
 export class Session {
   private readonly api = inject(Api);
@@ -11,21 +11,40 @@ export class Session {
   readonly studio = signal<MyStudio | null>(null);
   readonly signedOut = signal(false);
   readonly failed = signal(false);
+  /** A conta existe, mas não cuida de nenhum estúdio. Criar é uma escolha, no botão. */
+  readonly noStudio = signal(false);
+  readonly creating = signal(false);
+  readonly createFailed = signal(false);
   /** O e-mail ainda não foi convidado, ou o convite foi revogado. */
   readonly pilotClosed = signal(false);
   readonly admin = computed(() => this.user()?.roles?.includes('admin') === true);
-  /** Só esconde o painel quando a API diz os papéis e o de tatuador não está entre eles. */
-  readonly denied = computed(() => this.user()?.roles?.includes('tatuador') === false);
 
   load() {
     this.failed.set(false);
     this.api.user().subscribe({
-      next: (user) => {
-        if (user.roles?.includes('tatuador') === false) this.user.set(user);
-        else this.loadStudio(user);
-      },
+      next: (user) => this.loadStudio(user),
       error: (error: HttpErrorResponse) =>
         (error.status === 401 ? this.signedOut : this.failed).set(true),
+    });
+  }
+
+  create() {
+    // O botão desabilitado só é redesenhado depois: um segundo clique chegaria antes.
+    if (this.creating()) return;
+    this.creating.set(true);
+    this.createFailed.set(false);
+    this.api.createStudio().subscribe({
+      next: (studio) => {
+        this.creating.set(false);
+        this.studio.set(studio);
+        this.noStudio.set(false);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.creating.set(false);
+        if (error.status === 401) this.expired();
+        else if (error.error?.type === 'pilot_closed') this.pilotClosed.set(true);
+        else this.createFailed.set(true);
+      },
     });
   }
 
@@ -38,18 +57,10 @@ export class Session {
     this.api.myStudio().subscribe({
       next: ready,
       error: (error: HttpErrorResponse) => {
-        // Sem estúdio ainda: é o primeiro acesso.
-        if (error.status === 403)
-          this.api.createStudio().subscribe({
-            next: ready,
-            error: (refused: HttpErrorResponse) => {
-              if (refused.error?.type !== 'pilot_closed') this.failed.set(true);
-              else {
-                this.pilotClosed.set(true);
-                this.user.set(user);
-              }
-            },
-          });
+        if (error.status === 403) {
+          this.noStudio.set(true);
+          this.user.set(user);
+        }
         // O estúdio só enfeita o menu: com outra falha, o painel continua funcionando.
         else ready(null);
       },

@@ -1,25 +1,29 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, OnInit, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { registerUrl } from '../auth';
 
-/** Cadastro do tatuador: leva à tela do Keycloak, que confirma o e-mail antes de entrar. */
+/** Cadastro de cliente e de tatuador: leva à tela do Keycloak, que confirma o e-mail antes de entrar. */
 @Component({
   selector: 'app-register-page',
   imports: [RouterLink],
   template: `
     <h1>Criar conta</h1>
     <p class="apagado">
-      Para quem tatua. Cliente pede orçamento pelo link do tatuador. Ao criar a conta, você aceita
-      os
+      Uma conta só para pedir tatuagens e, se você tatua, ter o seu estúdio. Ao criar a conta, você
+      aceita os
       <a routerLink="/termos">Termos de uso</a> e a <a routerLink="/privacidade">Privacidade</a>.
     </p>
-    <a class="botao cheio" [href]="url">Criar minha conta</a>
+    <a class="botao cheio" [href]="url()">Criar minha conta</a>
   `,
 })
-export class RegisterPage {
-  protected readonly url = '/bff/register?returnUrl=/painel';
+export class RegisterPage implements OnInit {
+  readonly returnUrl = input<string>();
 
-  constructor() {
-    inject(DOCUMENT).location.replace(this.url);
+  private readonly location = inject(DOCUMENT).location;
+  protected readonly url = computed(() => registerUrl(this.returnUrl() || '/painel'));
+
+  ngOnInit() {
+    this.location.replace(this.url());
   }
 }

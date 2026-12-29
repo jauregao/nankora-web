@@ -134,4 +134,25 @@ describe('chat do estúdio', () => {
     expect(element.querySelector('input')).toBeNull();
     expect(element.textContent).toContain('Preencher o formulário');
   });
+
+  it('com a sessão vencida, guarda a conversa e ela volta depois do login', async () => {
+    request.mockResolvedValueOnce(sse({ type: 'text', text: 'Qual tamanho?' }, { type: 'done' }));
+    request.mockResolvedValueOnce(new Response(null, { status: 401 }));
+    const first = await open();
+    await first.send('Um corvo');
+    await first.send('8 por 12');
+
+    expect(first.element.textContent).toContain('Sua sessão acabou');
+    expect(first.element.querySelector('a.botao')?.getAttribute('href')).toBe(
+      '/bff/register?returnUrl=/pedir/ana/chat',
+    );
+
+    const again = TestBed.createComponent(StudioChat);
+    again.componentRef.setInput('slug', 'ana');
+    await again.whenStable();
+    const element = again.nativeElement as HTMLElement;
+    expect(element.textContent).toContain('Qual tamanho?');
+    expect(element.querySelector<HTMLInputElement>('#mensagem')!.value).toBe('8 por 12');
+    expect(localStorage.getItem('nankora.conversa.ana')).toBeNull();
+  });
 });
