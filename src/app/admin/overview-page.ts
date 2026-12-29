@@ -36,14 +36,14 @@ import { loader } from './load';
         </div>
         <p class="sub">A cobrança ainda não está ligada: os números de assinatura ficam zerados.</p>
 
-        @if (data.pilotPending || data.deadLetters) {
+        @if (data.pilotPending || waiting().length) {
           <section>
             <h2>Precisa de você</h2>
-            @if (data.deadLetters) {
+            @for (queue of waiting(); track queue.name) {
               <div class="aviso">
                 <b
-                  >Fila morta do Booking com {{ data.deadLetters }}
-                  {{ data.deadLetters === 1 ? 'mensagem' : 'mensagens' }}</b
+                  >Fila morta do {{ queue.name }} com {{ queue.messages }}
+                  {{ queue.messages === 1 ? 'mensagem' : 'mensagens' }}</b
                 >
                 <a routerLink="/admin/sistema">Ver sistema</a>
               </div>
@@ -96,6 +96,9 @@ export class OverviewPage {
     ['Conversão do teste', '—', 'sem testes encerrados'],
     ['Cancelamentos', '0', 'no mês'],
   ];
+  protected readonly waiting = computed(
+    () => this.view.data()?.deadLetters.filter((queue) => queue.messages) ?? [],
+  );
   protected readonly rows = computed(() => {
     const studios = this.view.data()?.studios;
     if (!studios) return [];

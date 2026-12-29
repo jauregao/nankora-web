@@ -111,6 +111,7 @@ describe('Área admin', () => {
     http.expectOne('/v1/admin/overview').flush({
       studios: { online: 2, draft: 1, suspended: 0, revoked: 0 },
       pilotPending: 0,
+      deadLetters: [],
       at: '2027-01-12T12:00:00Z',
     });
     await fixture.whenStable();
@@ -126,7 +127,7 @@ describe('Área admin', () => {
     http.expectOne('/v1/admin/overview').flush({
       studios: { online: 1, draft: 0, suspended: 0, revoked: 0 },
       pilotPending: 0,
-      deadLetters: 4,
+      deadLetters: [{ name: 'Booking', messages: 4 }],
       at: '2027-01-12T12:00:00Z',
     });
     await fixture.whenStable();
