@@ -34,7 +34,6 @@ import { State } from '../ui/state';
     State,
   ],
   template: `
-    <p><a routerLink="/meus-pedidos">Meus pedidos</a></p>
     @if (signedOut()) {
       <p>Entre para ver o pedido.</p>
       <app-sign-in [returnUrl]="'/meus-pedidos/' + id()" />

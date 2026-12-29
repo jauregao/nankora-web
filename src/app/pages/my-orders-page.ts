@@ -29,6 +29,9 @@ import { State } from '../ui/state';
               · {{ day(order.booking.startsAt) }}
             } @else if (order.status === 'Aprovado') {
               · {{ order.price | currency: 'BRL' }}
+              @if (order.bookBy) {
+                · marque até {{ day(order.bookBy) }}
+              }
             } @else if (order.status === 'InfoPedida') {
               · tem uma pergunta para você
             }
@@ -81,11 +84,19 @@ export class MyOrdersPage {
   protected readonly signedOut = signal(false);
   protected readonly failed = signal(false);
 
+  private waits(order: Order) {
+    return this.waiting.includes(order.status);
+  }
+
   constructor() {
     inject(Orders)
       .mine()
       .subscribe({
-        next: (orders) => this.orders.set(orders),
+        // Os que esperam o cliente vêm primeiro; dentro de cada grupo, a ordem da API.
+        next: (orders) =>
+          this.orders.set(
+            [...orders].sort((a, b) => Number(this.waits(b)) - Number(this.waits(a))),
+          ),
         error: (error: HttpErrorResponse) =>
           (error.status === 401 ? this.signedOut : this.failed).set(true),
       });

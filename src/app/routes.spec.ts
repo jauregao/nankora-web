@@ -52,7 +52,10 @@ describe('endereços do site principal', () => {
     expect(element.textContent).toContain('15 dias grátis');
     await harness.navigateByUrl('/privacidade');
     expect(element.textContent).toContain('Política de privacidade');
-    TestBed.inject(HttpTestingController).verify();
+    // Só o cabeçalho pergunta quem está logado.
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/bff/user').flush(null, { status: 401, statusText: 'Unauthorized' });
+    http.verify();
   });
 
   it('endereço desconhecido ou nome inválido volta à home', async () => {

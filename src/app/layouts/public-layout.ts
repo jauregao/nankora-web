@@ -1,5 +1,6 @@
-import { Component, input } from '@angular/core';
+import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
+import { Api, User } from '../api';
 import { SiteHeader } from './site-header';
 
 /** Telas com o cabeçalho simples: entrada, página do tatuador e pedidos do cliente. */
@@ -11,7 +12,14 @@ import { SiteHeader } from './site-header';
       @if (slug()) {
         <a routerLink="/login">Entrar</a>
       } @else {
+        @if (user()) {
+          <a routerLink="/meus-pedidos">Meus pedidos</a>
+        }
         <a routerLink="/painel">Área do tatuador</a>
+        @if (user(); as user) {
+          <span>{{ user.name }}</span>
+          <a [href]="user.logoutUrl">Sair</a>
+        }
       }
     </app-site-header>
     <main><router-outlet /></main>
@@ -39,7 +47,16 @@ import { SiteHeader } from './site-header';
     }
   `,
 })
-export class PublicLayout {
+export class PublicLayout implements OnInit {
   /** Vem da rota na página de um tatuador. */
   readonly slug = input<string>();
+
+  private readonly api = inject(Api);
+  protected readonly user = signal<User | null>(null);
+
+  ngOnInit() {
+    // A conta só existe no site principal; sem sessão, o cabeçalho fica como estava.
+    if (this.slug()) return;
+    this.api.user().subscribe({ next: (user) => this.user.set(user), error: () => {} });
+  }
 }
