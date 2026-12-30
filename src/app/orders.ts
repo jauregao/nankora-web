@@ -288,20 +288,20 @@ export class Orders {
     return this.http.post<Order>(`/v1/orders/${id}/decline`, { text: reason });
   }
 
-  cancelSession(id: string) {
-    return this.http.post<Order>(`/v1/orders/${id}/cancel`, null);
+  cancelSession(id: string, sessionId: string) {
+    return this.http.post<Order>(`/v1/orders/${id}/cancel`, { sessionId });
   }
 
   /** Os dias em que a sessão marcada pode ir parar. */
-  moveSlots(id: string) {
-    return this.http.get<Availability>(`/v1/orders/${id}/move`);
+  moveSlots(id: string, sessionId: string) {
+    return this.http.get<Availability>(`/v1/orders/${id}/move`, { params: { sessionId } });
   }
 
-  move(id: string, startsAt: string) {
-    return this.http.post<Order>(`/v1/orders/${id}/move`, { startsAt });
+  move(id: string, sessionId: string, startsAt: string) {
+    return this.http.post<Order>(`/v1/orders/${id}/move`, { sessionId, startsAt });
   }
 
-  answerReschedule(id: string, accept: boolean) {
-    return this.http.post<Order>(`/v1/orders/${id}/reschedule`, { accept });
+  answerReschedule(id: string, sessionId: string, accept: boolean) {
+    return this.http.post<Order>(`/v1/orders/${id}/reschedule`, { sessionId, accept });
   }
 }
