@@ -8,7 +8,7 @@ export const SITE_HOSTNAME = new InjectionToken<string>('SITE_HOSTNAME', {
 });
 
 /** Domínios do produto: `<slug>.` na frente é a página de um tatuador; sem nada, a home e a área dele. */
-const domains = ['localhost', 'nankora.app'];
+const domains = ['nankora.localhost', 'nankora.app'];
 
 export function slugOf(hostname: string): string | null {
   const domain = domains.find((d) => hostname.endsWith(`.${d}`));
@@ -27,9 +27,13 @@ export function mainUrl(
   return `${protocol}//${main}${port ? `:${port}` : ''}${path}`;
 }
 
-/** Endereço da página do tatuador a partir do site principal. `null` se não der para montar. */
-export function studioUrl(slug: string, { protocol, hostname, port }: Location): string | null {
-  const domain = hostname.replace(/^www\./, '');
+/** Endereço da página de um tatuador a partir de qualquer endereço do site. `null` se não der para montar. */
+export function studioUrl(
+  slug: string,
+  { protocol, hostname, port }: Pick<Location, 'protocol' | 'hostname' | 'port'>,
+): string | null {
+  const current = slugOf(hostname);
+  const domain = current ? hostname.slice(current.length + 1) : hostname.replace(/^www\./, '');
   if (!domains.includes(domain) || !/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(slug)) return null;
   return `${protocol}//${slug}.${domain}${port ? `:${port}` : ''}/`;
 }

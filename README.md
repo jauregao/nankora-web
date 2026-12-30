@@ -2,7 +2,7 @@
 
 Front-end da Nankora. O back-end fica no repositório [nankora-api](https://github.com/jauregao/nankora-api).
 
-> **Estado atual:** página do tatuador (`ana.localhost`), que leva ao pedido de orçamento e ao chat no endereço principal, login pelo gateway e painel do tatuador com a identidade visual: o dia e os avisos (`/painel`), o calendário com remarcar, cancelar, concluir e bloquear (`/painel/calendario`), o faturamento por situação e por cliente (`/painel/faturamento`), a taxa paga ao estúdio, só para controle próprio (`/painel/faturamento/taxa` e `/painel/configuracoes/taxa`, com aviso no Início), as configurações por assunto (`/painel/configuracoes`), flashes e galeria (`/painel/flashes`), o editor da página com prévia (`/painel/pagina`), várias sessões por projeto. O cliente baixa ou apaga os próprios dados em `/meus-dados`, e o tatuador exporta os dados ou exclui o estúdio nas configurações. Ali também escolhe quais e-mails recebe e liga ou desliga o chat; desligado, a página do tatuador e o pedido só oferecem o formulário. O tatuador confere o comprovante do sinal no pedido e configura preços em `/painel/precos`. A home apresenta o produto, com preço de demonstração, termos e privacidade; a mesma conta serve para cliente e tatuador, com cadastro, confirmação de e-mail e senha nas telas do Keycloak; quem tatua cria o estúdio no botão "Criar meu estúdio" do painel. Antes de o painel abrir, o tatuador passa pelo formulário de liberação em 7 etapas, que salva sozinho e só publica a página no envio (`src/app/pages/onboarding/`). Em `/pedir/<slug>` o cliente, com conta, envia o pedido e acompanha a resposta em `/meus-pedidos`; o tatuador responde em `/painel/orcamentos`. Em `/pedir/<slug>/chat`, com login, o cliente conversa com o assistente de IA, que responde dúvidas e monta um resumo da ideia. No painel (`/painel/assistente`) o tatuador testa o próprio assistente e lê as conversas dos últimos 30 dias. Com as chaves do Turnstile na API, o chat mostra o CAPTCHA. No pedido aprovado, o cliente escolhe o dia num calendário mensal, escolhe a hora e manda o comprovante no mesmo passo (`/meus-pedidos/<id>/horario`). As telas do cliente seguem o desenho (quadros G): cabeçalho com o nome do estúdio, conteúdo à esquerda e um cartão ao lado, que no celular vai para baixo.
+> **Estado atual:** página do tatuador (`ana.nankora.localhost`), onde o cliente também pede, conversa e acompanha os pedidos daquele estúdio, login pelo gateway e painel do tatuador com a identidade visual: o dia e os avisos (`/painel`), o calendário com remarcar, cancelar, concluir e bloquear (`/painel/calendario`), o faturamento por situação e por cliente (`/painel/faturamento`), a taxa paga ao estúdio, só para controle próprio (`/painel/faturamento/taxa` e `/painel/configuracoes/taxa`, com aviso no Início), as configurações por assunto (`/painel/configuracoes`), flashes e galeria (`/painel/flashes`), o editor da página com prévia (`/painel/pagina`), várias sessões por projeto. O cliente baixa ou apaga os próprios dados em `/meus-dados`, e o tatuador exporta os dados ou exclui o estúdio nas configurações. Ali também escolhe quais e-mails recebe e liga ou desliga o chat; desligado, a página do tatuador e o pedido só oferecem o formulário. O tatuador confere o comprovante do sinal no pedido e configura preços em `/painel/precos`. A home apresenta o produto, com preço de demonstração, termos e privacidade; a mesma conta serve para cliente e tatuador, com cadastro, confirmação de e-mail e senha nas telas do Keycloak; quem tatua cria o estúdio no botão "Criar meu estúdio" do painel. Antes de o painel abrir, o tatuador passa pelo formulário de liberação em 7 etapas, que salva sozinho e só publica a página no envio (`src/app/pages/onboarding/`). Em `/pedir/<slug>` o cliente, com conta, envia o pedido e acompanha a resposta em `/meus-pedidos`; o tatuador responde em `/painel/orcamentos`. Em `/pedir/<slug>/chat`, com login, o cliente conversa com o assistente de IA, que responde dúvidas e monta um resumo da ideia. No painel (`/painel/assistente`) o tatuador testa o próprio assistente e lê as conversas dos últimos 30 dias. Com as chaves do Turnstile na API, o chat mostra o CAPTCHA. No pedido aprovado, o cliente escolhe o dia num calendário mensal, escolhe a hora e manda o comprovante no mesmo passo (`/meus-pedidos/<id>/horario`). As telas do cliente seguem o desenho (quadros G): cabeçalho com o nome do estúdio, conteúdo à esquerda e um cartão ao lado, que no celular vai para baixo.
 
 ## Objetivo
 
@@ -20,10 +20,10 @@ O nome na frente do domínio decide o site (`src/app/tenant.ts`).
 
 | Endereço           | Telas |
 | ------------------ | ----- |
-| `localhost`        | `/` home, `/termos`, `/privacidade`, `/login`, `/register`, `/pedir/<slug>`, `/pedir/<slug>/chat`, `/meus-pedidos`, `/meus-dados`, `/painel`, `/admin` |
-| `<slug>.localhost` | `/` página do tatuador; `/pedir`, `/login` e `/register` levam ao endereço principal |
+| `nankora.localhost` | `/` home, `/tatuador`, `/termos`, `/privacidade`, `/login`, `/register`, `/meus-pedidos` (todos os estúdios), `/meus-dados`, `/painel`, `/admin` |
+| `<slug>.nankora.localhost` | `/` página do tatuador, `/pedir/<slug>`, `/pedir/<slug>/chat`, `/meus-pedidos` (só deste estúdio), `/meus-dados`; o login passa pelo endereço principal e volta |
 
-Um link antigo como `localhost/ana` leva a `ana.localhost`. Em produção vale o mesmo com `nankora.app`.
+Um link antigo como `nankora.localhost/ana` ou `/pedir/ana` leva a `ana.nankora.localhost`. Em produção vale o mesmo com `nankora.app`.
 
 ## Base visual
 
@@ -51,7 +51,7 @@ npm install
 npm start
 ```
 
-A aplicação abre em `http://localhost:4200`.
+A aplicação abre em `http://nankora.localhost:4200` (em `localhost` o navegador não compartilha a sessão com os subdomínios).
 
 Antes, suba a infraestrutura e os quatro serviços do [nankora-api](https://github.com/jauregao/nankora-api). Em desenvolvimento, `proxy.conf.json` encaminha `/v1`, `/bff` e o retorno do login ao gateway em `http://localhost:5253`, então o navegador vê uma origem só. O usuário de teste é `ana` ou `bruno`, com a senha `DEV_USER_PASSWORD` do `.env` da API. A área admin usa outro login; veja o README da API.
 

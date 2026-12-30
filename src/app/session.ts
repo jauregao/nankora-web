@@ -65,15 +65,17 @@ export class Session {
   private loadStudio(user: User) {
     const ready = (studio: MyStudio | null) => {
       this.studio.set(studio);
-      this.user.set(user);
+      this.user.set(signed);
     };
+    // Quem sai do painel volta para a entrada do tatuador.
+    const signed = { ...user, logoutUrl: `${user.logoutUrl}&returnUrl=/tatuador` };
     this.api.myStudio().subscribe({
       next: ready,
       error: (error: HttpErrorResponse) => {
         if (error.status === 403) {
           if (error.error?.type === 'urn:nankora:studio-suspended') this.suspended.set(true);
           else this.noStudio.set(true);
-          this.user.set(user);
+          this.user.set(signed);
         }
         // O estúdio só enfeita o menu: com outra falha, o painel continua funcionando.
         else ready(null);

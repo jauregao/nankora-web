@@ -4,8 +4,10 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Api, User } from '../api';
+import { logoutUrl } from '../auth';
 import { refusal } from '../errors';
-import { useFrame } from '../ui/frame';
+import { mainUrl } from '../tenant';
+import { useStudioFrame } from '../ui/studio-frame';
 import { Loading } from '../ui/loading';
 import { Sheet } from '../ui/sheet';
 import { SignIn } from '../ui/sign-in';
@@ -21,7 +23,7 @@ import { State } from '../ui/state';
         heading="Dados apagados"
         text="Seus pedidos, fotos e comprovantes foram apagados. Sua conta continua, porque ela cuida de um estúdio."
       />
-      <a class="botao secundario cheio" routerLink="/painel">Ir para o painel</a>
+      <a class="botao secundario cheio" [href]="panelUrl">Ir para o painel</a>
     } @else {
       <h1>Meus dados</h1>
       @if (signedOut()) {
@@ -80,6 +82,7 @@ export class MyDataPage {
   private readonly api = inject(Api);
   private readonly http = inject(HttpClient);
   private readonly location = inject(DOCUMENT).location;
+  protected readonly panelUrl = mainUrl(this.location, '/painel');
 
   protected readonly user = signal<User | null>(null);
   protected readonly signedOut = signal(false);
@@ -91,7 +94,7 @@ export class MyDataPage {
   protected word = '';
 
   constructor() {
-    useFrame(() => ({}));
+    useStudioFrame({});
     this.load();
   }
 
@@ -121,7 +124,7 @@ export class MyDataPage {
           this.sending.set(false);
           this.asking.set(false);
           // Sem a conta, a sessão do navegador também termina.
-          if (accountDeleted) this.location.assign(this.user()!.logoutUrl);
+          if (accountDeleted) this.location.assign(logoutUrl(this.location, this.user()!.logoutUrl));
           else this.done.set(true);
         },
         error: (error: HttpErrorResponse) => {

@@ -1,5 +1,6 @@
-import { CurrencyPipe } from '@angular/common';
-import { Component, computed, input } from '@angular/core';
+import { CurrencyPipe, PlatformLocation } from '@angular/common';
+import { Component, computed, inject, input } from '@angular/core';
+import { loginUrl, logoutUrl } from '../auth';
 import { RouterLink } from '@angular/router';
 import {
   PageConfig,
@@ -7,6 +8,7 @@ import {
   Showcase,
   ShowcaseItem,
   Studio,
+  User,
   defaultPage,
   flashStatuses,
 } from '../api';
@@ -42,6 +44,15 @@ export class StudioView {
   readonly preview = input(false);
   /** Onde as fotos ficam: o dono lê pelas rotas dele, o público pelas do estúdio. */
   readonly photos = input.required<string>();
+  /** Quem está logado; na prévia, ninguém. */
+  readonly user = input<User | null>(null);
+
+  private readonly location = inject(PlatformLocation);
+  protected readonly enter = computed(() => loginUrl(this.location, '/'));
+  protected readonly exit = computed(() => {
+    const user = this.user();
+    return user ? logoutUrl(this.location, user.logoutUrl) : null;
+  });
 
   protected readonly statuses = flashStatuses;
   protected readonly font = computed(() => fonts[this.config().font]);

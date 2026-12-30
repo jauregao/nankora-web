@@ -1,3 +1,5 @@
+import { MockPlatformLocation } from '@angular/common/testing';
+import { PlatformLocation } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -27,6 +29,27 @@ describe('telas do cliente logado', () => {
     expect(header.textContent).toContain('caio@exemplo.com');
     expect(header.textContent).toContain('Meus pedidos');
     expect(header.querySelector('a[href="/bff/logout?sid=1"]')?.textContent).toBe('Sair');
+  });
+
+  it('na página de um tatuador, mostra só os pedidos feitos a ele', async () => {
+    const here = new MockPlatformLocation({ startUrl: 'http://ana.nankora.localhost:4200/' });
+    TestBed.overrideProvider(PlatformLocation, { useValue: here });
+    const http = setup();
+    const fixture = TestBed.createComponent(MyOrdersPage);
+    const order = (id: string, studioSlug: string) =>
+      ({ id, studioSlug, status: 'Enviado', idea: id, studioName: studioSlug }) as Order;
+    http.expectOne('/v1/public/ana').flush({ slug: 'ana', displayName: 'Ana Tattoo' });
+    http.expectOne('/bff/user').flush({ name: 'caio', logoutUrl: '/bff/logout?sid=1' });
+    http.expectOne('/v1/orders').flush([order('rosa', 'ana'), order('adaga', 'bia')]);
+    await fixture.whenStable();
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.textContent).toContain('Só os seus pedidos com Ana Tattoo.');
+    expect(element.textContent).toContain('rosa');
+    expect(element.textContent).not.toContain('adaga');
+    expect(
+      element.querySelector('a[href="http://nankora.localhost:4200/meus-pedidos"]'),
+    ).not.toBeNull();
   });
 
   it('põe primeiro os pedidos que esperam o cliente, sem mudar a ordem entre eles', async () => {
