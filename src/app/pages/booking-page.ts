@@ -89,7 +89,8 @@ export class BookingPage {
           this.offline.set(offline);
           this.missing.set(missing);
           this.failed.set(!offline && !missing);
-          if (error.status === 404 && this.response) this.response.status = 404;
+          // Sem a página, o buscador e a prévia do link não podem receber um 200.
+          if (this.response) this.response.status = error.status === 404 ? 404 : 503;
         },
       });
       // Sem as fotos, a página continua valendo.

@@ -69,7 +69,7 @@ export class MoveSheet {
   }
 
   private load() {
-    this.orders.moveSlots(this.order().id).subscribe({
+    this.orders.moveSlots(this.order().id, this.order().booking!.id).subscribe({
       next: ({ days }) => {
         this.days.set(days);
         this.date.set(days[0]?.date ?? '');
@@ -87,7 +87,7 @@ export class MoveSheet {
   protected save() {
     this.sending.set(true);
     this.problem.set('');
-    this.orders.move(this.order().id, this.chosen()).subscribe({
+    this.orders.move(this.order().id, this.order().booking!.id, this.chosen()).subscribe({
       next: (order) => this.moved.emit(order),
       error: (error: HttpErrorResponse) => {
         this.sending.set(false);
