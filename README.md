@@ -83,6 +83,46 @@ $env:API_URL = 'http://localhost:5253'; npm run serve:ssr
 
 Na frente dele, o proxy manda `/v1`, `/bff`, `/signin-oidc`, `/signout-callback-oidc`, `/signin-oidc-admin` e `/signout-callback-oidc-admin` para o gateway, o resto para este servidor, e informa `X-Forwarded-Proto`. Os domínios aceitos estão em `security.allowedHosts` no `angular.json`.
 
+## Demonstração
+
+Para ver todas as telas com dados, rode no [nankora-api](https://github.com/jauregao/nankora-api#demonstração), com os serviços e este app no ar:
+
+```powershell
+node demo/seed.mjs --apagar-tudo
+```
+
+> Apaga os dados locais antes de criar a demonstração.
+
+Senha de todas as contas abaixo: **`demo-nankora-2026`**. Entre em http://localhost:4200/login (depois de sair de uma conta, ou numa janela anônima para usar duas ao mesmo tempo).
+
+**Tatuadora:** `tatuadora@nankora.test`, painel em http://localhost:4200/painel e página pública em http://ana.localhost:4200.
+
+**Clientes**, cada um numa situação (pedidos em http://localhost:4200/meus-pedidos):
+
+| Login | O que ver |
+|---|---|
+| `julia@nankora.test` | vários pedidos: pergunta do estúdio para responder, horário para marcar, sessão confirmada (remarcar ou cancelar) e concluída (cuidados) |
+| `diego@nankora.test` | orçamento aprovado: marcar o horário com o comprovante, ou desistir |
+| `rafael@nankora.test` | comprovante em análise (a tatuadora confirma ou recusa) |
+| `tiago@nankora.test` | comprovante recusado: reenviar em até 24 horas |
+| `helena@nankora.test` | o estúdio propôs outro horário: aceitar ou manter |
+| `bianca@nankora.test` | projeto de 3 sessões: uma feita, uma marcada, uma por marcar |
+| `marcos@nankora.test`, `paula@nankora.test` | pedido esperando resposta (o da Paula está para vencer) |
+| `carla@nankora.test` | pergunta já respondida, com foto |
+| `lucas@nankora.test` | várias sessões concluídas |
+| `hoje@nankora.test` | sessão de hoje às 9h (a tatuadora conclui ou marca "não veio") |
+| `sofia@nankora.test` | não compareceu |
+| `andre@nankora.test` | o cliente cancelou a sessão: o orçamento volta a aprovado, para marcar de novo |
+| `otavio@nankora.test` | o estúdio cancelou a sessão: o orçamento volta a aprovado, para marcar de novo |
+| `priscila@nankora.test` | pedido recusado |
+| `nina@nankora.test` | cliente desistiu do orçamento |
+| `vencido@nankora.test` | aprovado e não marcado a tempo |
+| `expirado@nankora.test` | pedido que o estúdio não respondeu |
+
+No painel há também calendário com bloqueios, faturamento, taxa paga ao estúdio (com cobranças atrasadas e uma paga), flashes, galeria, editor da página, preços, configurações e uma conversa do assistente. Os e-mails ficam em http://localhost:8025.
+
+A área admin usa outro login; veja o [README da API](https://github.com/jauregao/nankora-api#demonstração).
+
 ## Arquitetura
 
 ```mermaid
