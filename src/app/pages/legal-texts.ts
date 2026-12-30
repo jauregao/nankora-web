@@ -9,6 +9,10 @@ export const privacy = [
     html: '<ul><li><b>Tatuador:</b> nome, e-mail, dados do estúdio, preços, horários e chave Pix.</li><li><b>Pedido de acesso ao piloto:</b> o e-mail de quem tentou entrar sem convite.</li><li><b>Conta:</b> nome, e-mail e senha, guardada de forma que ninguém consegue ler.</li><li><b>Cliente:</b> nome civil, nome social, se houver, e-mail, celular, data de nascimento, pedido, imagens de referência, horários e comprovante do Pix. O pedido e as fotos vão para o estúdio escolhido; antes de enviar, ficam guardados no seu navegador por um dia.</li><li><b>Saúde:</b> não coletamos. A ficha e o termo são em papel, no estúdio.</li><li><b>Uso:</b> registros de acesso e de erro, sem dados pessoais.</li></ul>',
   },
   {
+    title: 'Fotos da galeria',
+    html: '<p>Quem envia as fotos para a galeria e os flashes é o tatuador, por sua conta e risco. Cabe a ele ter a autorização da pessoa tatuada e o direito de usar a imagem, e ele responde por isso. Essas fotos ficam públicas na página do estúdio. Se você aparece em uma e quer que ela saia, peça ao estúdio.</p>',
+  },
+  {
     title: 'Para que usamos',
     html: '<p>Para montar o orçamento, marcar a sessão, mandar avisos por e-mail e proteger a conta. Não vendemos dados e não usamos para anúncio.</p>',
   },
