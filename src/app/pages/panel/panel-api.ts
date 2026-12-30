@@ -37,6 +37,8 @@ export interface Home {
   slug: string;
   studioName: string;
   now: string;
+  /** Há pedido em andamento, mesmo sem nada nesta semana. */
+  openOrders: boolean;
   proofs: {
     orderId: string;
     clientName: string;

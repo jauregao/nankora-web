@@ -100,6 +100,7 @@ describe('layout do painel', () => {
       orders: [],
       today: [],
       week: { total: 0, confirmed: 0, awaitingDeposit: 0, expected: 0 },
+      openOrders: false,
     });
     harness.detectChanges();
   }
