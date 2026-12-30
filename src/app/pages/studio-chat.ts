@@ -184,7 +184,7 @@ const keptFor = 24 * 60 * 60 * 1000;
       max-width: 80%;
       margin: 0 0 0.625rem;
       padding: 0.625rem 0.875rem;
-      background: #232028;
+      background: var(--superficie);
       white-space: pre-line;
       overflow-wrap: anywhere;
     }

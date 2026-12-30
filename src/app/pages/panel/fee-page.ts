@@ -4,9 +4,10 @@ import { RouterLink } from '@angular/router';
 import { money, monthName } from '../../orders';
 import { Loading } from '../../ui/loading';
 import { State } from '../../ui/state';
+import { Sheet } from '../../ui/sheet';
 import { BillingTabs } from './billing-tabs';
 import { Charge, FeeApi, FeeStatement } from './fee-api';
-import { FeePaySheet } from './fee-pay-sheet';
+import { FeePaySheet, amountText, parseAmount } from './fee-pay-sheet';
 import {
   daysBetween,
   paidDate,
@@ -20,7 +21,7 @@ import {
 /** Faturamento, aba da taxa do estúdio (quadros D6 e D7). */
 @Component({
   selector: 'app-fee-page',
-  imports: [BillingTabs, FeePaySheet, Loading, RouterLink, State],
+  imports: [BillingTabs, FeePaySheet, Loading, RouterLink, Sheet, State],
   templateUrl: './fee-page.html',
   styleUrl: './fee-page.scss',
 })
@@ -39,6 +40,14 @@ export class FeePage {
   protected readonly checking = signal<Charge | null>(null);
   protected readonly days = signal(0);
   protected readonly paying = signal<Charge | null>(null);
+  /** A cobrança com o valor sendo mudado. */
+  protected readonly editing = signal<Charge | null>(null);
+  protected readonly editError = signal('');
+  protected readonly saving = signal(false);
+  protected readonly amountText = amountText;
+  protected readonly hasLate = computed(
+    () => this.data()?.charges.some((c) => c.lateSessions > 0) ?? false,
+  );
 
   protected readonly fee = computed(() => this.data()?.fee ?? null);
   protected readonly enabled = computed(() => this.fee()?.enabled === true);
@@ -92,6 +101,7 @@ export class FeePage {
         money(charge.sessionsValue),
       );
     else parts.push('Nenhuma sessão');
+    if (charge.custom) parts.push('valor digitado por você');
     parts.push(
       charge.paidOn ? `pago em ${paidDate(charge.paidOn)}` : `pagar até ${this.dueDay(charge)}`,
     );
@@ -100,7 +110,7 @@ export class FeePage {
 
   /** Por dia, a conta é conferida antes; nos outros modelos, vai direto à confirmação. */
   protected start(charge: Charge) {
-    if (charge.model !== 'day') {
+    if (charge.model !== 'day' || charge.custom) {
       this.paying.set(charge);
       return;
     }
@@ -116,6 +126,36 @@ export class FeePage {
     this.paying.set(null);
     this.checking.set(null);
     this.load();
+  }
+
+  protected edit(charge: Charge) {
+    this.editError.set('');
+    this.editing.set(charge);
+  }
+
+  protected saveAmount(charge: Charge, text: string) {
+    const amount = parseAmount(text);
+    if (amount === null || (amount === 0 && !charge.paidOn)) {
+      this.editError.set('Informe o valor.');
+      return;
+    }
+    this.sendAmount(charge, amount);
+  }
+
+  protected sendAmount(charge: Charge, amount: number | null) {
+    this.editError.set('');
+    this.saving.set(true);
+    this.api.setAmount(charge.id, amount).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.editing.set(null);
+        this.load();
+      },
+      error: () => {
+        this.saving.set(false);
+        this.editError.set('Não foi possível salvar. Tente de novo.');
+      },
+    });
   }
 
   protected undo(charge: Charge) {

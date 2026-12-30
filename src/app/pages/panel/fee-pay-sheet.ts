@@ -64,7 +64,8 @@ export class FeePaySheet implements OnInit {
 
   ngOnInit() {
     const days = this.days();
-    this.initial.set(amountText(days === null ? this.charge().amount : days * this.charge().value));
+    const charge = this.charge();
+    this.initial.set(amountText(days === null || charge.custom ? charge.amount : days * charge.value));
   }
 
   protected send(paidOn: string, value: string, note: string) {

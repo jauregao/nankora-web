@@ -65,7 +65,7 @@ export const terms = [
   },
   {
     title: 'O que não pode',
-    html: '<ul><li>Enviar imagem ou texto que você não tem direito de usar.</li><li>Publicar conteúdo ilegal, ofensivo ou enganoso.</li><li>Atender menores contra a lei ou tentar burlar a plataforma.</li></ul><p>Contas que fizerem isso podem ser suspensas.</p>',
+    html: '<ul><li>Enviar imagem ou texto que você não tem direito de usar.</li><li>Publicar conteúdo ilegal, ofensivo ou enganoso.</li><li>Atender menores contra a lei ou tentar burlar a plataforma.</li></ul><p>Contas que fizerem isso podem ser suspensas.</p><p>Ao publicar uma foto na galeria, o tatuador declara que a pessoa tatuada autorizou o uso e responde por essa declaração.</p>',
   },
   {
     title: 'Assinatura',
