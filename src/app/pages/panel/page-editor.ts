@@ -1,6 +1,14 @@
 import { DOCUMENT, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, concatMap, of, tap } from 'rxjs';
 import { Api, PageConfig, PageState, SectionId, Showcase, Studio } from '../../api';
@@ -62,6 +70,8 @@ export class PageEditor {
   protected readonly confirming = signal(false);
   protected readonly full = signal(false);
   protected readonly phone = signal(false);
+  protected readonly dragging = signal<SectionId | null>(null);
+  private readonly list = viewChild<ElementRef<HTMLOListElement>>('list');
 
   private readonly changes = new Subject<PageConfig>();
 
@@ -137,11 +147,56 @@ export class PageEditor {
     });
   }
 
-  protected move(index: number, by: -1 | 1) {
+  /** A alça segue o dedo ou o mouse; a ordem só é salva quando solta. */
+  protected grab(event: PointerEvent, id: SectionId) {
+    if (event.button > 0) return;
+    event.preventDefault();
+    (event.currentTarget as HTMLElement).focus();
+    const before = this.order();
+    this.dragging.set(id);
+    const move = (moving: PointerEvent) => {
+      const rows = Array.from(this.list()?.nativeElement.children ?? []);
+      const others = rows.filter((_, i) => this.draft()!.sections[i].id !== id);
+      const to = others.filter((row) => {
+        const { top, height } = row.getBoundingClientRect();
+        return moving.clientY > top + height / 2;
+      }).length;
+      this.place(id, to);
+    };
+    const drop = () => {
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', drop);
+      removeEventListener('pointercancel', drop);
+      this.dragging.set(null);
+      if (this.order() !== before) this.save();
+    };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', drop);
+    addEventListener('pointercancel', drop);
+  }
+
+  protected step(event: Event, id: SectionId, by: -1 | 1) {
+    event.preventDefault();
+    const before = this.order();
+    this.place(id, this.draft()!.sections.findIndex((s) => s.id === id) + by);
+    if (this.order() === before) return;
+    this.save();
+    // A linha pode trocar de lugar no documento; o foco continua nela.
+    const handle = event.target as HTMLElement;
+    setTimeout(() => handle.focus());
+  }
+
+  private order() {
+    return this.draft()!.sections.map((s) => s.id).join();
+  }
+
+  private place(id: SectionId, to: number) {
     const sections = [...this.draft()!.sections];
-    const [moved] = sections.splice(index, 1);
-    sections.splice(index + by, 0, moved);
-    this.change({ sections });
+    const from = sections.findIndex((s) => s.id === id);
+    if (to < 0 || to >= sections.length || to === from) return;
+    const [moved] = sections.splice(from, 1);
+    sections.splice(to, 0, moved);
+    this.draft.update((draft) => ({ ...draft!, sections }));
   }
 
   protected color(id: 'background' | 'text' | 'accent', event: Event) {

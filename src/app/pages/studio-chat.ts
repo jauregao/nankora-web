@@ -12,7 +12,8 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Api, bodyPartNames } from '../api';
 import { Chat, ChatFailure, ChatTurn, OrderSummary } from '../chat';
-import { Drafts } from '../draft';
+import { Draft, Drafts } from '../draft';
+import { maxPhotos, photoProblem } from '../orders';
 import { loadTurnstile } from '../turnstile';
 import { SignIn } from '../ui/sign-in';
 
@@ -35,6 +36,14 @@ interface Kept {
 
 const keptFor = 24 * 60 * 60 * 1000;
 
+/** Imagem anexada na conversa. Não vai para o assistente: segue com o pedido, pelo rascunho. */
+interface Reference {
+  file: File;
+  url: string;
+  /** Quantas falas havia quando ela entrou. */
+  after: number;
+}
+
 /**
  * Conversa com o assistente do estúdio. Fica só na tela: sair apaga. Com `preview`, é o teste do próprio
  * tatuador, que não é guardado.
@@ -45,12 +54,24 @@ const keptFor = 24 * 60 * 60 * 1000;
   template: `
     <div class="conversa">
       <div class="falas" role="log" aria-label="Conversa com o assistente" #log>
-        <p class="fala">Oi! O que você quer tatuar?</p>
+        <p class="fala">
+          @if (preview()) {
+            Oi! Sou o assistente virtual do {{ studio() }}. O que você quer tatuar?
+          } @else {
+            Oi! O que você quer tatuar?
+          }
+        </p>
+        @for (photo of photosAfter(0); track photo.url) {
+          <img class="anexo" [src]="photo.url" [alt]="'Referência: ' + photo.file.name" />
+        }
         @for (turn of turns(); track $index) {
           <p class="fala" [class.minha]="turn.role === 'user'">
             <span class="so-leitor">{{ turn.role === 'user' ? 'Você:' : 'Assistente:' }}</span>
             {{ turn.content }}
           </p>
+          @for (photo of photosAfter($index + 1); track photo.url) {
+            <img class="anexo" [src]="photo.url" [alt]="'Referência: ' + photo.file.name" />
+          }
         }
         @if (waiting()) {
           <p class="fala apagado">Escrevendo…</p>
@@ -97,10 +118,27 @@ const keptFor = 24 * 60 * 60 * 1000;
         </div>
       }
 
+      @if (photoError()) {
+        <p class="mensagem erro" role="alert">{{ photoError() }}</p>
+      }
+
       <div #captcha></div>
 
       @if (!closed()) {
         <form (submit)="$event.preventDefault(); send()">
+          @if (!preview()) {
+            <label class="anexar" title="Anexar imagem de referência">
+              <span aria-hidden="true">+</span>
+              <input
+                class="so-leitor"
+                type="file"
+                accept="image/jpeg,image/png"
+                multiple
+                aria-label="Anexar imagem de referência"
+                (change)="attach($event)"
+              />
+            </label>
+          }
           <label class="so-leitor" for="mensagem">Sua mensagem</label>
           <input
             id="mensagem"
@@ -148,6 +186,10 @@ const keptFor = 24 * 60 * 60 * 1000;
           <dd>{{ summary.color ? 'Colorida' : 'Preto' }}</dd>
           <dt>Sombra</dt>
           <dd>{{ summary.shading ? 'Sim' : 'Não' }}</dd>
+          @if (photos().length) {
+            <dt>Referências</dt>
+            <dd>{{ photos().length }} {{ photos().length === 1 ? 'imagem' : 'imagens' }}</dd>
+          }
         </dl>
         @if (!preview()) {
           <button type="button" class="cheio" (click)="proceed(summary)">Continuar</button>
@@ -203,6 +245,29 @@ const keptFor = 24 * 60 * 60 * 1000;
       }
     }
 
+    .anexo {
+      display: block;
+      width: 9rem;
+      height: 9rem;
+      object-fit: cover;
+      margin: 0 0 0.625rem auto;
+    }
+
+    .anexar {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 3rem;
+      margin: 0;
+      border: 1px solid var(--borda-campo, var(--linha));
+      cursor: pointer;
+
+      &:focus-within {
+        outline: 2px solid var(--osso);
+        outline-offset: 2px;
+      }
+    }
+
     form {
       display: flex;
       gap: 0.5rem;
@@ -247,6 +312,8 @@ const keptFor = 24 * 60 * 60 * 1000;
 export class StudioChat implements OnInit {
   readonly slug = input.required<string>();
   readonly preview = input(false);
+  /** Nome do estúdio, para a saudação do teste. */
+  readonly studio = input('');
 
   private readonly chat = inject(Chat);
   private readonly api = inject(Api);
@@ -271,22 +338,94 @@ export class StudioChat implements OnInit {
   protected readonly waiting = signal(false);
   protected readonly paused = signal(false);
   protected readonly full = signal(false);
+  protected readonly photos = signal<Reference[]>([]);
+  protected readonly photoError = signal('');
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
       this.abort.abort();
       clearTimeout(this.pause);
+      this.photos().forEach((photo) => URL.revokeObjectURL?.(photo.url));
     });
   }
 
   ngOnInit() {
     if (this.preview()) return;
     const kept = this.takeKept();
-    if (!kept) return;
-    this.conversationId = kept.conversationId;
-    this.turns.set(kept.turns);
-    this.summary.set(kept.summary);
-    this.question.setValue(kept.question);
+    if (kept) {
+      this.conversationId = kept.conversationId;
+      this.turns.set(kept.turns);
+      this.summary.set(kept.summary);
+      this.question.setValue(kept.question);
+    }
+    void this.restorePhotos();
+  }
+
+  /** As que já estão no pedido guardado voltam à conversa. */
+  private async restorePhotos() {
+    const draft = await this.drafts.load(this.slug());
+    if (!draft?.photos.length || this.photos().length) return;
+    this.photos.set(draft.photos.map((file) => this.reference(file)));
+  }
+
+  private reference(file: File): Reference {
+    return { file, url: URL.createObjectURL?.(file) ?? '', after: this.turns().length };
+  }
+
+  /** Uma mensagem que voltou para o campo não leva a imagem junto. */
+  protected photosAfter(count: number) {
+    const last = this.turns().length;
+    return this.photos().filter((photo) => Math.min(photo.after, last) === count);
+  }
+
+  protected async attach(event: Event) {
+    const field = event.target as HTMLInputElement;
+    const chosen = Array.from(field.files ?? []);
+    field.value = '';
+    const problems = chosen.map(photoProblem).filter((problem) => problem !== null);
+    const good = chosen.filter((file) => !photoProblem(file));
+    const room = maxPhotos - this.photos().length;
+    if (good.length > room) problems.push(`São até ${maxPhotos} fotos.`);
+    this.photoError.set(problems.join(' '));
+    if (!good.length || room <= 0) return;
+    this.photos.update((photos) => [
+      ...photos,
+      ...good.slice(0, room).map((file) => this.reference(file)),
+    ]);
+    this.scroll();
+    await this.keepOrder();
+  }
+
+  /** Escreve no pedido guardado o que a conversa já sabe, sem apagar o que o formulário tinha. */
+  private async keepOrder(summary?: OrderSummary) {
+    const draft = await this.drafts.load(this.slug());
+    const data: Draft['data'] = draft?.data ?? {
+      clientName: '',
+      socialName: '',
+      phone: '',
+      birthDate: '',
+      idea: '',
+      bodyPart: '',
+      widthCm: null,
+      heightCm: null,
+      color: false,
+      shading: false,
+      privacy: false,
+    };
+    await this.drafts.save(this.slug(), {
+      photos: this.photos().length ? this.photos().map((photo) => photo.file) : (draft?.photos ?? []),
+      data: summary
+        ? {
+            ...data,
+            idea: summary.idea,
+            bodyPart: summary.bodyPart,
+            widthCm: summary.widthCm,
+            heightCm: summary.heightCm,
+            color: summary.color,
+            shading: summary.shading,
+          }
+        : data,
+    });
   }
 
   protected returnUrl() {
@@ -435,6 +574,8 @@ export class StudioChat implements OnInit {
     this.abort = new AbortController();
     this.conversationId = crypto.randomUUID();
     this.turns.set([]);
+    this.photos.update((photos) => photos.map((photo) => ({ ...photo, after: 0 })));
+    this.photoError.set('');
     this.summary.set(null);
     this.problem.set(null);
     this.full.set(false);
@@ -445,23 +586,7 @@ export class StudioChat implements OnInit {
 
   /** O resumo vira o começo do formulário; o resto o cliente confere lá. */
   protected async proceed(summary: OrderSummary) {
-    const draft = await this.drafts.load(this.slug());
-    await this.drafts.save(this.slug(), {
-      photos: draft?.photos ?? [],
-      data: {
-        clientName: draft?.data.clientName ?? '',
-        socialName: draft?.data.socialName ?? '',
-        phone: draft?.data.phone ?? '',
-        birthDate: draft?.data.birthDate ?? '',
-        privacy: draft?.data.privacy ?? false,
-        idea: summary.idea,
-        bodyPart: summary.bodyPart,
-        widthCm: summary.widthCm,
-        heightCm: summary.heightCm,
-        color: summary.color,
-        shading: summary.shading,
-      },
-    });
+    await this.keepOrder(summary);
     await this.router.navigate(['/pedir', this.slug()]);
   }
 

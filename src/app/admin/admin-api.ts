@@ -31,6 +31,9 @@ export interface AdminUser {
 export interface DeadLetterQueue {
   name: string;
   messages: number | null;
+  /** Quando a mais antiga foi enviada, e o tipo do erro mais frequente. */
+  oldest?: string | null;
+  reason?: string | null;
 }
 
 export interface Overview {

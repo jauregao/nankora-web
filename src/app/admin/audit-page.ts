@@ -45,7 +45,7 @@ interface Page {
 
     @if (view.data(); as page) {
       @if (page.items.length) {
-        <table class="cartoes">
+        <table class="cartoes compacta">
           <thead>
             <tr><th>Quando</th><th>Quem</th><th>O quê</th><th>Sobre</th><th>Por quê</th></tr>
           </thead>
@@ -56,7 +56,7 @@ interface Page {
                 <td>{{ entry.byYou ? 'Você' : 'Outra conta' }}</td>
                 <td><b>{{ names[entry.action] ?? entry.action }}</b></td>
                 <td>{{ entry.subject }}</td>
-                <td>{{ entry.reason ?? '—' }}</td>
+                <td [class.sem-motivo]="!entry.reason">{{ entry.reason ?? '—' }}</td>
               </tr>
             }
           </tbody>
@@ -77,6 +77,39 @@ interface Page {
   styles: `
     .mais {
       margin: 1rem 0;
+    }
+    /* No celular: quando e quem na mesma linha, depois o que, sobre quem e o motivo. */
+    @media (max-width: 48rem) {
+      table.cartoes.compacta tr {
+        display: flex;
+        flex-wrap: wrap;
+        padding: 0.875rem 1rem;
+      }
+
+      table.cartoes.compacta td {
+        width: 100%;
+        padding: 0;
+      }
+
+      table.cartoes.compacta td:nth-child(-n + 2) {
+        width: auto;
+        color: var(--apagado);
+        font-size: 0.8125rem;
+      }
+
+      table.cartoes.compacta td:nth-child(2)::before {
+        content: '·';
+        margin: 0 0.375rem;
+      }
+
+      table.cartoes.compacta td.sem-motivo {
+        display: none;
+      }
+
+      table.cartoes.compacta td:last-child {
+        color: var(--apagado);
+        font-size: 0.8125rem;
+      }
     }
   `,
 })

@@ -40,7 +40,7 @@ describe('chat do estúdio', () => {
     fixture.componentRef.setInput('slug', 'ana');
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
-    const input = element.querySelector('input')!;
+    const input = element.querySelector<HTMLInputElement>('#mensagem')!;
     input.dispatchEvent(new Event('focus'));
     TestBed.inject(HttpTestingController)
       .expectOne('/v1/public/ana/chat/config')
@@ -131,7 +131,7 @@ describe('chat do estúdio', () => {
     await send('Oi');
 
     expect(element.textContent).toContain('volta amanhã');
-    expect(element.querySelector('input')).toBeNull();
+    expect(element.querySelector('#mensagem')).toBeNull();
     expect(element.textContent).toContain('Preencher o formulário');
   });
 
@@ -154,5 +154,39 @@ describe('chat do estúdio', () => {
     expect(element.textContent).toContain('Qual tamanho?');
     expect(element.querySelector<HTMLInputElement>('#mensagem')!.value).toBe('8 por 12');
     expect(localStorage.getItem('nankora.conversa.ana')).toBeNull();
+  });
+
+  it('anexa a referência na conversa sem mandar nada ao assistente, e recusa o que não é imagem', async () => {
+    const fixture = TestBed.createComponent(StudioChat);
+    fixture.componentRef.setInput('slug', 'ana');
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    const field = element.querySelector<HTMLInputElement>('input[type=file]')!;
+    async function choose(file: File) {
+      Object.defineProperty(field, 'files', { value: [file], configurable: true });
+      field.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    }
+
+    // O Vitest não lê um Blob do jsdom.
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:corvo');
+    await choose(new File(['x'], 'corvo.png', { type: 'image/png' }));
+    await choose(new File(['x'], 'nota.pdf', { type: 'application/pdf' }));
+
+    expect(element.querySelectorAll('img.anexo').length).toBe(1);
+    expect(element.querySelector('[role=alert]')).not.toBeNull();
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it('no teste do tatuador, se apresenta pelo nome do estúdio e não pede imagem', async () => {
+    const fixture = TestBed.createComponent(StudioChat);
+    fixture.componentRef.setInput('slug', 'ana');
+    fixture.componentRef.setInput('studio', 'Ana Tattoo');
+    fixture.componentRef.setInput('preview', true);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.textContent).toContain('Sou o assistente virtual do Ana Tattoo');
+    expect(element.querySelector('input[type=file]')).toBeNull();
   });
 });

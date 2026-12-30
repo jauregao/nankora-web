@@ -34,7 +34,11 @@ import { StudioChat } from './studio-chat';
       <div class="cartao">
         <p class="apagado">Conversa de teste. Não vira pedido e não é guardada.</p>
         @if (session.studio(); as studio) {
-          <app-studio-chat [slug]="studio.slug" [preview]="true" />
+          <app-studio-chat
+            [slug]="studio.slug"
+            [studio]="studio.displayName"
+            [preview]="true"
+          />
         }
       </div>
       <div class="cartao fonte">

@@ -1,9 +1,11 @@
+import { DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { toObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, of, switchMap } from 'rxjs';
 import { Api, Studio } from '../api';
+import { studioUrl } from '../tenant';
 import { Loading } from '../ui/loading';
 import { useFrame } from '../ui/frame';
 import { SignIn } from '../ui/sign-in';
@@ -15,8 +17,7 @@ import { StudioChat } from './studio-chat';
   selector: 'app-chat-page',
   imports: [Loading, RouterLink, SignIn, StudioChat],
   template: `
-    <p><a [routerLink]="['/pedir', slug()]">Voltar ao formulário</a></p>
-    <h1>Conversar sobre a ideia</h1>
+    <h1>Pedir orçamento</h1>
     <p class="apagado nota">
       Você conversa com um assistente virtual, não com {{ name() }}. O estúdio pode ler a conversa
       por 30 dias. Não escreva nome, telefone nem dados de saúde aqui.
@@ -26,6 +27,7 @@ import { StudioChat } from './studio-chat';
         <h2>Entre para conversar</h2>
         <p>O assistente de {{ name() }} atende quem está na conta.</p>
         <app-sign-in [returnUrl]="'/pedir/' + slug() + '/chat'" />
+        <p><a [routerLink]="['/pedir', slug()]">Prefiro preencher um formulário</a></p>
       </div>
     } @else if (signedIn()) {
       <app-studio-chat [slug]="slug()" />
@@ -54,6 +56,7 @@ export class ChatPage {
 
   private readonly api = inject(Api);
   private readonly router = inject(Router);
+  private readonly location = inject(DOCUMENT).location;
   private readonly studio = signal<Studio | null>(null);
   protected readonly name = computed(() => this.studio()?.displayName ?? 'o tatuador');
   protected readonly signedIn = signal(false);
@@ -62,7 +65,13 @@ export class ChatPage {
   constructor() {
     useFrame(() => {
       const studio = this.studio();
-      return studio ? { studio: studio.displayName, theme: studioTheme(studio.page) } : {};
+      if (!studio) return {};
+      const href = studioUrl(studio.slug, this.location) ?? '/';
+      return {
+        studio: studio.displayName,
+        theme: studioTheme(studio.page),
+        link: { label: 'Voltar à página', href },
+      };
     });
     this.api.user().subscribe({
       next: () => this.signedIn.set(true),

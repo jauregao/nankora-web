@@ -6,6 +6,16 @@ import { AdminApi, SystemStatus } from './admin-api';
 import { Failed } from './failed';
 import { loader } from './load';
 
+const reasons = [
+  ['Smtp', 'o servidor de e-mail recusou'],
+  ['ParseException', 'endereço de e-mail inválido'],
+  ['SocketException', 'sem conexão'],
+  ['HttpRequest', 'um serviço não respondeu'],
+  ['Timeout', 'demorou demais'],
+  ['Npgsql', 'o banco recusou'],
+  ['DbUpdate', 'o banco recusou'],
+] as const;
+
 /** Sistema (quadro F9): serviços, filas mortas e consumo do assistente. */
 @Component({
   selector: 'app-system-page',
@@ -42,6 +52,12 @@ import { loader } from './load';
                   Vazia
                 } @else {
                   {{ queue.messages }} {{ queue.messages === 1 ? 'mensagem' : 'mensagens' }}
+                  @if (queue.oldest) {
+                    · a mais antiga de {{ queue.oldest | date: 'dd/MM HH:mm' }}
+                  }
+                  @if (queue.reason) {
+                    · {{ reason(queue.reason) }}
+                  }
                 }
               </span>
             </div>
@@ -141,6 +157,12 @@ export class SystemPage {
 
   constructor() {
     this.load();
+  }
+
+  /** O Wolverine guarda o tipo do erro; a mensagem dele pode ter e-mail de cliente e não vem. */
+  protected reason(type: string) {
+    const known = reasons.find(([part]) => type.includes(part));
+    return known?.[1] ?? type.slice(type.lastIndexOf('.') + 1);
   }
 
   protected replay(queue: string) {

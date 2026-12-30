@@ -54,7 +54,7 @@ ol {
     width: 2.25rem;
     height: 1.25rem;
     min-height: 0;
-    margin: 0;
+    margin: 0 0 0 auto;
     padding: 0;
     border: 0;
     background: linear-gradient(var(--osso), var(--osso)) no-repeat 0.2rem 50% / 0.85rem 0.85rem
@@ -70,13 +70,24 @@ ol {
       outline-offset: 2px;
     }
   }
-  button {
+  .alca {
     width: 2.25rem;
     min-width: 0;
     padding: 0;
     background: none;
     border: 0;
-    color: var(--osso);
+    color: var(--apagado);
+    cursor: grab;
+    /* No toque, arrastar a alça não rola a página. */
+    touch-action: none;
+    user-select: none;
+  }
+  .arrastando {
+    background: var(--superficie);
+
+    .alca {
+      cursor: grabbing;
+    }
   }
 }
 .cores {

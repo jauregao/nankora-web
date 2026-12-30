@@ -152,7 +152,7 @@ export class OrderPage {
         if (draft) {
           this.form.patchValue(draft.data, { emitEvent: false });
           this.photos.set(draft.photos);
-          this.restored.set(true);
+          this.restored.set(!!draft.data.idea);
         }
         this.studio.set(studio);
         this.price();
