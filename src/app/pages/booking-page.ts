@@ -7,6 +7,7 @@ import { useFrame } from '../ui/frame';
 import { useLinkPreview } from './link-preview';
 import { Loading } from '../ui/loading';
 import { State } from '../ui/state';
+import { NotFoundPage } from './not-found-page';
 import { StudioView } from '../ui/studio-view';
 
 /**
@@ -26,10 +27,7 @@ import { StudioView } from '../ui/studio-view';
         </p>
       </main>
     } @else if (missing()) {
-      <div class="coluna">
-        <h1>Página não encontrada</h1>
-        <p class="mensagem erro" role="alert">Tatuador não encontrado.</p>
-      </div>
+      <app-not-found-page variant="studio" />
     } @else if (studio(); as studio) {
       <app-studio-view
         [studio]="studio"
@@ -44,11 +42,8 @@ import { StudioView } from '../ui/studio-view';
       <app-loading />
     }
   `,
-  imports: [Loading, State, StudioView],
+  imports: [Loading, NotFoundPage, State, StudioView],
   styles: `
-    .coluna {
-      padding-top: 2rem;
-    }
     .fora {
       max-width: 36rem;
       margin: 0 auto;
