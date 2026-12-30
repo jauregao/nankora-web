@@ -24,7 +24,35 @@ export interface AdminUser {
   name: string;
   email: string | null;
   logoutUrl: string;
-  accountUrl: string;
+}
+
+export interface AdminOpenSession {
+  id: string;
+  current: boolean;
+  browser: string;
+  os: string;
+  mobile: boolean;
+  ip: string;
+  started: string;
+  lastAccess: string;
+}
+
+export interface AdminFactor {
+  id: string;
+  type: string;
+  label: string | null;
+  created: string;
+  remaining: number | null;
+  total: number | null;
+}
+
+/** `signIns` nulo: a conta não pode ler os eventos do Keycloak. */
+export interface AdminSecurity {
+  sessions: AdminOpenSession[];
+  factors: AdminFactor[];
+  signIns:
+    | { at: string; refused: boolean; method: string | null; ip: string; attempts: number }[]
+    | null;
 }
 
 /** `messages` nulo: o serviço não respondeu. */
@@ -120,6 +148,15 @@ export class AdminApi {
     if (error.status !== 401 || error.error?.type === stepUpRequired) return false;
     this.ended.set(true);
     return true;
+  }
+
+  security() {
+    return this.http.get<AdminSecurity>('/bff/admin/security');
+  }
+
+  /** Sem `id`, encerra todas as sessões menos a atual. */
+  endSessions(id?: string) {
+    return this.http.delete(`/bff/admin/security/sessions${id ? `/${encodeURIComponent(id)}` : ''}`);
   }
 
   user() {

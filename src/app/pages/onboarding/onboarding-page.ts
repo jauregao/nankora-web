@@ -94,6 +94,7 @@ export class OnboardingPage {
   protected readonly preview = signal<PricePreview | null>(null);
   protected readonly copied = signal(false);
   protected confirmed = false;
+  protected readonly askedConfirm = signal(false);
   protected readonly photo = signal('');
   protected readonly photoError = signal('');
   /** Pergunta aberta para edição na etapa 6. */
@@ -221,6 +222,10 @@ export class OnboardingPage {
 
   protected async send() {
     if (this.sending()) return;
+    if (!this.confirmed) {
+      this.askedConfirm.set(true);
+      return;
+    }
     this.sending.set(true);
     this.sendFailed.set(false);
     this.dirty = true;

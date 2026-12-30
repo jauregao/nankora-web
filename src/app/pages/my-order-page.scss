@@ -59,3 +59,9 @@ details {
 .cuidado {
   white-space: pre-line;
 }
+
+/* "Cancelar sessão" não encosta no botão de cima. */
+.botao + button.ligacao,
+button + button.ligacao {
+  margin-top: 1rem;
+}

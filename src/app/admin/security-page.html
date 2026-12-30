@@ -1,0 +1,123 @@
+<h1>Segurança</h1>
+@if (problem()) {
+  <p class="caixa" role="alert">{{ problem() }}</p>
+}
+@if (data(); as data) {
+  <div class="quadros">
+    <section class="caixa-adm sessoes">
+      <h2>Sessões abertas</h2>
+      @for (session of data.sessions; track session.id) {
+        <div class="linha">
+          <div>
+            <b>{{ device(session) }}</b>
+            <span>
+              @if (session.current) {
+                IP {{ session.ip }} · começou {{ session.started | date: 'HH:mm' }} · fecha parada em 15 min
+              } @else {
+                IP {{ session.ip }} · {{ session.lastAccess | date: 'dd/MM HH:mm' }}
+              }
+            </span>
+          </div>
+          @if (!session.current) {
+            <button type="button" class="ligacao" (click)="end(session)">Encerrar</button>
+          }
+        </div>
+      }
+      <button type="button" class="secundario cheio" [disabled]="!others()" (click)="end()">
+        Encerrar todas as outras
+      </button>
+    </section>
+
+    <section class="caixa-adm fatores">
+      <h2>Segundo fator</h2>
+      @for (passkey of passkeys(); track passkey.id) {
+        <div class="linha">
+          <div>
+            <b>Passkey: {{ passkey.label || 'sem nome' }}</b>
+            <span>Criada em {{ passkey.created | date: 'dd/MM/yyyy' }}</span>
+          </div>
+          @if (removable()) {
+            <a [href]="remove(passkey)">Remover</a>
+          }
+        </div>
+      }
+      @for (app of apps(); track app.id) {
+        <div class="linha">
+          <div>
+            <b>Código do aplicativo</b>
+            <span>{{ $first ? 'Ativo' : (app.label || 'Anterior') + ' · ainda vale' }}</span>
+          </div>
+          @if ($first) {
+            <a [href]="replaceApp">Trocar</a>
+          } @else {
+            <a [href]="remove(app)">Remover</a>
+          }
+        </div>
+      } @empty {
+        <div class="linha">
+          <div><b>Código do aplicativo</b><span>Desligado</span></div>
+          <a [href]="replaceApp">Ligar</a>
+        </div>
+      }
+      <div class="linha">
+        <div>
+          <b>Códigos de recuperação</b>
+          <span>
+            @if (codes(); as codes) {
+              {{ codes.remaining }} de {{ codes.total }} sem uso · guarde fora do computador
+            } @else {
+              Nenhum código ainda
+            }
+          </span>
+        </div>
+        @if (codes()) {
+          <button type="button" class="ligacao" (click)="generating.set(true)">Gerar novos</button>
+        } @else {
+          <a [href]="newCodes">Gerar</a>
+        }
+      </div>
+      <a class="botao secundario cheio" [href]="addPasskey">Adicionar passkey</a>
+    </section>
+
+    <section class="caixa-adm entradas">
+      <h2>Entradas recentes</h2>
+      @if (data.signIns; as signIns) {
+        @for (entry of signIns; track $index) {
+          <div class="linha">
+            <div>
+              <b>{{ entry.at | date: 'dd/MM HH:mm' }} · {{ entry.refused ? 'recusada' : 'entrou' }}</b>
+              <span>
+                @if (entry.refused) {
+                  {{ entry.attempts === 1 ? '1 tentativa errada' : entry.attempts + ' tentativas erradas' }}
+                } @else {
+                  {{ method(entry.method) }}
+                }
+                · IP {{ entry.ip }}
+              </span>
+            </div>
+          </div>
+        } @empty {
+          <p class="apagado">Nenhuma entrada registrada.</p>
+        }
+      } @else {
+        @for (entry of entries(); track $index) {
+          <div class="linha">
+            <div><b>{{ entry.at | date: 'dd/MM HH:mm' }} · entrou</b><span>{{ entry.byYou ? 'Você' : 'Outra conta' }}</span></div>
+          </div>
+        } @empty {
+          <p class="apagado">Nenhuma entrada registrada nos últimos 30 dias.</p>
+        }
+      }
+    </section>
+  </div>
+}
+@if (generating()) {
+  <app-sheet
+    heading="Gerar novos códigos?"
+    [text]="'Os ' + codes()?.remaining + ' códigos sem uso deixam de funcionar. Os novos aparecem uma vez só.'"
+    (closed)="generating.set(false)"
+  >
+    <a class="botao cheio" [href]="newCodes">Gerar códigos</a>
+    <button type="button" class="secundario cheio" (click)="generating.set(false)">Voltar</button>
+  </app-sheet>
+}
