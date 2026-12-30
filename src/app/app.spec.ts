@@ -24,10 +24,13 @@ describe('pedido de orçamento', () => {
 
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
-  it('a página do tatuador leva ao pedido no endereço principal', async () => {
+  it('a página do tatuador leva ao pedido nela mesma', async () => {
     const fixture = TestBed.createComponent(BookingPage);
     fixture.componentRef.setInput('slug', 'ana');
     fixture.detectChanges();
+    TestBed.inject(HttpTestingController)
+      .expectOne('/bff/user')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
     TestBed.inject(HttpTestingController).expectOne('/v1/public/ana').flush(studio);
     await fixture.whenStable();
 

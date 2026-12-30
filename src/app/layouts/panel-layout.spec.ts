@@ -42,7 +42,7 @@ describe('layout do painel', () => {
 
     const element = harness.fixture.nativeElement as HTMLElement;
     expect(element.querySelector('aside')?.textContent).toContain('Ana Tattoo');
-    expect(element.querySelector('aside a[href="/bff/logout?sid=1"]')).not.toBeNull();
+    expect(element.querySelector('aside a[href="/bff/logout?sid=1&returnUrl=/tatuador"]')).not.toBeNull();
     expect(element.querySelector('aside .numero')?.textContent).toContain('3');
     expect(element.textContent).toContain('Nenhum horário hoje');
   });

@@ -1,5 +1,6 @@
 import { DOCUMENT, inject } from '@angular/core';
 import { CanActivateFn, Router, Routes } from '@angular/router';
+import { loginUrl, registerUrl } from './auth';
 import { PublicLayout } from './layouts/public-layout';
 import { HomePage } from './pages/home-page';
 import { mainUrl, studioUrl } from './tenant';
@@ -13,12 +14,78 @@ const toStudioHost: CanActivateFn = (route) => {
   return false;
 };
 
-/** Na página do tatuador, pedido e login só levam ao site principal, onde fica a conta. */
+/** Na página do tatuador, login e documentos só levam ao site principal. */
 const toMainHost =
   (path: string): CanActivateFn =>
   () => {
     const location = inject(DOCUMENT).location;
     location.replace(mainUrl(location, path));
+    return false;
+  };
+
+/** O pedido mora na página do estúdio dele: de outro endereço, a pessoa é levada até lá. */
+const toOwnHost =
+  (current: string | null): CanActivateFn =>
+  (route) => {
+    const slug = route.paramMap.get('slug')!.toLowerCase();
+    const location = inject(DOCUMENT).location;
+    const url = slug === current ? null : studioUrl(slug, location);
+    if (!url) return true;
+    const rest = route.url.map((segment) => encodeURIComponent(segment.path)).join('/');
+    location.replace(url + rest);
+    return false;
+  };
+
+/** As telas do cliente, iguais no site principal e na página de um tatuador. */
+function clientRoutes(current: string | null): Routes {
+  return [
+    {
+      path: 'pedir/:slug',
+      title: 'Pedir orçamento · Nankora',
+      canActivate: [toOwnHost(current)],
+      loadComponent: () => import('./pages/order-page').then((m) => m.OrderPage),
+    },
+    {
+      path: 'pedir/:slug/chat',
+      title: 'Conversar sobre a ideia · Nankora',
+      canActivate: [toOwnHost(current)],
+      loadComponent: () => import('./pages/chat-page').then((m) => m.ChatPage),
+    },
+    {
+      path: 'meus-dados',
+      title: 'Meus dados · Nankora',
+      loadComponent: () => import('./pages/my-data-page').then((m) => m.MyDataPage),
+    },
+    {
+      path: 'meus-pedidos',
+      title: 'Meus pedidos · Nankora',
+      loadComponent: () => import('./pages/my-orders-page').then((m) => m.MyOrdersPage),
+    },
+    {
+      path: 'meus-pedidos/:id',
+      title: 'Seu pedido · Nankora',
+      loadComponent: () => import('./pages/my-order-page').then((m) => m.MyOrderPage),
+    },
+    {
+      path: 'meus-pedidos/:id/cuidados',
+      title: 'Cuidados · Nankora',
+      loadComponent: () => import('./pages/care-page').then((m) => m.CarePage),
+    },
+    {
+      path: 'meus-pedidos/:id/horario',
+      title: 'Marcar horário · Nankora',
+      loadComponent: () => import('./pages/schedule-page').then((m) => m.SchedulePage),
+    },
+  ];
+}
+
+/** Entrar ou criar conta a partir da página do tatuador, voltando para o pedido nela. */
+const toStudioAccount =
+  (screen: 'login' | 'register', slug: string): CanActivateFn =>
+  () => {
+    const location = inject(DOCUMENT).location;
+    const url = screen === 'login' ? loginUrl : registerUrl;
+    location.replace(url(location, `/pedir/${slug}`));
     return false;
   };
 
@@ -38,17 +105,20 @@ export function routesFor(slug: string | null): Routes {
             loadComponent: () => import('./pages/booking-page').then((m) => m.BookingPage),
             data: { slug },
           },
-          { path: 'pedir', canActivate: [toMainHost(`/pedir/${slug}`)], children: [] },
+          { path: 'pedir', pathMatch: 'full', redirectTo: `pedir/${slug}` },
+          ...clientRoutes(slug),
           {
             path: 'login',
-            canActivate: [toMainHost(`/login?returnUrl=/pedir/${slug}`)],
+            canActivate: [toStudioAccount('login', slug)],
             children: [],
           },
           {
             path: 'register',
-            canActivate: [toMainHost(`/register?returnUrl=/pedir/${slug}`)],
+            canActivate: [toStudioAccount('register', slug)],
             children: [],
           },
+          { path: 'termos', canActivate: [toMainHost('/termos')], children: [] },
+          { path: 'privacidade', canActivate: [toMainHost('/privacidade')], children: [] },
           {
             path: '**',
             title: 'Página não encontrada · Nankora',
@@ -129,6 +199,11 @@ export function routesFor(slug: string | null): Routes {
     // A home tem cabeçalho e rodapé próprios e ocupa a largura toda.
     { path: '', pathMatch: 'full', title: 'Nankora', component: HomePage },
     {
+      path: 'tatuador',
+      title: 'Área do tatuador · Nankora',
+      loadComponent: () => import('./pages/studio-entry-page').then((m) => m.StudioEntryPage),
+    },
+    {
       path: 'termos',
       title: 'Termos de uso · Nankora',
       loadComponent: () => import('./pages/legal-page').then((m) => m.LegalPage),
@@ -154,41 +229,7 @@ export function routesFor(slug: string | null): Routes {
           title: 'Criar conta · Nankora',
           loadComponent: () => import('./pages/register-page').then((m) => m.RegisterPage),
         },
-        {
-          path: 'pedir/:slug',
-          title: 'Pedir orçamento · Nankora',
-          loadComponent: () => import('./pages/order-page').then((m) => m.OrderPage),
-        },
-        {
-          path: 'pedir/:slug/chat',
-          title: 'Conversar sobre a ideia · Nankora',
-          loadComponent: () => import('./pages/chat-page').then((m) => m.ChatPage),
-        },
-        {
-          path: 'meus-dados',
-          title: 'Meus dados · Nankora',
-          loadComponent: () => import('./pages/my-data-page').then((m) => m.MyDataPage),
-        },
-        {
-          path: 'meus-pedidos',
-          title: 'Meus pedidos · Nankora',
-          loadComponent: () => import('./pages/my-orders-page').then((m) => m.MyOrdersPage),
-        },
-        {
-          path: 'meus-pedidos/:id',
-          title: 'Seu pedido · Nankora',
-          loadComponent: () => import('./pages/my-order-page').then((m) => m.MyOrderPage),
-        },
-        {
-          path: 'meus-pedidos/:id/cuidados',
-          title: 'Cuidados · Nankora',
-          loadComponent: () => import('./pages/care-page').then((m) => m.CarePage),
-        },
-        {
-          path: 'meus-pedidos/:id/horario',
-          title: 'Marcar horário · Nankora',
-          loadComponent: () => import('./pages/schedule-page').then((m) => m.SchedulePage),
-        },
+        ...clientRoutes(null),
         { path: ':slug', canActivate: [toStudioHost], children: [] },
         {
           path: '**',

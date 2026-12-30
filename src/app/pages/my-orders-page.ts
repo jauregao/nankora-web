@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { PlatformLocation } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   Order,
@@ -11,7 +12,8 @@ import {
   shortDate,
   studioTime,
 } from '../orders';
-import { useFrame } from '../ui/frame';
+import { useStudioFrame } from '../ui/studio-frame';
+import { mainUrl } from '../tenant';
 import { Loading } from '../ui/loading';
 import { SignIn } from '../ui/sign-in';
 import { State } from '../ui/state';
@@ -25,8 +27,12 @@ import { State } from '../ui/state';
     @if (signedOut()) {
       <p>Entre para ver os seus pedidos.</p>
       <app-sign-in returnUrl="/meus-pedidos" />
-    } @else if (orders(); as orders) {
-      @if (orders.length) {
+    } @else if (shown(); as orders) {
+      @if (frame.slug) {
+        @if (frame.studio(); as studio) {
+          <p class="apagado">Só os seus pedidos com {{ studio.displayName }}.</p>
+        }
+      } @else if (orders.length) {
         <p class="apagado">De todos os estúdios. Os que esperam você aparecem primeiro.</p>
       }
       @for (order of orders; track order.id) {
@@ -51,6 +57,9 @@ import { State } from '../ui/state';
           heading="Nenhum pedido aqui"
           text="Quando você pedir um orçamento a um estúdio, ele aparece aqui."
         />
+      }
+      @if (frame.slug) {
+        <p><a [href]="allStudios">Ver pedidos de todos os estúdios</a></p>
       }
       <p><a routerLink="/meus-dados">Meus dados: baixar ou apagar</a></p>
     } @else if (failed()) {
@@ -106,8 +115,16 @@ export class MyOrdersPage {
 
   private readonly client = inject(Orders);
 
+  protected readonly frame = useStudioFrame({ wide: true });
+  protected readonly allStudios = mainUrl(inject(PlatformLocation), '/meus-pedidos');
+  /** Na página de um tatuador, só os pedidos feitos a ele. */
+  protected readonly shown = computed(() => {
+    const orders = this.orders();
+    const slug = this.frame.slug;
+    return orders && slug ? orders.filter((order) => order.studioSlug === slug) : orders;
+  });
+
   constructor() {
-    useFrame(() => ({ wide: true }));
     this.load();
   }
 

@@ -1,4 +1,5 @@
 import { PlatformLocation } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { Api, User } from '../api';
@@ -32,16 +33,16 @@ import { SiteHeader } from './site-header';
         @if (slug()) {
           <a routerLink="/login">Entrar</a>
         } @else {
-          <!-- Na lista de pedidos o desenho deixa só a conta e a saída. -->
-          @if (!frame.view()?.wide) {
-            @if (user()) {
-              <a routerLink="/meus-pedidos">Meus pedidos</a>
-            }
-            <a routerLink="/painel" [class.so-largo]="user()">Área do tatuador</a>
-          }
           @if (user(); as user) {
+            <a routerLink="/meus-pedidos">Meus pedidos</a>
+            @if (hasStudio()) {
+              <a routerLink="/painel">Painel do estúdio</a>
+            }
             <span>{{ user.name }}</span>
             <a [href]="user.logoutUrl">Sair</a>
+          } @else {
+            <a routerLink="/login">Entrar</a>
+            <a routerLink="/tatuador">Sou tatuador</a>
           }
         }
       </app-site-header>
@@ -126,6 +127,7 @@ export class PublicLayout implements OnInit {
   private readonly api = inject(Api);
   protected readonly frame = inject(Frame);
   protected readonly user = signal<User | null>(null);
+  protected readonly hasStudio = signal(false);
 
   private readonly location = inject(PlatformLocation);
 
@@ -136,6 +138,17 @@ export class PublicLayout implements OnInit {
   ngOnInit() {
     // A conta só existe no site principal; sem sessão, o cabeçalho fica como estava.
     if (this.slug()) return;
-    this.api.user().subscribe({ next: (user) => this.user.set(user), error: () => {} });
+    this.api.user().subscribe({
+      next: (user) => {
+        this.user.set(user);
+        this.api.myStudio().subscribe({
+          next: () => this.hasStudio.set(true),
+          // Estúdio suspenso também responde 403, mas a conta continua sendo de tatuador.
+          error: (error: HttpErrorResponse) =>
+            this.hasStudio.set(error.error?.type === 'urn:nankora:studio-suspended'),
+        });
+      },
+      error: () => {},
+    });
   }
 }

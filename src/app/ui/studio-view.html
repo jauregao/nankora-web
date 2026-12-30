@@ -6,7 +6,12 @@
     }
   </nav>
   @if (!preview()) {
-    <a routerLink="/login">Entrar</a>
+    @if (user(); as user) {
+      <a routerLink="/meus-pedidos">Meus pedidos</a>
+      <a [href]="exit()">Sair</a>
+    } @else {
+      <a [href]="enter()">Entrar</a>
+    }
   }
 </header>
 

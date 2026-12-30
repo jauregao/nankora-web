@@ -40,12 +40,12 @@ describe('endereços do site principal', () => {
 
     await harness.navigateByUrl('/login');
     expect(element.querySelector('a.botao')?.getAttribute('href')).toBe(
-      '/bff/login?returnUrl=/painel',
+      '/bff/login?returnUrl=/meus-pedidos',
     );
 
     await harness.navigateByUrl('/register');
     expect(element.querySelector('a.botao')?.getAttribute('href')).toBe(
-      '/bff/register?returnUrl=/painel',
+      '/bff/register?returnUrl=/meus-pedidos',
     );
 
     await harness.navigateByUrl('/termos');
@@ -56,6 +56,16 @@ describe('endereços do site principal', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('/bff/user').flush(null, { status: 401, statusText: 'Unauthorized' });
     http.verify();
+  });
+
+  it('/tatuador é a entrada de quem tatua e leva ao painel', async () => {
+    const element = await open('/tatuador');
+
+    const links = [...element.ownerDocument.querySelectorAll('a.botao')].map((a) =>
+      a.getAttribute('href'),
+    );
+    expect(links).toContain('/bff/login?returnUrl=/painel');
+    expect(links).toContain('/bff/register?returnUrl=/painel');
   });
 
   it('endereço desconhecido mostra a página não encontrada, sem mudar o endereço', async () => {
@@ -94,27 +104,42 @@ describe('link antigo da página do tatuador', () => {
   it('vai para o subdomínio', async () => {
     const replaced: string[] = [];
     setup(null);
-    fakeLocation('localhost', replaced);
+    fakeLocation('nankora.localhost', replaced);
 
     await TestBed.inject(Router).navigateByUrl('/Ana');
 
-    expect(replaced).toEqual(['http://ana.localhost:4200/']);
+    expect(replaced).toEqual(['http://ana.nankora.localhost:4200/']);
   });
 });
 
 describe('da página do tatuador para o site principal', () => {
+  const main = 'http://nankora.localhost:4200';
+  const back = 'http%3A//ana.nankora.localhost%3A4200/pedir/ana';
+
   it.each([
-    ['/pedir', 'http://localhost:4200/pedir/ana'],
-    ['/login', 'http://localhost:4200/login?returnUrl=/pedir/ana'],
-    ['/register', 'http://localhost:4200/register?returnUrl=/pedir/ana'],
+    ['/login', `${main}/bff/login?returnUrl=${back}`],
+    ['/register', `${main}/bff/register?returnUrl=${back}`],
+    ['/termos', `${main}/termos`],
+    ['/privacidade', `${main}/privacidade`],
+    ['/pedir/bia', 'http://bia.nankora.localhost:4200/pedir/bia'],
   ])('%s vai para %s', async (path, target) => {
     const replaced: string[] = [];
     setup('ana');
-    fakeLocation('ana.localhost', replaced);
+    fakeLocation('ana.nankora.localhost', replaced);
 
     await TestBed.inject(Router).navigateByUrl(path);
 
     expect(replaced).toEqual([target]);
+  });
+
+  it('o pedido antigo no site principal vai para a página do estúdio', async () => {
+    const replaced: string[] = [];
+    setup(null);
+    fakeLocation('nankora.localhost', replaced);
+
+    await TestBed.inject(Router).navigateByUrl('/pedir/ana/chat');
+
+    expect(replaced).toEqual(['http://ana.nankora.localhost:4200/pedir/ana/chat']);
   });
 });
 
@@ -124,6 +149,9 @@ describe('endereços da página de um tatuador', () => {
 
   it('a raiz pede os dados do tatuador do subdomínio', async () => {
     const harness = await RouterTestingHarness.create('/');
+    TestBed.inject(HttpTestingController)
+      .expectOne('/bff/user')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
     TestBed.inject(HttpTestingController).expectOne('/v1/public/ana').flush(studio);
     TestBed.inject(HttpTestingController)
       .expectOne('/v1/public/ana/showcase')

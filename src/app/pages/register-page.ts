@@ -21,7 +21,9 @@ export class RegisterPage implements OnInit {
   readonly returnUrl = input<string>();
 
   private readonly location = inject(DOCUMENT).location;
-  protected readonly url = computed(() => registerUrl(this.returnUrl() || '/painel'));
+  protected readonly url = computed(() =>
+    registerUrl(this.location, this.returnUrl() || '/meus-pedidos'),
+  );
 
   ngOnInit() {
     this.location.replace(this.url());
