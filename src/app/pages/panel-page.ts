@@ -40,7 +40,7 @@ export class PanelPage {
     const now = this.home()?.now;
     return now ? `${weekDayName(now)}, ${longDate(now)}` : '';
   });
-  /** Sem nada marcado hoje nem esperando: a tela diz o que fazer. */
+  /** Nenhum pedido em andamento nem nada na semana: a tela diz o que fazer. */
   protected readonly empty = computed(() => {
     const home = this.home();
     return (
@@ -48,6 +48,7 @@ export class PanelPage {
       !home.proofs.length &&
       !home.orders.length &&
       !home.week.total &&
+      !home.openOrders &&
       !home.fee?.due.length
     );
   });

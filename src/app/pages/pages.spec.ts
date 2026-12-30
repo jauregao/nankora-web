@@ -59,6 +59,7 @@ describe('telas na base nova', () => {
     orders: [],
     today: [],
     week: { total: 0, confirmed: 0, awaitingDeposit: 0, expected: 0 },
+    openOrders: false,
   };
 
   it('início que não carrega mostra o erro e dá para repetir', async () => {
@@ -69,6 +70,13 @@ describe('telas na base nova', () => {
     element.querySelector<HTMLButtonElement>('app-state button')!.click();
     http.expectOne('/v1/studio/home').flush(home);
     expect(text()).toContain('Nenhum horário hoje');
+  });
+
+  it('com pedido em andamento fora da semana, o início não mostra a tela vazia', async () => {
+    const { http, text } = await panel('/painel');
+    http.expectOne('/v1/studio/home').flush({ ...home, openOrders: true });
+    expect(text()).toContain('Esta semana');
+    expect(text()).not.toContain('Mande seu link');
   });
 
   it('sessão que acaba no início esconde o painel e pede o login', async () => {
