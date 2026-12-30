@@ -88,11 +88,19 @@ input[type='number'] {
 
 .endereco {
   justify-content: space-between;
+  /* Endereço longo: o selo desce em vez de cobrir o texto. */
+  flex-wrap: wrap;
+  overflow: hidden;
 
   .junto {
     display: flex;
     align-items: center;
     min-width: 0;
+    max-width: 100%;
+  }
+
+  input.justo {
+    flex: 0 1 auto;
   }
 
   input {

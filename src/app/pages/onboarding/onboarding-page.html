@@ -406,6 +406,9 @@
                   <input type="checkbox" name="confirmed" [(ngModel)]="confirmed" />
                   Conferi minha chave Pix e meus preços.
                 </label>
+                @if (askedConfirm() && !confirmed) {
+                  <p class="alerta" role="alert">Marque a caixa para enviar.</p>
+                }
               }
               @if (sendFailed()) {
                 <p class="alerta" role="alert">Não deu para enviar. Tente de novo.</p>
@@ -419,7 +422,7 @@
           @if (step() < 7) {
             <button type="button" class="avancar" (click)="go(step() + 1)">{{ step() === 6 ? 'Revisar' : 'Continuar' }}</button>
           } @else {
-            <button type="button" class="avancar" [class.enviando]="sending()" [disabled]="!sending() && (!confirmed || checking() || missing().length > 0)" [attr.aria-busy]="sending()" (click)="send()">
+            <button type="button" class="avancar" [class.enviando]="sending()" [disabled]="!sending() && (checking() || missing().length > 0)" [attr.aria-busy]="sending()" (click)="send()">
               @if (sending()) {
                 <span class="giro" aria-hidden="true"></span> Publicando sua página
               } @else {

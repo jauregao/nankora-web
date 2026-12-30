@@ -91,6 +91,23 @@ describe('formulário de liberação', () => {
     expect(element.querySelector<HTMLButtonElement>('.avancar')!.disabled).toBe(true);
   });
 
+  it('na revisão, sem marcar a caixa, o botão avisa e nada é enviado', async () => {
+    const { fixture, http, element } = open(6);
+    await vi.advanceTimersByTimeAsync(0);
+    element.querySelector<HTMLButtonElement>('.avancar')!.click();
+    http.expectOne((r) => r.method === 'PUT').flush({ updatedAt: '2026-12-28T14:39:00Z' });
+    await vi.advanceTimersByTimeAsync(0);
+    http.expectOne('/v1/studio/onboarding/submit').flush({});
+    await vi.advanceTimersByTimeAsync(0);
+    fixture.detectChanges();
+
+    element.querySelector<HTMLButtonElement>('.avancar')!.click();
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain('Marque a caixa para enviar.');
+    http.expectNone('/v1/studio/onboarding/submit');
+  });
+
   it('cada erro da API leva à etapa do campo', () => {
     expect(stepOf('slug')).toBe(1);
     expect(stepOf('prices.pricePerCm2')).toBe(2);

@@ -37,7 +37,7 @@ import { SiteHeader } from './site-header';
             @if (user()) {
               <a routerLink="/meus-pedidos">Meus pedidos</a>
             }
-            <a routerLink="/painel">Área do tatuador</a>
+            <a routerLink="/painel" [class.so-largo]="user()">Área do tatuador</a>
           }
           @if (user(); as user) {
             <span>{{ user.name }}</span>
@@ -90,6 +90,12 @@ import { SiteHeader } from './site-header';
       }
       .estudio {
         padding-inline: 5rem;
+      }
+    }
+    /* No celular, com a conta aberta, o cabeçalho cabe em uma linha. */
+    @media (max-width: 30rem) {
+      .so-largo {
+        display: none;
       }
     }
     main.cheia {

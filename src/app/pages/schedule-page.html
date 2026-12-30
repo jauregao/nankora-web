@@ -50,19 +50,6 @@
           </div>
         }
         <form class="cartao destaque" (submit)="$event.preventDefault(); send()">
-          <p class="apagado nota">
-            A ficha de saúde e o termo são assinados no estúdio, no dia da sessão. Leve um
-            documento com foto.
-          </p>
-          @if (studio(); as studio) {
-            @if (studio.careBefore || studio.careAfter) {
-              <details>
-                <summary>Ler os cuidados</summary>
-                <p><b>Antes:</b> {{ studio.careBefore }}</p>
-                <p><b>Depois:</b> {{ studio.careAfter }}</p>
-              </details>
-            }
-          }
           <h2>Pague o sinal</h2>
           <dl class="pares">
             <div>
@@ -108,6 +95,19 @@
             O horário só fica seguro quando você envia o comprovante. O pagamento vai direto ao
             estúdio; o Nankora não recebe dinheiro.
           </p>
+          <p class="apagado nota">
+            A ficha de saúde e o termo são assinados no estúdio, no dia da sessão. Leve um
+            documento com foto.
+          </p>
+          @if (studio(); as studio) {
+            @if (studio.careBefore || studio.careAfter) {
+              <details>
+                <summary>Ler os cuidados</summary>
+                <p><b>Antes:</b> {{ studio.careBefore }}</p>
+                <p><b>Depois:</b> {{ studio.careAfter }}</p>
+              </details>
+            }
+          }
         </form>
       }
     </div>
