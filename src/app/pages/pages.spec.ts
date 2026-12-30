@@ -119,4 +119,14 @@ describe('telas na base nova', () => {
     expect(text()).toContain('Não foi possível carregar');
     expect(element.querySelector('form')).toBeNull();
   });
+
+  it('endereço que não existe mostra a página não encontrada, com a volta ao início', async () => {
+    const harness = await RouterTestingHarness.create('/nada/aqui');
+    const element = harness.fixture.nativeElement as HTMLElement;
+    TestBed.inject(HttpTestingController).match('/bff/user');
+    harness.fixture.detectChanges();
+
+    expect(element.textContent).toContain('Página não encontrada');
+    expect(element.querySelector('a.botao')!.getAttribute('href')).toBe('/');
+  });
 });

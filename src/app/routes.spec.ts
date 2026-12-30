@@ -58,14 +58,18 @@ describe('endereços do site principal', () => {
     http.verify();
   });
 
-  it('endereço desconhecido ou nome inválido volta à home', async () => {
-    for (const url of ['/ana/nada/aqui', '/Não%20Existe']) {
-      const harness = await RouterTestingHarness.create();
-      await harness.navigateByUrl(url);
-      expect(TestBed.inject(Router).url).toBe('/');
-      TestBed.resetTestingModule();
-      setup(null);
-    }
+  it('endereço desconhecido mostra a página não encontrada, sem mudar o endereço', async () => {
+    const element = await open('/ana/nada/aqui');
+
+    expect(element.ownerDocument.body.textContent).toContain('Página não encontrada');
+    expect(TestBed.inject(Router).url).toBe('/ana/nada/aqui');
+  });
+
+  it('nome inválido de estúdio volta à home', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/Não%20Existe');
+
+    expect(TestBed.inject(Router).url).toBe('/');
   });
 });
 
@@ -129,13 +133,14 @@ describe('endereços da página de um tatuador', () => {
     expect(harness.fixture.nativeElement.textContent).toContain('Ana Tattoo');
   });
 
-  it('o painel não existe aqui: volta à página', async () => {
-    await RouterTestingHarness.create('/painel');
-    TestBed.inject(HttpTestingController).expectOne('/v1/public/ana').flush(studio);
-    TestBed.inject(HttpTestingController)
-      .expectOne('/v1/public/ana/showcase')
-      .flush({ flashes: [], gallery: [] });
+  it('o painel não existe aqui: página não encontrada, com o nome do estúdio', async () => {
+    const harness = await RouterTestingHarness.create('/painel');
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/v1/public/ana').flush(studio);
+    await harness.fixture.whenStable();
 
-    expect(TestBed.inject(Router).url).toBe('/');
+    const element = harness.fixture.nativeElement as HTMLElement;
+    expect(element.textContent).toContain('Este endereço não existe na página do estúdio.');
+    expect(element.querySelector('a.botao')!.getAttribute('href')).toBe('/');
   });
 });

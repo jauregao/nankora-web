@@ -49,9 +49,14 @@ export function routesFor(slug: string | null): Routes {
             canActivate: [toMainHost(`/register?returnUrl=/pedir/${slug}`)],
             children: [],
           },
+          {
+            path: '**',
+            title: 'Página não encontrada · Nankora',
+            loadComponent: () => import('./pages/not-found-page').then((m) => m.NotFoundPage),
+            data: { variant: 'inside', slug },
+          },
         ],
       },
-      { path: '**', redirectTo: '' },
     ];
   }
 
@@ -104,7 +109,8 @@ export function routesFor(slug: string | null): Routes {
         },
         {
           path: 'assinatura',
-          loadComponent: () => import('./billing/subscription-page').then((m) => m.SubscriptionPage),
+          loadComponent: () =>
+            import('./billing/subscription-page').then((m) => m.SubscriptionPage),
         },
         {
           path: 'precos',
@@ -116,7 +122,10 @@ export function routesFor(slug: string | null): Routes {
         },
       ],
     },
-    { path: 'admin', loadChildren: () => import('./admin/admin.routes').then((m) => m.adminRoutes) },
+    {
+      path: 'admin',
+      loadChildren: () => import('./admin/admin.routes').then((m) => m.adminRoutes),
+    },
     // A home tem cabeçalho e rodapé próprios e ocupa a largura toda.
     { path: '', pathMatch: 'full', title: 'Nankora', component: HomePage },
     {
@@ -181,8 +190,12 @@ export function routesFor(slug: string | null): Routes {
           loadComponent: () => import('./pages/schedule-page').then((m) => m.SchedulePage),
         },
         { path: ':slug', canActivate: [toStudioHost], children: [] },
+        {
+          path: '**',
+          title: 'Página não encontrada · Nankora',
+          loadComponent: () => import('./pages/not-found-page').then((m) => m.NotFoundPage),
+        },
       ],
     },
-    { path: '**', redirectTo: '' },
   ];
 }
