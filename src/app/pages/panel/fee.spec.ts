@@ -18,6 +18,8 @@ const charge: Charge = {
   amount: 720,
   paidOn: null,
   note: null,
+  custom: false,
+  lateSessions: 0,
 };
 
 describe('taxa do estúdio', () => {

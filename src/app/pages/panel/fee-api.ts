@@ -33,6 +33,10 @@ export interface Charge {
   amount: number;
   paidOn: string | null;
   note: string | null;
+  /** O valor foi digitado pelo tatuador. */
+  custom: boolean;
+  /** Sessões que entraram no período depois do pagamento. */
+  lateSessions: number;
 }
 
 export interface FeeStatement {
@@ -75,6 +79,11 @@ export class FeeApi {
 
   pay(chargeId: string, payment: Payment) {
     return this.http.post<void>(`/v1/studio/fee/charges/${chargeId}/pay`, payment);
+  }
+
+  /** Sem valor, a cobrança volta ao calculado. */
+  setAmount(chargeId: string, amount: number | null) {
+    return this.http.put<void>(`/v1/studio/fee/charges/${chargeId}/amount`, { amount });
   }
 
   undo(chargeId: string) {

@@ -57,7 +57,7 @@
         }
       </div>
     </app-state>
-  } @else if (enabled() && !data()!.due && !history()) {
+  } @else if (enabled() && !data()!.due && !history() && !hasLate()) {
     <app-state
       heading="Tudo acertado"
       text="Nenhuma taxa em aberto. A próxima conta aparece depois da sua próxima sessão."
@@ -122,8 +122,21 @@
           <div class="periodo">
             <b>{{ label(charge) }}</b>
             <span class="apagado">{{ detail(charge) }}</span>
+            @if (charge.lateSessions) {
+              <span class="alerta">
+                {{
+                  charge.lateSessions === 1
+                    ? '1 sessão entrou'
+                    : charge.lateSessions + ' sessões entraram'
+                }}
+                depois do pagamento. O valor não mudou.
+              </span>
+            }
           </div>
-          <b class="valor">{{ money(charge.amount) }}</b>
+          <div class="valor">
+            <b>{{ money(charge.amount) }}</b>
+            <button type="button" class="ligacao" (click)="edit(charge)">Mudar valor</button>
+          </div>
           <div class="situacao">
             @if (charge.paidOn) {
               <span class="apagado">Pago</span> ·
@@ -150,8 +163,30 @@
   <app-fee-pay-sheet
     [charge]="charge"
     [today]="data()!.today"
-    [days]="charge.model === 'day' ? days() : null"
+    [days]="charge.model === 'day' && !charge.custom ? days() : null"
     (closed)="paying.set(null)"
     (paid)="paid()"
   />
+}
+
+@if (editing(); as charge) {
+  <app-sheet
+    heading="Mudar o valor"
+    text="O valor que você digitar substitui o calculado."
+    (closed)="editing.set(null)"
+  >
+    <form (submit)="$event.preventDefault(); saveAmount(charge, amount.value)">
+      <label>Valor (R$) <input #amount inputmode="decimal" [value]="amountText(charge.amount)" /></label>
+      @if (editError()) {
+        <p class="campo-erro" role="alert">{{ editError() }}</p>
+      }
+      <button type="submit" class="cheio" [disabled]="saving()">Salvar valor</button>
+      @if (charge.custom && !charge.paidOn) {
+        <button type="button" class="secundario cheio" [disabled]="saving()" (click)="sendAmount(charge, null)">
+          Voltar ao valor calculado
+        </button>
+      }
+      <button type="button" class="secundario cheio" (click)="editing.set(null)">Voltar</button>
+    </form>
+  </app-sheet>
 }

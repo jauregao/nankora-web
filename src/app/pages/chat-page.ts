@@ -1,11 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { toObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, of, switchMap } from 'rxjs';
-import { Api } from '../api';
+import { Api, Studio } from '../api';
 import { Loading } from '../ui/loading';
+import { useFrame } from '../ui/frame';
 import { SignIn } from '../ui/sign-in';
+import { studioTheme } from '../ui/theme';
 import { StudioChat } from './studio-chat';
 
 /** "Pedir orçamento": a conversa do cliente com o assistente (quadros E2 e E8). */
@@ -52,11 +54,16 @@ export class ChatPage {
 
   private readonly api = inject(Api);
   private readonly router = inject(Router);
-  protected readonly name = signal('o tatuador');
+  private readonly studio = signal<Studio | null>(null);
+  protected readonly name = computed(() => this.studio()?.displayName ?? 'o tatuador');
   protected readonly signedIn = signal(false);
   protected readonly signedOut = signal(false);
 
   constructor() {
+    useFrame(() => {
+      const studio = this.studio();
+      return studio ? { studio: studio.displayName, theme: studioTheme(studio.page) } : {};
+    });
     this.api.user().subscribe({
       next: () => this.signedIn.set(true),
       // Só a falta de sessão pede login: com outra falha, o chat tenta e avisa.
@@ -69,7 +76,7 @@ export class ChatPage {
         takeUntilDestroyed(),
       )
       .subscribe((studio) => {
-        this.name.set(studio?.displayName ?? 'o tatuador');
+        this.studio.set(studio);
         // Chat desligado pelo estúdio: fica o formulário.
         if (studio?.chat === false)
           void this.router.navigate(['/pedir', this.slug()], { replaceUrl: true });
