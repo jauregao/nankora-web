@@ -81,6 +81,22 @@ describe('pedido de orçamento', () => {
     );
   });
 
+  it('com conta, o campo de e-mail mostra o e-mail e não o nome', async () => {
+    const fixture = TestBed.createComponent(OrderPage);
+    fixture.componentRef.setInput('slug', 'ana');
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http
+      .expectOne('/bff/user')
+      .flush({ name: 'Caio', email: 'caio@nankora.test', roles: [], logoutUrl: '/bff/logout?sid=1' });
+    http.expectOne('/v1/public/ana').flush(studio);
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+
+    const field = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('input[readonly]')!;
+    expect(field.value).toBe('caio@nankora.test');
+  });
+
   it('o tatuador não aprova fora da faixa e aprova dentro dela', async () => {
     const order = {
       id: '1',

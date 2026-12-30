@@ -42,7 +42,7 @@
             >E-mail{{ user() ? ' (da sua conta)' : '' }}
             <input
               readonly
-              [value]="user()?.name ?? ''"
+              [value]="user()?.email ?? ''"
               placeholder="Preenchido quando você entrar"
           /></label>
         </div>
