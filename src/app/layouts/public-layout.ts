@@ -47,7 +47,7 @@ import { SiteHeader } from './site-header';
       </app-site-header>
     }
     <main [class.larga]="frame.view()?.wide" [class.cheia]="frame.view()?.bare"><router-outlet /></main>
-    <footer>
+    <footer [class.estudio-rodape]="slug() || frame.view()?.studio">
       Feito com Nankora
       @if (slug()) {
         · <a [href]="main('/privacidade')">Privacidade</a> · <a [href]="main('/termos')">Termos</a>
@@ -102,6 +102,14 @@ import { SiteHeader } from './site-header';
       color: var(--apagado);
       font-size: 0.8125rem;
       text-align: center;
+    }
+    footer.estudio-rodape {
+      text-align: left;
+    }
+    @media (min-width: 48rem) {
+      footer.estudio-rodape {
+        padding-inline: 5rem;
+      }
     }
   `,
 })

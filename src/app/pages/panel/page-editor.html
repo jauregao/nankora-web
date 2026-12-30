@@ -35,15 +35,23 @@
   <div class="editor">
     <div class="controles">
       <h2>Seções</h2>
-      <ol>
-        @for (section of draft()!.sections; track section.id; let i = $index, first = $first, last = $last) {
-          <li>
-            <label
-              ><input type="checkbox" role="switch" [checked]="section.visible" (change)="toggle(section.id)" />
-              {{ names[section.id] }}</label
+      <ol #list>
+        @for (section of draft()!.sections; track section.id) {
+          <li [class.arrastando]="dragging() === section.id">
+            <button
+              type="button"
+              class="alca"
+              [attr.aria-label]="'Mover ' + names[section.id] + ': arraste ou use as setas'"
+              (pointerdown)="grab($event, section.id)"
+              (keydown.arrowup)="step($event, section.id, -1)"
+              (keydown.arrowdown)="step($event, section.id, 1)"
             >
-            <button type="button" [disabled]="first" [attr.aria-label]="'Subir ' + names[section.id]" (click)="move(i, -1)">↑</button>
-            <button type="button" [disabled]="last" [attr.aria-label]="'Descer ' + names[section.id]" (click)="move(i, 1)">↓</button>
+              ☰
+            </button>
+            <label
+              >{{ names[section.id] }}
+              <input type="checkbox" role="switch" [checked]="section.visible" (change)="toggle(section.id)"
+            /></label>
           </li>
         }
       </ol>
