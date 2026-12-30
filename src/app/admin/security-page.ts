@@ -69,7 +69,9 @@ export class SecurityPage {
     this.problem.set('');
     this.api.endSessions(session?.id).subscribe({
       next: () => this.load(),
-      error: () => this.problem.set('Não encerrou. Tente de novo.'),
+      error: (error) => {
+        if (!this.api.expired(error)) this.problem.set('Não encerrou. Tente de novo.');
+      },
     });
   }
 
@@ -80,7 +82,9 @@ export class SecurityPage {
         // Sem permissão para ler os eventos do Keycloak, ficam as entradas da auditoria.
         if (!data.signIns) this.audit();
       },
-      error: () => this.problem.set('Não carregou. Atualize a página.'),
+      error: (error) => {
+        if (!this.api.expired(error)) this.problem.set('Não carregou. Atualize a página.');
+      },
     });
   }
 
