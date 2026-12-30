@@ -102,6 +102,15 @@ export class MyOrderPage {
     () => this.order()?.history.every((b) => !['Concluida', 'Falta'].includes(b.status)) ?? false,
   );
   protected readonly policies = computed(() => this.studio()?.policies?.join(' ') ?? '');
+  /** A confirmação diz qual sessão vai ser cancelada. */
+  protected readonly cancelText = computed(() => {
+    const booking = this.order()?.booking;
+    if (!booking) return '';
+    const when = `Sessão de ${studioDay(booking.startsAt)}, às ${studioTime(booking.startsAt)}.`;
+    return [when, this.policies(), 'A devolução do sinal é combinada direto com o estúdio.']
+      .filter(Boolean)
+      .join(' ');
+  });
   private readonly page = signal<Studio | null>(null);
   private studioSlug = '';
   /** Cuidados e contato, com a sessão marcada. */
@@ -224,7 +233,7 @@ export class MyOrderPage {
     const request =
       action === 'decline'
         ? this.orders.decline(this.id(), reason)
-        : this.orders.cancelSession(this.id());
+        : this.orders.cancelSession(this.id(), this.order()!.booking!.id);
     request.subscribe({
       next: (order) => this.changed(order),
       error: (error: HttpErrorResponse) => this.refused(error),
@@ -241,7 +250,7 @@ export class MyOrderPage {
     if (this.sending()) return;
     this.sending.set(true);
     this.problem.set('');
-    this.orders.answerReschedule(this.id(), accept).subscribe({
+    this.orders.answerReschedule(this.id(), this.proposal()!.id, accept).subscribe({
       next: (order) => {
         this.sending.set(false);
         this.order.set(order);
@@ -294,8 +303,11 @@ export class MyOrderPage {
   private refused(error: HttpErrorResponse) {
     this.sending.set(false);
     if (error.status === 401) this.signedOut.set(true);
-    else if (error.status === 409) this.load(this.id());
-    else this.problem.set(messages(error, 'Não deu para enviar. Tente de novo.').join(' '));
+    else if (error.status === 409) {
+      // A tela estava desatualizada (outra aba, ou o estúdio mudou algo): diz o motivo e lê de novo.
+      this.problem.set(error.error?.detail ?? '');
+      this.load(this.id());
+    } else this.problem.set(messages(error, 'Não deu para enviar. Tente de novo.').join(' '));
   }
 
   protected send() {

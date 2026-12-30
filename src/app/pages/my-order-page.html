@@ -364,11 +364,7 @@
       </app-sheet>
     }
     @case ('cancel') {
-      <app-sheet
-        heading="Cancelar a sessão?"
-        [text]="policies() + ' A devolução do sinal é combinada direto com o estúdio.'"
-        (closed)="asked.set(null)"
-      >
+      <app-sheet heading="Cancelar a sessão?" [text]="cancelText()" (closed)="asked.set(null)">
         <button type="button" class="cheio" (click)="confirm('cancel')">Cancelar sessão</button>
         <button type="button" class="secundario cheio" (click)="asked.set(null)">Manter</button>
       </app-sheet>

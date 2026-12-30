@@ -77,7 +77,8 @@ $env:API_URL = 'http://localhost:5253'; npm run serve:ssr
 
 | Variável | Para quê |
 | -------- | -------- |
-| `API_URL` | De onde o servidor lê os dados públicos do estúdio (padrão `http://localhost:5253`). Em produção, o endereço interno do Booking: pelo gateway, todas as visitas dividiriam o limite de requisições do IP do servidor |
+| `API_URL` | De onde o servidor lê os dados públicos do estúdio (padrão `http://localhost:5253`). Em produção, o endereço interno do Booking: pelo gateway também funciona, porque o servidor repassa o IP do visitante em `X-Forwarded-For` (o gateway precisa conhecer o endereço dele, em `ForwardedHeaders__KnownNetworks`) |
+| `TRUST_PROXY` | De quem o servidor aceita o IP do visitante (padrão `loopback`; em produção, o endereço do proxy com TLS) |
 | `PORT` | Porta do servidor (padrão 4000) |
 
 Na frente dele, o proxy manda `/v1`, `/bff`, `/signin-oidc`, `/signout-callback-oidc`, `/signin-oidc-admin` e `/signout-callback-oidc-admin` para o gateway, o resto para este servidor, e informa `X-Forwarded-Proto`. Os domínios aceitos estão em `security.allowedHosts` no `angular.json`.
