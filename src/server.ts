@@ -17,6 +17,18 @@ const engine = new AngularNodeAppEngine({
 // Quem está na frente (o proxy com TLS) diz o IP do visitante; só ele é acreditado.
 app.set('trust proxy', process.env['TRUST_PROXY'] || 'loopback');
 
+// A página não é embutida em outro site, e em HTTPS o navegador passa a só aceitar HTTPS.
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Content-Security-Policy': "frame-ancestors 'none'",
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+  });
+  if (req.secure) res.set('Strict-Transport-Security', 'max-age=2592000');
+  next();
+});
+
 app.use(
   express.static(join(import.meta.dirname, '../browser'), {
     maxAge: '1y',
